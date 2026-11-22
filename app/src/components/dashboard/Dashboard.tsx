@@ -5,11 +5,14 @@ import { useAccount } from "wagmi";
 import { usePledgeHealth } from "@/hooks/usePledgeHealth";
 import { useTwofold } from "@/hooks/useTwofold";
 import type { PledgeState } from "@/lib/state";
+import { HealthPanel } from "./HealthPanel";
 import { MatcherPledge } from "./MatcherPledge";
 
 function WithHealth({ p, now }: { p: PledgeState; now: number }) {
   const { health } = usePledgeHealth(p.address, p.matcher);
-  return <MatcherPledge p={p} now={now} health={health} />;
+  return (
+    <MatcherPledge p={p} now={now} health={health} healthPanel={<HealthPanel p={p} now={now} health={health} />} />
+  );
 }
 
 export function Dashboard() {
