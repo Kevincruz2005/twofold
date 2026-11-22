@@ -51,3 +51,41 @@ Every filter also checks the chain ID.
 - **Lasna txs can be found over plain RPC:** `eth_getLogs` on the RC address returns the `react` transaction.
 - **Latency:** about 2 s from the origin block to the second callback. Lasna's block timestamp was 1 s *before* the origin block's, so don't measure latency from Lasna timestamps.
 - **Costs:** `react` used 113,746 gas at 100 gwei, and RC reserves fell by 0.0164184 lREACT. The callbacks used 92,872 and 117,126 gas.
+
+---
+
+## T-09 · First live match (Base Sepolia → Lasna → Base Sepolia), 2026-11-22 · tag `m1-loop`
+
+### Contracts
+
+| Contract | Chain | Address | Deploy tx |
+|---|---|---|---|
+| `TwofoldReactive` | Lasna | [`0xDccB846029eA0f7550f899275550a7637067FBbb`](https://lasna.reactscan.net/address/0xDccB846029eA0f7550f899275550a7637067FBbb) | [`0x65b564f5…a058`](https://lasna.reactscan.net/tx/0x65b564f5698243784dea6e94a4599dcc88d2e8da7521305064388937bdd6a058) |
+| `TwofoldFactory` | Base Sepolia | [`0xBEcF869e46B068F0c87BbA427E0f6094Bcf140a8`](https://sepolia.basescan.org/address/0xBEcF869e46B068F0c87BbA427E0f6094Bcf140a8) | [`0xe3eb0b92…c3bf`](https://sepolia.basescan.org/tx/0xe3eb0b926e7591177b968f8b9fa567ef63e8a403a70096a89693106c5a8dc3bf) |
+| `TwofoldPledge` (demo standing pledge) | Base Sepolia | [`0xC838bd8bC9A0b0aBADb286373BcCD98Db414d23F`](https://sepolia.basescan.org/address/0xC838bd8bC9A0b0aBADb286373BcCD98Db414d23F) | [`0xd17713bb…cd27`](https://sepolia.basescan.org/tx/0xd17713bb998d3a32c6041e8d2676b3fbe6a913b6f57965dc30727566ec97cd27) |
+
+Demo cause: **Open Lantern Fund (testnet)**, a fictional cause at `0xF2F02b510cB20E0F8B75A055669499C8D7e68A91` on all three chains.
+Rules: matches 1:1, up to $5 per gift and $20 a month, gifts of at least $1, on Ethereum, Base and Unichain (testnets).
+
+### Setup
+
+| Step | Chain | Tx |
+|---|---|---|
+| `SYSTEM.depositTo(rc)`, 1 lREACT | Lasna | [`0x12f78853…b81f`](https://lasna.reactscan.net/tx/0x12f788536ddeff087d9a95041012386673d8eb3dae7aad0c5a9d12d87c32b81f) |
+| `registerUsdc` Ethereum Sepolia / Base Sepolia / Unichain Sepolia | Base Sepolia | [`0xa978d9da…d140`](https://sepolia.basescan.org/tx/0xa978d9dada2ac86780754c26d36d15169e732690828ebd78daf0da2a776cd140) · [`0xabe8ef76…6d78`](https://sepolia.basescan.org/tx/0xabe8ef76687d3eca336771d74264751be3076623aafec581b0093f1d88516d78) · [`0x291776c8…1ab2`](https://sepolia.basescan.org/tx/0x291776c87a401e8b726cf22d4dfe58a08e4a4812af0b28a63089e32e8a7b1ab2) |
+| `rc.setFactory(factory)`: subscribes to `PledgeCreated` | Lasna | [`0x58f3321d…d3ec`](https://lasna.reactscan.net/tx/0x58f3321d6722aecbd90c5e95e8576e48e60ec2f0e4dbd4d8ed94c11c7083d3ec) |
+| Matcher creates the pledge (0.002 ETH gas tank) | Base Sepolia | [`0xd17713bb…cd27`](https://sepolia.basescan.org/tx/0xd17713bb998d3a32c6041e8d2676b3fbe6a913b6f57965dc30727566ec97cd27) |
+| Matcher approves 20 USDC to the pledge | Base Sepolia | [`0x3a53f09e…971c`](https://sepolia.basescan.org/tx/0x3a53f09ef4e765cca9a2f4f01d6bb4b344c41ab1d0f6ea8c9ac2e24937c6971c) |
+| RC mirrors the pledge and subscribes to its 3 causes, its events and the matcher's approvals (`PledgeMirrored`, 534,115 gas) | Lasna | [`0x65a8b325…5463`](https://lasna.reactscan.net/tx/0x65a8b32597a3b192373ae40552f8ebdf2b137b82a52371d9f35ad08b07945463) |
+
+### The loop (`runs[]` label `match-base`)
+
+| # | What | Chain | Tx | Block time |
+|---|---|---|---|---|
+| 1 | Donor sends 2 USDC to the cause | Base Sepolia | [`0xdc253997…e66b`](https://sepolia.basescan.org/tx/0xdc253997462e1b73f167c87c97045cb2aa8aab263adb2af21a6570f1a340e66b) | 1795316249 |
+| 2 | `react` → `GiftForwarded` + `requestCallbackV_1_0` (131,748 gas) | Lasna | [`0x2054b71e…5a3d`](https://lasna.reactscan.net/tx/0x2054b71ed19ceaa1f5daa6c6f40572287afd425b263aaca0c32ec3bbc8105a3d) | 1795316248 |
+| 3 | `matchGift` → `transferFrom(matcher → cause)` 2 USDC + `Matched` (238,892 gas) | Base Sepolia | [`0x6261dd27…b105`](https://sepolia.basescan.org/tx/0x6261dd274115ca5bbed422958a42bbace71f4449ba6312e75b90ba362348b105) | 1795316250 |
+
+**Gift → match latency: about 1 second.**
+**The match payout was not re-matched.** The payout is itself `Transfer(matcher → cause)` on a watched cause, yet there is exactly one `GiftForwarded` and `matchCount` stayed at 1.
+The mirror reconciled from `Matched` (outstanding 0, total 2 USDC). The callback was paid from the pledge's ETH tank, and proxy debt stayed 0.

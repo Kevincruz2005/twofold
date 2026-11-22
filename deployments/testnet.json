@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-22T02:56:50Z",
+  "updatedAt": "2026-11-22T02:59:01Z",
   "lasna": {
     "chainId": 5318007,
     "TwofoldReactive": {
@@ -129,7 +129,84 @@
       }
     ]
   },
-  "causes": [],
-  "pledges": [],
-  "runs": []
+  "causes": [
+    {
+      "name": "Open Lantern Fund (testnet)",
+      "fictional": true,
+      "address": "0xF2F02b510cB20E0F8B75A055669499C8D7e68A91",
+      "chains": [
+        11155111,
+        84532,
+        1301
+      ]
+    }
+  ],
+  "pledges": [
+    {
+      "label": "demo-standing",
+      "address": "0xC838bd8bC9A0b0aBADb286373BcCD98Db414d23F",
+      "chain": "baseSepolia",
+      "createTx": "0xd17713bb998d3a32c6041e8d2676b3fbe6a913b6f57965dc30727566ec97cd27",
+      "approveTx": "0x3a53f09ef4e765cca9a2f4f01d6bb4b344c41ab1d0f6ea8c9ac2e24937c6971c",
+      "block": 61971769,
+      "gasTankWei": "2000000000000000",
+      "approvedUsdc": "20",
+      "rules": {
+        "ratioBps": 10000,
+        "perGiftCap": "5",
+        "periodCap": "20",
+        "periodDays": 30,
+        "totalCap": "0",
+        "minGift": "1",
+        "circleOnly": false
+      },
+      "mirroredOnLasna": {
+        "tx": "0x65a8b32597a3b192373ae40552f8ebdf2b137b82a52371d9f35ad08b07945463",
+        "block": 8941744,
+        "gasUsed": 534115
+      }
+    }
+  ],
+  "runs": [
+    {
+      "label": "match-base",
+      "task": "T-09",
+      "pledge": "0xC838bd8bC9A0b0aBADb286373BcCD98Db414d23F",
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0xdc253997462e1b73f167c87c97045cb2aa8aab263adb2af21a6570f1a340e66b",
+        "block": 61971903,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795316249
+      },
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x2054b71ed19ceaa1f5daa6c6f40572287afd425b263aaca0c32ec3bbc8105a3d",
+        "block": 8941769,
+        "event": "GiftForwarded",
+        "gasUsed": 131748,
+        "timestamp": 1795316248
+      },
+      "callback": {
+        "chain": "baseSepolia",
+        "tx": "0x6261dd274115ca5bbed422958a42bbace71f4449ba6312e75b90ba362348b105",
+        "block": 61971908,
+        "event": "Matched",
+        "matchUsdc": "2",
+        "gasUsed": 238892,
+        "timestamp": 1795316250
+      },
+      "latencySeconds": 1,
+      "observed": {
+        "payoutRematched": false,
+        "giftForwardedCount": 1,
+        "matchCount": 1,
+        "mirrorOutstandingAfter": "0",
+        "mirrorTotalSpentAfter": "2",
+        "proxyDebtAfter": "0"
+      }
+    }
+  ]
 }
