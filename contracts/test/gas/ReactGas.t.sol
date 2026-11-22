@@ -99,4 +99,69 @@ contract ReactGasTest is ReactiveFixture {
         cfg.watch = w;
         cfg.metadataURI = string(new bytes(512));
     }
+
+    // ---- feedback paths (T-08) ------------------------------------------------------------------------------
+
+    function _measureLog(IReactive.LogRecord memory l, string memory label) internal returns (uint256 used) {
+        vm.prank(SYSTEM);
+        uint256 before = gasleft();
+        rc.react(l);
+        used = before - gasleft();
+        console2.log(label, used);
+    }
+
+    function test_circleUpdatedGasFullBatch() public {
+        _createPledge(pledge, matcher, _config());
+        sys.setLight(true);
+        address[] memory add = new address[](20);
+        for (uint256 i = 0; i < 20; i++) {
+            add[i] = address(uint160(0x50000 + i));
+        }
+        IReactive.LogRecord memory l =
+            _log(BASE_SEPOLIA, pledge, uint256(CircleUpdated.selector), 0, 0, 0, 1, abi.encode(add, new address[](0)));
+        assertLt(_measureLog(l, "CircleUpdated gas, 20 adds ="), BUDGET);
+    }
+
+    function test_closedGasThreeFullCauses() public {
+        for (uint256 i = 0; i < 8; i++) {
+            _createPledge(address(uint160(0x10000 + i)), address(uint160(0x20000 + i)), _config());
+        }
+        sys.setLight(true);
+        IReactive.LogRecord memory l =
+            _log(BASE_SEPOLIA, address(uint160(0x10000)), uint256(Closed.selector), 0, 0, 0, 1, abi.encode(uint256(0)));
+        assertLt(_measureLog(l, "Closed gas, 3 causes x 8 pledges ="), BUDGET);
+    }
+
+    function test_lastPledgeClosedGasUnsubscribesAll() public {
+        _createPledge(pledge, matcher, _config());
+        sys.setLight(true);
+        IReactive.LogRecord memory l =
+            _log(BASE_SEPOLIA, pledge, uint256(Closed.selector), 0, 0, 0, 1, abi.encode(uint256(0)));
+        assertLt(_measureLog(l, "Closed gas, last pledge on 3 causes ="), BUDGET);
+    }
+
+    function test_configUpdatedGasMaxMetadata() public {
+        _createPledge(pledge, matcher, _config());
+        sys.setLight(true);
+        PledgeConfig memory cfg = _config();
+        cfg.metadataURI = string(new bytes(512));
+        IReactive.LogRecord memory l =
+            _log(BASE_SEPOLIA, pledge, uint256(ConfigUpdated.selector), 0, 0, 0, 1, abi.encode(cfg));
+        assertLt(_measureLog(l, "ConfigUpdated gas, 512-byte metadata ="), BUDGET);
+    }
+
+    function test_matchedFeedbackGas() public {
+        _createPledge(pledge, matcher, _config());
+        IReactive.LogRecord memory gift = _transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 3e6);
+        vm.prank(SYSTEM);
+        rc.react(gift);
+        sys.setLight(true);
+        bytes32 key = keccak256(abi.encode(UNI_SEPOLIA, gift.txHash, gift.logIndex));
+        bytes memory data = abi.encode(
+            USDC_UNI, uint256(1), uint256(0), uint256(3e6), uint256(3e6), uint256(T0), uint256(3e6), uint256(3e6)
+        );
+        IReactive.LogRecord memory l =
+            _log(BASE_SEPOLIA, pledge, uint256(Matched.selector), uint256(key), 0, 0, 4, data);
+        assertLt(_measureLog(l, "Matched feedback gas ="), BUDGET);
+    }
 }

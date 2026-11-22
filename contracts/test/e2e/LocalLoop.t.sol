@@ -11,7 +11,7 @@ import {Test, Vm} from "forge-std/Test.sol";
 import {TwofoldFactory} from "src/TwofoldFactory.sol";
 import {TwofoldPledge} from "src/TwofoldPledge.sol";
 import {TwofoldReactive} from "src/TwofoldReactive.sol";
-import {ITwofoldEvents, PledgeConfig, WatchTarget} from "src/lib/TwofoldTypes.sol";
+import {ITwofoldEvents, PledgeConfig, Status, WatchTarget} from "src/lib/TwofoldTypes.sol";
 
 /// @notice Factory + pledge + RC in one EVM. Logs come from real calls and are turned into the LogRecords Reactive
 ///         would deliver; callbacks recorded by MockSystem are delivered by MockProxy with the RC address injected.
@@ -238,5 +238,156 @@ contract LocalLoopTest is LoopFixture {
         }
         assertTrue(forwardedKey != bytes32(0));
         assertEq(matchedKey, forwardedKey);
+    }
+}
+
+/// @notice T-08: the pledge's own events are fed back, so the mirror follows the destination.
+contract LocalLoopFeedbackTest is LoopFixture {
+    /// @dev Delivers pending callbacks and feeds everything they emitted back to the RC (Base Sepolia logs).
+    function _settle() internal {
+        _feed(BASE_SEPOLIA, _deliverAll());
+    }
+
+    /// @dev Runs a matcher action on the pledge and feeds its logs (and USDC Approval logs) to the RC.
+    function _matcherDoes(bytes memory call) internal {
+        vm.recordLogs();
+        vm.prank(matcher);
+        (bool ok,) = address(pledge).call(call);
+        assertTrue(ok, "matcher call failed");
+        _feed(BASE_SEPOLIA, vm.getRecordedLogs());
+    }
+
+    function _approve(uint256 amount) internal {
+        vm.recordLogs();
+        vm.prank(matcher);
+        usdc.approve(address(pledge), amount);
+        _feed(BASE_SEPOLIA, vm.getRecordedLogs());
+    }
+
+    function test_matchedFeedbackReleasesAndSyncs() public {
+        _remoteGift(UNI_SEPOLIA, USDC_UNI, 3e6);
+        assertEq(rc.getMirror(address(pledge)).outstanding, 3e6);
+        _settle();
+        TwofoldReactive.Mirror memory m = rc.getMirror(address(pledge));
+        assertEq(m.outstanding, 0);
+        assertEq(m.totalSpent, 3e6);
+        assertEq(m.periodSpent, 3e6);
+    }
+
+    function test_revokedAllowanceThenReapprovalResumesAutomatically() public {
+        _approve(0);
+        _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
+        _settle(); // MatchSkipped(InsufficientAllowance)
+        assertTrue(pledge.needsFunds());
+        assertTrue(rc.getMirror(address(pledge)).needsFunds);
+
+        _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
+        assertEq(sys.callbackCount(), 1, "no callback while the mirror says needs funds");
+
+        _approve(50e6); // Approval(matcher, pledge, 50e6) on Base Sepolia
+        assertFalse(rc.getMirror(address(pledge)).needsFunds);
+        _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
+        _settle();
+        assertEq(usdc.balanceOf(cause), 2e6, "only the gift after re-approval is matched (ADR-009)");
+    }
+
+    function test_pauseAndResumeFollowThePledge() public {
+        _matcherDoes(abi.encodeCall(TwofoldPledge.pause, ()));
+        _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
+        assertEq(sys.callbackCount(), 0);
+        _matcherDoes(abi.encodeCall(TwofoldPledge.resume, ()));
+        _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
+        _settle();
+        assertEq(usdc.balanceOf(cause), 2e6);
+    }
+
+    function test_editsFollowThePledge() public {
+        PledgeConfig memory cfg = _config();
+        cfg.perGiftCap = 1e6;
+        _matcherDoes(abi.encodeCall(TwofoldPledge.updateConfig, (cfg)));
+        assertEq(rc.getMirror(address(pledge)).perGiftCap, 1e6);
+
+        cfg.circleOnly = true;
+        _matcherDoes(abi.encodeCall(TwofoldPledge.updateConfig, (cfg)));
+        _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
+        assertEq(sys.callbackCount(), 0, "donor not in circle");
+
+        address[] memory add = new address[](1);
+        add[0] = donor;
+        _matcherDoes(abi.encodeCall(TwofoldPledge.setCircle, (add, new address[](0))));
+        _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
+        _settle();
+        assertEq(usdc.balanceOf(cause), 1e6);
+    }
+
+    function test_exhaustionUnsubscribesTheCause() public {
+        address soloCause = makeAddr("soloCause");
+        PledgeConfig memory cfg = _config();
+        cfg.totalCap = 6e6;
+        WatchTarget[] memory one = new WatchTarget[](1);
+        one[0] = WatchTarget(UNI_SEPOLIA, USDC_UNI, soloCause);
+        cfg.watch = one;
+        cfg.payoutCause = soloCause;
+        TwofoldPledge capped = _createPledge(cfg);
+        vm.prank(matcher);
+        usdc.approve(address(capped), 100e6);
+        uint256 unsubsBefore = sys.unsubCount();
+
+        for (uint256 i = 0; i < 3; i++) {
+            _soloGift(soloCause, 5e6);
+            _settle();
+        }
+        assertEq(uint8(capped.status()), uint8(Status.Exhausted));
+        assertEq(capped.totalSpent(), 6e6);
+        assertEq(sys.unsubCount(), unsubsBefore + 1, "the solo cause's Transfer subscription is dropped");
+        assertEq(rc.subRefs(keccak256(abi.encode(UNI_SEPOLIA, USDC_UNI, soloCause))), 0);
+    }
+
+    function test_closeRefundsAndDropsEverySubscription() public {
+        uint256 before = matcher.balance;
+        _matcherDoes(abi.encodeCall(TwofoldPledge.close, ()));
+        assertEq(matcher.balance, before + 0.01 ether);
+        assertEq(sys.unsubCount(), 5); // 3 causes + feedback + approval
+        for (uint256 i = 0; i < 5; i++) {
+            assertEq(abi.encode(sys.unsubAt(i)), abi.encode(sys.subAt(i + 1)));
+        }
+    }
+
+    function test_twoPledgesOnOneCauseMatchTheDonorOnceEach() public {
+        address matcherB = makeAddr("matcherB");
+        vm.deal(matcherB, 1 ether);
+        usdc.mint(matcherB, 100e6);
+        vm.recordLogs();
+        vm.prank(matcherB);
+        TwofoldPledge b = TwofoldPledge(payable(factory.createPledge{value: 0.01 ether}(_config())));
+        _feed(BASE_SEPOLIA, vm.getRecordedLogs());
+        vm.prank(matcherB);
+        usdc.approve(address(b), 100e6);
+
+        _baseGift(4e6);
+        assertEq(sys.callbackCount(), 2);
+        Vm.Log[] memory payouts = _deliverAll();
+        assertEq(usdc.balanceOf(cause), 12e6, "gift + two matches");
+        _feed(BASE_SEPOLIA, payouts); // both payouts are Transfers to the cause
+        assertEq(sys.callbackCount(), 2, "neither pledge matches the other's payout");
+    }
+
+    function _soloGift(address to, uint256 amount) internal {
+        IReactive.LogRecord memory r = IReactive.LogRecord({
+            chainId: UNI_SEPOLIA,
+            contractAddress: USDC_UNI,
+            topic0: rc.TRANSFER_TOPIC(),
+            topic1: uint256(uint160(donor)),
+            topic2: uint256(uint160(to)),
+            topic3: 0,
+            data: abi.encode(amount),
+            blockNumber: 1,
+            opCode: 3,
+            blockHash: 0,
+            txHash: fakeTx++,
+            logIndex: 0
+        });
+        vm.prank(SYSTEM);
+        rc.react(r);
     }
 }
