@@ -1,0 +1,25 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# node / next
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+lcov.info
+coverage/
+
+# misc
+.DS_Store
+*.log
+
+# local-only project docs (never committed)
+/CLAUDE.md
+/docs/

@@ -1,0 +1,20 @@
+{
+  "network": "testnet",
+  "updatedAt": null,
+  "lasna": {
+    "chainId": 5318007,
+    "TwofoldReactive": { "address": null, "deployTx": null, "block": null, "funded": [] }
+  },
+  "baseSepolia": {
+    "chainId": 84532,
+    "callbackProxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585",
+    "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "TwofoldFactory": { "address": null, "deployTx": null, "block": null }
+  },
+  "sepolia": { "chainId": 11155111, "usdc": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238" },
+  "unichainSepolia": { "chainId": 1301, "usdc": "0x31d0220469e10c4E71834a79b1f276d740d3768F" },
+  "spike": { "pingEmitter": null, "helloReactive": null, "helloCallback": null, "loop": [] },
+  "causes": [],
+  "pledges": [],
+  "runs": []
+}
