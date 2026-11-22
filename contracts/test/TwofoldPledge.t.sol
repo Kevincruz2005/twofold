@@ -2,8 +2,11 @@
 pragma solidity ^0.8.29;
 
 import {MockUSDC} from "./mocks/MockUSDC.sol";
+import {PledgeHarness} from "./mocks/PledgeHarness.sol";
 import {PledgeFixture} from "./utils/PledgeFixture.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {AbstractCallback} from "@reactive/src/base/AbstractCallback.sol";
+import {AbstractPayer} from "@reactive/src/base/AbstractPayer.sol";
 import {IPayable} from "@reactive/src/interfaces/IPayable.sol";
 import {TwofoldPledge} from "src/TwofoldPledge.sol";
 import {ITwofoldRegistry} from "src/interfaces/ITwofoldRegistry.sol";
@@ -357,5 +360,252 @@ contract TwofoldPledgeMatchTest is PledgeFixture {
         assertEq(pledge.matchCount(), 0);
         assertEq(usdc.balanceOf(causeBase), 0);
         assertEq(usdc.balanceOf(matcher), 100e6);
+    }
+}
+
+/// @notice Every SkipReason and both auth failures.
+contract TwofoldPledgeSkipTest is PledgeFixture {
+    PledgeHarness internal h;
+
+    function setUp() public override {
+        super.setUp();
+        _useHarness(_config());
+        _fund(100e6, 100e6);
+    }
+
+    function _useHarness(PledgeConfig memory cfg) internal {
+        h = new PledgeHarness(
+            IPayable(payable(address(proxy))),
+            rc,
+            matcher,
+            ITwofoldRegistry(address(registry)),
+            IERC20(address(usdc)),
+            cfg
+        );
+        pledge = TwofoldPledge(payable(address(h)));
+        registry.setPledge(address(h), true);
+    }
+
+    /// @dev Delivers one gift and asserts it was skipped with `reason` and nothing was paid.
+    function _expectSkip(uint256 chainId, address token, address cause, address from, uint256 amount, SkipReason reason)
+        internal
+    {
+        uint256 txHash = nextTx;
+        uint256 paidBefore = usdc.balanceOf(causeBase);
+        vm.expectEmit(address(pledge));
+        emit MatchSkipped(_key(chainId, txHash, 0), chainId, from, txHash, 0, amount, reason);
+        assertTrue(_gift(chainId, token, cause, from, amount), "callback must not revert");
+        assertEq(usdc.balanceOf(causeBase), paidBefore, "nothing paid");
+        assertTrue(pledge.consumed(_key(chainId, txHash, 0)), "key consumed on skip");
+    }
+
+    function _expectSkipUni(address from, uint256 amount, SkipReason reason) internal {
+        _expectSkip(UNI_SEPOLIA, USDC_UNI, causeUni, from, amount, reason);
+    }
+
+    // ---- auth (I-8) ------------------------------------------------------------------------------
+
+    function test_authDirectCallReverts() public {
+        vm.expectRevert(abi.encodeWithSelector(AbstractPayer.NotAuthorized.selector, address(this), address(proxy)));
+        pledge.matchGift(rc, UNI_SEPOLIA, USDC_UNI, causeUni, donor, 2e6, 1, 0);
+    }
+
+    function test_authWrongInjectedSenderReverts() public {
+        address attacker = makeAddr("attacker");
+        (bool ok, bytes memory ret) =
+            proxy.deliver(address(pledge), attacker, _payload(UNI_SEPOLIA, USDC_UNI, causeUni, donor, 2e6, 1));
+        assertFalse(ok);
+        assertEq(ret, abi.encodeWithSelector(AbstractCallback.CallbackNotAuthorized.selector, attacker, rc));
+        assertFalse(pledge.consumed(_key(UNI_SEPOLIA, 1, 0)));
+    }
+
+    function test_authProxyWithoutInjectionReverts() public {
+        vm.prank(address(proxy));
+        vm.expectRevert(abi.encodeWithSelector(AbstractCallback.CallbackNotAuthorized.selector, address(0), rc));
+        pledge.matchGift(address(0), UNI_SEPOLIA, USDC_UNI, causeUni, donor, 2e6, 1, 0);
+    }
+
+    // ---- Duplicate ---------------------------------------------------------------------------------
+
+    function test_skipDuplicateAfterMatch() public {
+        bytes memory p = _payload(UNI_SEPOLIA, USDC_UNI, causeUni, donor, 2e6, 0x77);
+        (bool ok,) = proxy.deliver(address(pledge), rc, p);
+        assertTrue(ok);
+        vm.expectEmit(address(pledge));
+        emit MatchSkipped(_key(UNI_SEPOLIA, 0x77, 0), UNI_SEPOLIA, donor, 0x77, 0, 2e6, SkipReason.Duplicate);
+        (ok,) = proxy.deliver(address(pledge), rc, p);
+        assertTrue(ok);
+        assertEq(usdc.balanceOf(causeBase), 2e6);
+        assertEq(pledge.matchCount(), 1);
+    }
+
+    function test_skipDuplicateAfterSkip() public {
+        bytes memory p = _payload(UNI_SEPOLIA, USDC_UNI, causeUni, donor, 1, 0x78); // below min gift
+        proxy.deliver(address(pledge), rc, p);
+        vm.expectEmit(address(pledge));
+        emit MatchSkipped(_key(UNI_SEPOLIA, 0x78, 0), UNI_SEPOLIA, donor, 0x78, 0, 1, SkipReason.Duplicate);
+        proxy.deliver(address(pledge), rc, p);
+    }
+
+    function test_sameTxDifferentLogIndexIsNotDuplicate() public {
+        proxy.deliver(
+            address(pledge),
+            rc,
+            abi.encodeCall(pledge.matchGift, (address(0), UNI_SEPOLIA, USDC_UNI, causeUni, donor, 2e6, 9, 0))
+        );
+        proxy.deliver(
+            address(pledge),
+            rc,
+            abi.encodeCall(pledge.matchGift, (address(0), UNI_SEPOLIA, USDC_UNI, causeUni, donor, 2e6, 9, 1))
+        );
+        assertEq(pledge.matchCount(), 2);
+    }
+
+    // ---- NotActive / Expired ---------------------------------------------------------------------------
+
+    function test_skipNotActiveWhenPausedExhaustedOrClosed() public {
+        h.forceStatus(Status.Paused);
+        _expectSkipUni(donor, 2e6, SkipReason.NotActive);
+        h.forceStatus(Status.Exhausted);
+        _expectSkipUni(donor, 2e6, SkipReason.NotActive);
+        h.forceStatus(Status.Closed);
+        _expectSkipUni(donor, 2e6, SkipReason.NotActive);
+    }
+
+    function test_skipExpiredAfterGrace() public {
+        PledgeConfig memory cfg = _config();
+        cfg.endTime = uint64(T0 + 7 days);
+        _useHarness(cfg);
+        _fund(100e6, 100e6);
+
+        vm.warp(T0 + 7 days + 1 hours); // inside grace: still matched
+        assertTrue(_giftUni(2e6));
+        assertEq(pledge.matchCount(), 1);
+
+        vm.warp(T0 + 7 days + 1 hours + 1);
+        _expectSkipUni(donor, 2e6, SkipReason.Expired);
+    }
+
+    // ---- TargetNotWatched (incl. ADR-017 recipient check) -----------------------------------------------
+
+    function test_skipTargetNotWatchedUnknownChain() public {
+        _expectSkip(1, USDC_UNI, causeUni, donor, 2e6, SkipReason.TargetNotWatched);
+    }
+
+    function test_skipTargetNotWatchedWrongToken() public {
+        _expectSkip(UNI_SEPOLIA, makeAddr("fakeUSDC"), causeUni, donor, 2e6, SkipReason.TargetNotWatched);
+    }
+
+    function test_skipTargetNotWatchedWrongRecipient() public {
+        _expectSkip(UNI_SEPOLIA, USDC_UNI, makeAddr("someoneElse"), donor, 2e6, SkipReason.TargetNotWatched);
+        // the cause of another chain is not this chain's cause either
+        _expectSkip(UNI_SEPOLIA, USDC_UNI, causeEth, donor, 2e6, SkipReason.TargetNotWatched);
+    }
+
+    // ---- BelowMinGift ------------------------------------------------------------------------------------
+
+    function test_skipBelowMinGift() public {
+        _expectSkipUni(donor, 1e6 - 1, SkipReason.BelowMinGift);
+        assertTrue(_giftUni(1e6));
+        assertEq(pledge.matchCount(), 1);
+    }
+
+    // ---- DonorExcluded (ADR-006, I-6) ---------------------------------------------------------------------
+
+    function test_skipDonorExcludedMintAndMatcher() public {
+        _expectSkipUni(address(0), 2e6, SkipReason.DonorExcluded);
+        _expectSkipUni(matcher, 2e6, SkipReason.DonorExcluded);
+    }
+
+    function test_skipDonorExcludedAnyMatcherOrPledge() public {
+        address otherMatcher = makeAddr("otherMatcher");
+        address otherPledge = makeAddr("otherPledge");
+        registry.setMatcher(otherMatcher, true);
+        registry.setPledge(otherPledge, true);
+        _expectSkipUni(otherMatcher, 2e6, SkipReason.DonorExcluded);
+        _expectSkipUni(otherPledge, 2e6, SkipReason.DonorExcluded);
+    }
+
+    function test_skipDonorExcludedSelfEvenIfUnregistered() public {
+        registry.setPledge(address(pledge), false);
+        _expectSkipUni(address(pledge), 2e6, SkipReason.DonorExcluded);
+    }
+
+    function test_skipDonorExcludedCauses() public {
+        _expectSkipUni(causeUni, 2e6, SkipReason.DonorExcluded); // this chain's cause
+        _expectSkipUni(causeBase, 2e6, SkipReason.DonorExcluded); // the payout cause
+        _expectSkip(ETH_SEPOLIA, USDC_ETH, causeEth, causeEth, 2e6, SkipReason.DonorExcluded);
+    }
+
+    // ---- NotInCircle ---------------------------------------------------------------------------------------
+
+    function test_skipNotInCircleThenMatchMember() public {
+        PledgeConfig memory cfg = _config();
+        cfg.circleOnly = true;
+        _useHarness(cfg);
+        _fund(100e6, 100e6);
+        _expectSkipUni(donor, 2e6, SkipReason.NotInCircle);
+        h.forceCircle(donor, true);
+        assertTrue(_giftUni(2e6));
+        assertEq(usdc.balanceOf(causeBase), 2e6);
+    }
+
+    // ---- caps ----------------------------------------------------------------------------------------------
+
+    function test_skipPeriodCapReached() public {
+        for (uint256 i = 0; i < 4; i++) {
+            _giftUni(5e6);
+        }
+        _expectSkipUni(donor, 2e6, SkipReason.PeriodCapReached);
+    }
+
+    function test_skipTotalCapReachedWhileActive() public {
+        PledgeConfig memory cfg = _config();
+        cfg.totalCap = 10e6;
+        _useHarness(cfg);
+        _fund(100e6, 100e6);
+        h.forceTotalSpent(10e6);
+        _expectSkipUni(donor, 2e6, SkipReason.TotalCapReached);
+    }
+
+    // ---- funds ---------------------------------------------------------------------------------------------
+
+    function test_skipInsufficientAllowanceSetsNeedsFunds() public {
+        vm.prank(matcher);
+        usdc.approve(address(pledge), 1e6);
+        _expectSkipUni(donor, 2e6, SkipReason.InsufficientAllowance);
+        assertTrue(pledge.needsFunds());
+    }
+
+    function test_skipInsufficientBalanceSetsNeedsFunds() public {
+        vm.prank(matcher);
+        usdc.transfer(donor, 99e6);
+        _expectSkipUni(donor, 2e6, SkipReason.InsufficientBalance);
+        assertTrue(pledge.needsFunds());
+    }
+
+    function test_noPartialMatchWhenFundsShort() public {
+        vm.prank(matcher);
+        usdc.approve(address(pledge), 3e6); // ADR-010: a 5e6 match is skipped, not paid as 3e6
+        _expectSkipUni(donor, 5e6, SkipReason.InsufficientAllowance);
+    }
+
+    function test_previewReportsNotActiveAndCapReached() public {
+        for (uint256 i = 0; i < 4; i++) {
+            _giftUni(5e6);
+        }
+        (uint256 m, SkipReason r) = pledge.previewMatch(2e6);
+        assertEq(m, 0);
+        assertEq(uint8(r), uint8(SkipReason.PeriodCapReached));
+
+        h.forceStatus(Status.Paused);
+        (m, r) = pledge.previewMatch(2e6);
+        assertEq(m, 0);
+        assertEq(uint8(r), uint8(SkipReason.NotActive));
+    }
+
+    function test_skipTransferFailed() public {
+        usdc.setMode(MockUSDC.Mode.ReturnFalse);
+        _expectSkipUni(donor, 2e6, SkipReason.TransferFailed);
     }
 }
