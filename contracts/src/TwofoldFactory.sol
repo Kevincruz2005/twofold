@@ -80,10 +80,11 @@ contract TwofoldFactory is Ownable2Step, ITwofoldRegistry, ITwofoldEvents {
     function createPledge(PledgeConfig calldata cfg) external payable returns (address pledge) {
         _validate(cfg);
         // The gas tank goes only to the pledge being created here.
-        // forge-lint: disable-next-line(arbitrary-send-eth)
+        // forge-lint: disable-start(arbitrary-send-eth)
         TwofoldPledge p = new TwofoldPledge{value: msg.value}(
             callbackProxy, reactive, msg.sender, ITwofoldRegistry(address(this)), payoutToken, cfg
         );
+        // forge-lint: disable-end(arbitrary-send-eth)
         pledge = address(p);
         isMatcher[msg.sender] = true;
         isPledge[pledge] = true;

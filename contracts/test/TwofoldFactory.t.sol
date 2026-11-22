@@ -192,3 +192,191 @@ contract TwofoldFactoryTest is FactoryFixture {
         assertEq(usdc.balanceOf(cause), 0);
     }
 }
+
+/// @notice Every InvalidConfig code, UnknownToken, the per-cause limit and release.
+contract TwofoldFactoryValidationTest is FactoryFixture {
+    function _expectInvalid(PledgeConfig memory cfg, uint8 code) internal {
+        vm.prank(matcher);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldFactory.InvalidConfig.selector, code));
+        factory.createPledge(cfg);
+    }
+
+    function test_code1PayoutCause() public {
+        PledgeConfig memory cfg = _config();
+        cfg.payoutCause = address(0);
+        _expectInvalid(cfg, 1);
+        cfg.payoutCause = matcher;
+        _expectInvalid(cfg, 1);
+    }
+
+    function test_code2Ratio() public {
+        PledgeConfig memory cfg = _config();
+        cfg.ratioBps = 0;
+        _expectInvalid(cfg, 2);
+        cfg.ratioBps = 30_001;
+        _expectInvalid(cfg, 2);
+    }
+
+    function test_code3PerGiftCap() public {
+        PledgeConfig memory cfg = _config();
+        cfg.perGiftCap = 0;
+        _expectInvalid(cfg, 3);
+    }
+
+    function test_code4PeriodLength() public {
+        PledgeConfig memory cfg = _config();
+        cfg.periodLength = 0;
+        _expectInvalid(cfg, 4);
+    }
+
+    function test_code5MinGift() public {
+        PledgeConfig memory cfg = _config();
+        cfg.minGift = 9_999;
+        _expectInvalid(cfg, 5);
+    }
+
+    function test_code6WatchLength() public {
+        PledgeConfig memory cfg = _config();
+        cfg.watch = new WatchTarget[](0);
+        _expectInvalid(cfg, 6);
+
+        WatchTarget[] memory seven = new WatchTarget[](7);
+        for (uint256 i = 0; i < 7; i++) {
+            seven[i] = WatchTarget(ETH_SEPOLIA, USDC_ETH, cause);
+        }
+        cfg.watch = seven;
+        _expectInvalid(cfg, 6);
+    }
+
+    function test_code6OneCausePerChain() public {
+        PledgeConfig memory cfg = _config();
+        cfg.watch[2] = WatchTarget(ETH_SEPOLIA, USDC_ETH, makeAddr("secondCause"));
+        _expectInvalid(cfg, 6);
+    }
+
+    function test_code6BadCause() public {
+        PledgeConfig memory cfg = _config();
+        cfg.watch[0].cause = address(0);
+        _expectInvalid(cfg, 6);
+        cfg = _config();
+        cfg.watch[1].cause = matcher;
+        _expectInvalid(cfg, 6);
+    }
+
+    function test_code7EndTime() public {
+        PledgeConfig memory cfg = _config();
+        cfg.endTime = uint64(T0);
+        _expectInvalid(cfg, 7);
+        cfg.endTime = uint64(T0 + 1);
+        _create(matcher, cfg, 0);
+    }
+
+    function test_code9Metadata() public {
+        PledgeConfig memory cfg = _config();
+        cfg.metadataURI = string(new bytes(513));
+        _expectInvalid(cfg, 9);
+    }
+
+    function test_unknownTokenUnregisteredChain() public {
+        PledgeConfig memory cfg = _config();
+        cfg.watch[0] = WatchTarget(1, USDC_ETH, cause);
+        vm.prank(matcher);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldFactory.UnknownToken.selector, 1, USDC_ETH));
+        factory.createPledge(cfg);
+    }
+
+    function test_unknownTokenFakeUsdc() public {
+        address fake = makeAddr("fakeUSDC");
+        PledgeConfig memory cfg = _config();
+        cfg.watch[2] = WatchTarget(UNI_SEPOLIA, fake, cause);
+        vm.prank(matcher);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldFactory.UnknownToken.selector, UNI_SEPOLIA, fake));
+        factory.createPledge(cfg);
+    }
+
+    function test_singleTargetPledgeIsValid() public {
+        PledgeConfig memory cfg = _config();
+        WatchTarget[] memory one = new WatchTarget[](1);
+        one[0] = cfg.watch[2];
+        cfg.watch = one;
+        TwofoldPledge p = _create(matcher, cfg, 0);
+        assertEq(p.config().watch.length, 1);
+    }
+
+    // ---- per-cause limit and release (ADR-015, ADR-019) ----------------------------------------------------
+
+    function _fillCause() internal returns (TwofoldPledge first) {
+        for (uint256 i = 0; i < factory.MAX_PLEDGES_PER_CAUSE(); i++) {
+            TwofoldPledge p = _create(makeAddr(string(abi.encodePacked("m", i))), _config(), 0);
+            if (i == 0) first = p;
+        }
+    }
+
+    function test_tooManyPledgesForCause() public {
+        _fillCause();
+        bytes32 key = factory.causeKey(_config().watch[0]);
+        assertEq(factory.pledgesPerCause(key), 16);
+        vm.prank(matcher);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldFactory.TooManyPledgesForCause.selector, key));
+        factory.createPledge(_config());
+    }
+
+    function test_releaseFreesSlotsOfClosedPledge() public {
+        TwofoldPledge first = _fillCause();
+        vm.prank(first.matcher());
+        first.close();
+        factory.release(address(first));
+        assertTrue(factory.released(address(first)));
+        assertEq(factory.pledgesPerCause(factory.causeKey(_config().watch[1])), 15);
+        _create(matcher, _config(), 0); // fits again
+    }
+
+    function test_releaseFreesSlotsOfExhaustedPledge() public {
+        PledgeConfig memory cfg = _config();
+        cfg.totalCap = 1e6;
+        TwofoldPledge p = _create(matcher, cfg, 0);
+        usdc.mint(matcher, 1e6);
+        vm.prank(matcher);
+        usdc.approve(address(p), 1e6);
+        proxy.deliver(
+            address(p),
+            rc,
+            abi.encodeCall(
+                TwofoldPledge.matchGift, (address(0), UNI_SEPOLIA, USDC_UNI, cause, makeAddr("d"), 1e6, 1, 0)
+            )
+        );
+        assertEq(uint8(p.status()), uint8(Status.Exhausted));
+        factory.release(address(p));
+        assertEq(factory.pledgesPerCause(factory.causeKey(cfg.watch[0])), 0);
+    }
+
+    function test_releaseRejectsLiveUnknownOrRepeated() public {
+        TwofoldPledge p = _create(matcher, _config(), 0);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldFactory.NotReleasable.selector, address(p)));
+        factory.release(address(p));
+
+        vm.expectRevert(abi.encodeWithSelector(TwofoldFactory.NotReleasable.selector, address(0xdead)));
+        factory.release(address(0xdead));
+
+        vm.prank(matcher);
+        p.pause();
+        vm.expectRevert(abi.encodeWithSelector(TwofoldFactory.NotReleasable.selector, address(p)));
+        factory.release(address(p));
+
+        vm.prank(matcher);
+        p.close();
+        factory.release(address(p));
+        vm.expectRevert(abi.encodeWithSelector(TwofoldFactory.NotReleasable.selector, address(p)));
+        factory.release(address(p));
+    }
+
+    function test_ownershipTransferIsTwoStep() public {
+        address next = makeAddr("next");
+        vm.prank(owner);
+        factory.transferOwnership(next);
+        assertEq(factory.owner(), owner);
+        vm.prank(next);
+        factory.acceptOwnership();
+        assertEq(factory.owner(), next);
+    }
+}
