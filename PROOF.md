@@ -103,3 +103,37 @@ Same demo pledge and cause as T-09. Each gift was sent with `pnpm tsx scripts/do
 
 With T-09's `match-base`, **gifts on all three origin chains have been matched on Base Sepolia**.
 Latency is measured from the gift's block to the `Matched` block. Lasna's block timestamps can be a second behind the origin's.
+
+
+---
+
+## T-11 · Live failure paths, 2026-11-22 · tag `m2-multichain`
+
+Demo pledge `0xC838…d23F` unless noted. Campaign pledge [`0x0d199F86…cC25`](https://sepolia.basescan.org/address/0x0d199F86a8dB61cEFfF5cFa245A1D0e8861ceC25):
+3 USDC total cap, Unichain only, fictional cause **Harbor Seed Collective (testnet)** `0x0dCC5fdC998d1Ad30007D8fA6A8aF4ec24402985`.
+Second pledge on the demo cause, from another matcher: [`0xd330f03b…d9FF`](https://sepolia.basescan.org/address/0xd330f03bA95E178b5D0c1B7C3e85DF4926B0d9FF).
+
+| Label | Gift | Lasna `GiftForwarded` | Base Sepolia result |
+|---|---|---|---|
+| `dust-ignored` | Base Sepolia [`0xec5ee6ae…e484`](https://sepolia.basescan.org/tx/0xec5ee6aea4110079dccdcba0dc7367d620af1de9aaa3aff676b36c2330fbe484) · 0.5 USDC | none | no callback |
+| `clip-per-gift` | Unichain Sepolia [`0xedfe0ffb…0f91`](https://unichain-sepolia.blockscout.com/tx/0xedfe0ffbbb0a0a3e8f0c9efe4008fbded4f5756fbe8618ae223500a4a43b0f91) · 8 USDC | [`0x5da83131…77be`](https://lasna.reactscan.net/tx/0x5da8313128c89cda237c8ff5dcf2d1261de99f11a7708119bf788eef252277be) | Matched 5 [`0x8c1d715a…aff4`](https://sepolia.basescan.org/tx/0x8c1d715aa456e376a6df26e5fb14455dadb44772a9f3202316ba42966548aff4) |
+| `allowance-revoked` | Ethereum Sepolia [`0x85c0c348…b385`](https://sepolia.etherscan.io/tx/0x85c0c348c948b6e8a4a0d70c485b88124308b12e099c8035dced1daece18b385) · 2 USDC | [`0x3b5c3d32…9756`](https://lasna.reactscan.net/tx/0x3b5c3d323021c0cff74676516b5a12362f85bce7c3fbeb2fe036c5ddccfa9756) | MatchSkipped InsufficientAllowance [`0xef8789c4…8825`](https://sepolia.basescan.org/tx/0xef8789c4cb34014d1b6a84b79cdfe0cc58ed4cab45173ebc04ef33730c5e8825) (setup [`0x482326ba…0342`](https://sepolia.basescan.org/tx/0x482326ba06f447f48d398d82b479cf3df8621c989ad856b0d44f73388b5b0342)) |
+| `needs-funds-no-callback` | Unichain Sepolia [`0x70092df7…d2cd`](https://unichain-sepolia.blockscout.com/tx/0x70092df79841b9e0c5ce851648b62211119877036da4c8bb4af804318017d2cd) · 2 USDC | none | no callback |
+| `reapproved-auto-resume` | Base Sepolia [`0xc4826bf4…6d2e`](https://sepolia.basescan.org/tx/0xc4826bf4a1f541f3ac7c05bd65a4c9e087a8234a01cfc82a6e57743ab7ac6d2e) · 2 USDC | [`0xf394dfaa…ed22`](https://lasna.reactscan.net/tx/0xf394dfaa6358e4a33731da36714b8ad8e01f2e04e389e64a53af1b145a84ed22) | Matched 2 [`0x6710676a…829f`](https://sepolia.basescan.org/tx/0x6710676a7039924a36d236d71036725f690de884423b54694aafd6fdf539829f) (setup [`0x7dd9c3db…3db0`](https://sepolia.basescan.org/tx/0x7dd9c3db5e0c40317daff51f586665d994001318b2cd726875f2e5bddeae3db0)) |
+| `paused-no-callback` | Ethereum Sepolia [`0x61086ad3…8bc5`](https://sepolia.etherscan.io/tx/0x61086ad318beb7cc65d5db2b7e44fa815f60c23853ff497e099318720fb28bc5) · 2 USDC | none | no callback (setup [`0xe4e0be63…b021`](https://sepolia.basescan.org/tx/0xe4e0be6364ea09c3f78f3ee0e06b342f3aa5c423cdd7d6c4279cce9e180bb021)) |
+| `resumed-matched` | Ethereum Sepolia [`0x3a9ec333…6902`](https://sepolia.etherscan.io/tx/0x3a9ec333898ddbd1187dddc57a4b34a2aa42eed5416abcdd1c219a8f89d06902) · 2 USDC | [`0x7a46436b…be08`](https://lasna.reactscan.net/tx/0x7a46436b16612579b6c609396057c6f3b3de3a18d3272bddd52831d79a40be08) | Matched 2 [`0xe61b051a…ce8a`](https://sepolia.basescan.org/tx/0xe61b051a043e700d522cace66b06927827a2ab7507e585b210d3dfb13746ce8a) (setup [`0x52cf66cb…a8fd`](https://sepolia.basescan.org/tx/0x52cf66cb64881693844f0b431660078d890b0bc899fa818ce20bfc176bb6a8fd)) |
+| `campaign-match` | Unichain Sepolia [`0xe407d384…7cf4`](https://unichain-sepolia.blockscout.com/tx/0xe407d384291e8894af85f58a246c20c12bc59049fa30c737d73cf54fe3677cf4) · 2 USDC | [`0x1854c752…abb2`](https://lasna.reactscan.net/tx/0x1854c752ae3aa40fac5586f6a2458d07ee885abece58f035605b7e865fd5abb2) | Matched 2 [`0xb85aa47a…21cf`](https://sepolia.basescan.org/tx/0xb85aa47a7867f11f619e2a48a4c3c267caabb1edcf96784e1d25264fff5121cf) |
+| `campaign-clip-and-exhaust` | Unichain Sepolia [`0x2689a362…5f80`](https://unichain-sepolia.blockscout.com/tx/0x2689a362014918759bc44a33c16542ea2e480076421f424ce68a2c35f3b05f80) · 2 USDC | [`0x0ea91230…4f6e`](https://lasna.reactscan.net/tx/0x0ea912300d234aafe334a4a7bef70910d3be8b4af94e0bb17c19edbaa6c04f6e) | Matched 1 [`0x3def954d…6d7a`](https://sepolia.basescan.org/tx/0x3def954d76429ae6256bc421882297e072a9b194ff9e943a3368db0da56d6d7a) · `Exhausted` → unsubscribe on Lasna [`0xcd06c2d7…f8e6`](https://lasna.reactscan.net/tx/0xcd06c2d7eb089c84dc5238b800c714c6043487426b52c75611ce52691484f8e6) |
+| `after-exhaustion-ignored` | Unichain Sepolia [`0x08870753…406f`](https://unichain-sepolia.blockscout.com/tx/0x08870753fba4523d996130d3bbfcd4d87bc307c37c39bfdbf6a5dc268c8c406f) · 1 USDC | none | no callback |
+| `two-pledges-one-cause` | Ethereum Sepolia [`0x488e633f…a28b`](https://sepolia.etherscan.io/tx/0x488e633fd118d9fe6c24f3214d08ca3a66594ee852094c83bdb8da16c721a28b) · 2 USDC | [`0x048dc518…276a`](https://lasna.reactscan.net/tx/0x048dc518e5ea6f3c162e643fb2d1dd5030c07144acfcb0c161ad661775e7276a) | Matched 2 [`0xbf6394e1…fb65`](https://sepolia.basescan.org/tx/0xbf6394e1628c3b312bec3bea2d261bd1bf156f8d7191f916fcfa3d042a2cfb65) + Matched 2 [`0x0c941b17…c3b4`](https://sepolia.basescan.org/tx/0x0c941b17a9392a14c14de7f338ebb1876286bbc25bf98be80621cd4f8dc5c3b4) |
+
+What each shows:
+- **Dust** (`dust-ignored`): a 0.5 USDC gift, below the $1 minimum, produced no callback, so no gas was spent on the pledge.
+- **Clipping** (`clip-per-gift`): an 8 USDC gift was matched with exactly the $5 per-gift cap.
+- **Funds** (`allowance-revoked` → `needs-funds-no-callback` → `reapproved-auto-resume`): with the allowance at 0 the gift was skipped as
+  `InsufficientAllowance`. The next gift produced no callback at all. A plain USDC `approve` resumed matching with no transaction to the pledge (FR-09).
+- **Pause** (`paused-no-callback` → `resumed-matched`): no callback while paused; the next gift after `resume` was matched.
+- **Exhaustion** (`campaign-*`): 2 then 1 (clipped to the remaining total), then `Exhausted`. The `react` that handled it removed the cause's Transfer
+  subscription (system unsubscribe event `0x15fca4b8`, `subRefs = 0`), and a later gift produced nothing.
+- **Two pledges, one cause** (`two-pledges-one-cause`): one `react` forwarded the gift to both pledges, both matched 2 USDC under the same origin key,
+  and neither payout was re-matched by the other pledge.
