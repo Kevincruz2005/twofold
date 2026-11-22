@@ -32,4 +32,22 @@ contract DemoConfigTest is Test {
         assertEq(p.config().watch.length, 3);
         assertLe(bytes(cfg.metadataURI).length, 512);
     }
+
+    function test_campaignVariantIsValid() public {
+        vm.chainId(Constants.BASE_SEPOLIA);
+        TwofoldFactory f = new TwofoldFactory(
+            IPayable(payable(Constants.CALLBACK_PROXY_BASE_SEPOLIA)),
+            makeAddr("rc"),
+            IERC20(Constants.USDC_BASE_SEPOLIA),
+            address(this)
+        );
+        f.registerUsdc(Constants.UNI_SEPOLIA, Constants.USDC_UNI_SEPOLIA);
+        PledgeConfig memory cfg = new CreateDemoPledge()
+            .configure(makeAddr("cause2"), 3e6, Constants.UNI_SEPOLIA, "Harbor Seed Collective (testnet)");
+        vm.prank(makeAddr("matcher"));
+        TwofoldPledge p = TwofoldPledge(payable(f.createPledge(cfg)));
+        assertEq(p.config().watch.length, 1);
+        assertEq(p.config().watch[0].chainId, Constants.UNI_SEPOLIA);
+        assertEq(p.remainingTotal(), 3e6);
+    }
 }
