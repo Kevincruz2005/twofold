@@ -64,6 +64,12 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
     /// @notice Circle allowlist (used when `circleOnly`).
     mapping(address donor => bool) public inCircle;
 
+    /// @notice Caller is not the matcher.
+    error NotMatcher();
+    /// @notice The action is not allowed in the current status.
+    error BadStatus();
+    /// @notice Sending the gas-tank refund to the matcher failed.
+    error RefundFailed();
     /// @notice A required address is zero.
     error ZeroAddress();
     /// @notice The watch list repeats a (chainId, token) pair (ADR-017).
@@ -97,6 +103,12 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
         _storeRules(cfg_);
         _storeWatch(cfg_.watch);
         periodStart = block.timestamp;
+    }
+
+    /// @dev Restricts matcher controls.
+    modifier onlyMatcher() {
+        if (msg.sender != matcher) revert NotMatcher();
+        _;
     }
 
     // ---- Reactive entry point --------------------------------------------------------------------------
@@ -147,6 +159,52 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
         }
         // 11-14. pay
         _payMatch(g, m);
+    }
+
+    // ---- Matcher controls ------------------------------------------------------------------------------
+
+    /// @notice Stops matching until `resume`. Gifts during a pause are skipped, not matched later (US-04).
+    function pause() external onlyMatcher {
+        if (status != Status.Active) revert BadStatus();
+        status = Status.Paused;
+        emit Paused();
+    }
+
+    /// @notice Restarts matching after `pause` and clears `needsFunds`.
+    function resume() external onlyMatcher {
+        if (status != Status.Paused) revert BadStatus();
+        status = Status.Active;
+        needsFunds = false;
+        emit Resumed();
+    }
+
+    /// @notice Clears `needsFunds` after the matcher re-approved or topped up, so the reactive mirror resumes sending
+    ///         gifts. Emits `Resumed`. (An `Approval` from the matcher also clears the mirror's flag on its own.)
+    function refresh() external onlyMatcher {
+        if (status != Status.Active) revert BadStatus();
+        needsFunds = false;
+        emit Resumed();
+    }
+
+    /// @notice Ends the pledge for good: pays any proxy debt the tank can cover, refunds the rest of the tank to the
+    ///         matcher, and emits `Closed` so the reactive contract drops its subscriptions (US-07).
+    function close() external nonReentrant onlyMatcher {
+        if (status == Status.Closed) revert BadStatus();
+        status = Status.Closed;
+
+        uint256 tank = address(this).balance;
+        uint256 owed = _SERVICE_PROVIDER.debt(address(this));
+        uint256 payDebt = owed < tank ? owed : tank;
+        uint256 refund = tank - payDebt;
+        // The proxy is the fixed, trusted service provider (a view call above); close is nonReentrant.
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit Closed(refund);
+
+        if (payDebt != 0) _pay(payable(address(_SERVICE_PROVIDER)), payDebt);
+        if (refund != 0) {
+            (bool ok,) = payable(matcher).call{value: refund}("");
+            if (!ok) revert RefundFailed();
+        }
     }
 
     // ---- Billing -----------------------------------------------------------------------------------

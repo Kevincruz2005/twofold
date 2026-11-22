@@ -609,3 +609,160 @@ contract TwofoldPledgeSkipTest is PledgeFixture {
         _expectSkipUni(donor, 2e6, SkipReason.TransferFailed);
     }
 }
+
+/// @notice pause / resume / refresh / close.
+contract TwofoldPledgeControlsTest is PledgeFixture {
+    function setUp() public override {
+        super.setUp();
+        _fund(100e6, 100e6);
+    }
+
+    function test_onlyMatcherCanControl() public {
+        vm.startPrank(donor);
+        vm.expectRevert(TwofoldPledge.NotMatcher.selector);
+        pledge.pause();
+        vm.expectRevert(TwofoldPledge.NotMatcher.selector);
+        pledge.resume();
+        vm.expectRevert(TwofoldPledge.NotMatcher.selector);
+        pledge.refresh();
+        vm.expectRevert(TwofoldPledge.NotMatcher.selector);
+        pledge.close();
+        vm.stopPrank();
+    }
+
+    function test_pauseSkipsGiftsAndResumeRestartsWithoutRetry() public {
+        vm.expectEmit(address(pledge));
+        emit Paused();
+        vm.prank(matcher);
+        pledge.pause();
+        assertEq(uint8(pledge.status()), uint8(Status.Paused));
+
+        _giftUni(2e6); // skipped NotActive
+        assertEq(usdc.balanceOf(causeBase), 0);
+
+        vm.expectEmit(address(pledge));
+        emit Resumed();
+        vm.prank(matcher);
+        pledge.resume();
+        assertEq(uint8(pledge.status()), uint8(Status.Active));
+        assertEq(usdc.balanceOf(causeBase), 0); // the paused gift is not matched later (ADR-009)
+
+        _giftUni(2e6);
+        assertEq(usdc.balanceOf(causeBase), 2e6);
+    }
+
+    function test_pauseAndResumeRequireTheRightStatus() public {
+        vm.startPrank(matcher);
+        vm.expectRevert(TwofoldPledge.BadStatus.selector);
+        pledge.resume();
+        pledge.pause();
+        vm.expectRevert(TwofoldPledge.BadStatus.selector);
+        pledge.pause();
+        vm.expectRevert(TwofoldPledge.BadStatus.selector);
+        pledge.refresh();
+        vm.stopPrank();
+    }
+
+    function test_resumeClearsNeedsFunds() public {
+        vm.prank(matcher);
+        usdc.approve(address(pledge), 0);
+        _giftUni(2e6);
+        assertTrue(pledge.needsFunds());
+        vm.startPrank(matcher);
+        pledge.pause();
+        pledge.resume();
+        vm.stopPrank();
+        assertFalse(pledge.needsFunds());
+    }
+
+    function test_refreshClearsNeedsFundsAndEmitsResumed() public {
+        vm.prank(matcher);
+        usdc.approve(address(pledge), 0);
+        _giftUni(2e6);
+        assertTrue(pledge.needsFunds());
+
+        vm.startPrank(matcher);
+        usdc.approve(address(pledge), 100e6);
+        vm.expectEmit(address(pledge));
+        emit Resumed();
+        pledge.refresh();
+        vm.stopPrank();
+        assertFalse(pledge.needsFunds());
+    }
+
+    function test_closeRefundsTankAndStopsMatching() public {
+        uint256 before = matcher.balance;
+        vm.expectEmit(address(pledge));
+        emit Closed(TANK);
+        vm.prank(matcher);
+        pledge.close();
+        assertEq(uint8(pledge.status()), uint8(Status.Closed));
+        assertEq(address(pledge).balance, 0);
+        assertEq(matcher.balance, before + TANK);
+
+        _giftUni(2e6);
+        assertEq(usdc.balanceOf(causeBase), 0);
+
+        vm.prank(matcher);
+        vm.expectRevert(TwofoldPledge.BadStatus.selector);
+        pledge.close();
+    }
+
+    function test_closePaysProxyDebtFirst() public {
+        proxy.setDebt(address(pledge), 0.004 ether);
+        vm.expectEmit(address(pledge));
+        emit Closed(TANK - 0.004 ether);
+        vm.prank(matcher);
+        pledge.close();
+        assertEq(proxy.debt(address(pledge)), 0);
+        assertEq(address(proxy).balance, 0.004 ether);
+    }
+
+    function test_closeWithDebtAboveTankPaysWhatItCan() public {
+        proxy.setDebt(address(pledge), 1 ether);
+        vm.prank(matcher);
+        pledge.close();
+        assertEq(address(proxy).balance, TANK);
+        assertEq(proxy.debt(address(pledge)), 1 ether - TANK);
+        assertEq(address(pledge).balance, 0);
+    }
+
+    function test_closeWorksWhenPausedOrExhausted() public {
+        vm.startPrank(matcher);
+        pledge.pause();
+        pledge.close();
+        vm.stopPrank();
+        assertEq(uint8(pledge.status()), uint8(Status.Closed));
+
+        PledgeConfig memory cfg = _config();
+        cfg.totalCap = 2e6;
+        pledge = _deploy(cfg);
+        _fund(10e6, 10e6);
+        _giftUni(2e6);
+        assertEq(uint8(pledge.status()), uint8(Status.Exhausted));
+        vm.prank(matcher);
+        pledge.close();
+        assertEq(uint8(pledge.status()), uint8(Status.Closed));
+    }
+
+    function test_closeRevertsIfMatcherRejectsEth() public {
+        RejectingMatcher m = new RejectingMatcher();
+        TwofoldPledge p = new TwofoldPledge{value: TANK}(
+            IPayable(payable(address(proxy))),
+            rc,
+            address(m),
+            ITwofoldRegistry(address(registry)),
+            IERC20(address(usdc)),
+            _config()
+        );
+        vm.expectRevert(TwofoldPledge.RefundFailed.selector);
+        m.closePledge(p);
+    }
+}
+
+/// @dev A matcher contract that refuses ETH, to exercise the refund failure path.
+contract RejectingMatcher {
+    function closePledge(TwofoldPledge p) external {
+        p.close();
+    }
+}
