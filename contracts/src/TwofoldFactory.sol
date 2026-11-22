@@ -15,8 +15,9 @@ import {IPayable} from "@reactive/src/interfaces/IPayable.sol";
 contract TwofoldFactory is Ownable2Step, ITwofoldRegistry, ITwofoldEvents {
     /// @notice Max watch targets per pledge.
     uint256 public constant MAX_WATCH = 6;
-    /// @notice Max live pledges per (chain, token, cause); bounds the RC's per-gift loop (ADR-015).
-    uint256 public constant MAX_PLEDGES_PER_CAUSE = 16;
+    /// @notice Max live pledges per (chain, token, cause): 8 eligible pledges cost ~452k gas in one `react`, inside the
+    ///         700k budget under the 900k cap; 16 cost ~866k (ADR-015, test/gas/ReactGas.t.sol).
+    uint256 public constant MAX_PLEDGES_PER_CAUSE = 8;
 
     /// @notice Callback proxy on this chain, passed to every pledge.
     IPayable public immutable callbackProxy;

@@ -315,7 +315,7 @@ contract TwofoldFactoryValidationTest is FactoryFixture {
     function test_tooManyPledgesForCause() public {
         _fillCause();
         bytes32 key = factory.causeKey(_config().watch[0]);
-        assertEq(factory.pledgesPerCause(key), 16);
+        assertEq(factory.pledgesPerCause(key), 8);
         vm.prank(matcher);
         vm.expectRevert(abi.encodeWithSelector(TwofoldFactory.TooManyPledgesForCause.selector, key));
         factory.createPledge(_config());
@@ -327,7 +327,7 @@ contract TwofoldFactoryValidationTest is FactoryFixture {
         first.close();
         factory.release(address(first));
         assertTrue(factory.released(address(first)));
-        assertEq(factory.pledgesPerCause(factory.causeKey(_config().watch[1])), 15);
+        assertEq(factory.pledgesPerCause(factory.causeKey(_config().watch[1])), 7);
         _create(matcher, _config(), 0); // fits again
     }
 
