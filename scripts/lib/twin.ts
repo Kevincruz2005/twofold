@@ -10,21 +10,32 @@ const LASNA_RANGE = 1000n;
 /** topic0 of Matched or MatchSkipped. */
 const TWIN_TOPICS: Hex[] = [toEventSelector(twofoldAbi[0]), toEventSelector(twofoldAbi[1])];
 
+/** One pledge's answer to a gift on Base Sepolia. */
+export interface TwinCallback {
+  chain: "baseSepolia";
+  pledge: Hex;
+  tx: Hex;
+  block: number;
+  event: "Matched" | "MatchSkipped";
+  matchUsdc?: string;
+  reason?: string;
+  timestamp: number;
+}
+
 export interface Twin {
-  reactive?: { chain: "lasna"; tx: Hex; block: number; timestamp: number };
-  callback?: {
-    chain: "baseSepolia";
-    tx: Hex;
-    block: number;
-    event: "Matched" | "MatchSkipped";
-    matchUsdc?: string;
-    reason?: string;
-    timestamp: number;
-  };
+  reactive?: { chain: "lasna"; tx: Hex; block: number; timestamp: number; pledges: Hex[] };
+  /** The first pledge's twin (most gifts have one pledge). */
+  callback?: TwinCallback;
+  /** Every forwarded pledge's twin, when a cause has several pledges. */
+  callbacks?: TwinCallback[];
   latencySeconds?: number;
 }
 
-/** Polls Lasna (GiftForwarded) and Base Sepolia (Matched / MatchSkipped) for the twin of `key`. */
+/**
+ * Polls Lasna for the GiftForwarded events of `key` (one per pledge the reactive contract forwarded the gift to;
+ * ADR-016), then Base Sepolia for those pledges' Matched / MatchSkipped. Public log endpoints need an address filter,
+ * which the forwarded pledges provide.
+ */
 export async function findTwin(
   d: TestnetDeployments,
   key: Hex,
@@ -39,47 +50,63 @@ export async function findTwin(
   const lasnaFrom = await blockBefore(las, giftTimestamp - 60);
   const deadline = Date.now() + timeoutSeconds * 1000;
 
-  while (Date.now() < deadline && !twin.callback) {
+  while (Date.now() < deadline) {
     if (!twin.reactive && rc) {
       const logs = await scan(las, lasnaFrom, LASNA_RANGE, (fromBlock, toBlock) =>
         las.getLogs({ address: rc, event: twofoldAbi[2], args: { originKey: key }, fromBlock, toBlock }),
       );
-      const l = logs[0];
-      if (l?.transactionHash && l.blockNumber !== null) {
-        const b = await las.getBlock({ blockNumber: l.blockNumber });
+      const first = logs[0];
+      if (first?.transactionHash && first.blockNumber !== null) {
+        const b = await las.getBlock({ blockNumber: first.blockNumber });
         twin.reactive = {
           chain: "lasna",
-          tx: l.transactionHash,
-          block: Number(l.blockNumber),
+          tx: first.transactionHash,
+          block: Number(first.blockNumber),
           timestamp: Number(b.timestamp),
+          pledges: logs.flatMap((l) => (l.args.pledge ? [l.args.pledge] : [])),
         };
       }
     }
-    const logs = await scan(base, baseFrom, BASE_RANGE, (fromBlock, toBlock) =>
-      base.request({
-        method: "eth_getLogs",
-        params: [{ fromBlock: numberToHex(fromBlock), toBlock: numberToHex(toBlock), topics: [TWIN_TOPICS, key] }],
-      }),
-    );
-    const l = logs[0];
-    if (l?.transactionHash && l.blockNumber !== null) {
-      const ev = decodeEventLog({ abi: twofoldAbi, data: l.data, topics: l.topics as [Hex, ...Hex[]] });
-      const blockNumber = BigInt(l.blockNumber);
-      const b = await base.getBlock({ blockNumber });
-      const ts = Number(b.timestamp);
-      twin.callback = {
-        chain: "baseSepolia",
-        tx: l.transactionHash,
-        block: Number(blockNumber),
-        event: ev.eventName === "Matched" ? "Matched" : "MatchSkipped",
-        timestamp: ts,
-        ...(ev.eventName === "Matched" ? { matchUsdc: usdc(ev.args.matchAmount) } : {}),
-        ...(ev.eventName === "MatchSkipped"
-          ? { reason: SKIP_REASONS[ev.args.reason] ?? `unknown(${ev.args.reason})` }
-          : {}),
-      };
-      twin.latencySeconds = ts - giftTimestamp;
-      break;
+    const pledges = twin.reactive?.pledges ?? [];
+    if (pledges.length > 0) {
+      const logs = await scan(base, baseFrom, BASE_RANGE, (fromBlock, toBlock) =>
+        base.request({
+          method: "eth_getLogs",
+          params: [
+            {
+              address: pledges,
+              fromBlock: numberToHex(fromBlock),
+              toBlock: numberToHex(toBlock),
+              topics: [TWIN_TOPICS, key],
+            },
+          ],
+        }),
+      );
+      const found: TwinCallback[] = [];
+      for (const l of logs) {
+        if (!l.transactionHash || l.blockNumber === null) continue;
+        const ev = decodeEventLog({ abi: twofoldAbi, data: l.data, topics: l.topics as [Hex, ...Hex[]] });
+        const blockNumber = BigInt(l.blockNumber);
+        const b = await base.getBlock({ blockNumber });
+        found.push({
+          chain: "baseSepolia",
+          pledge: l.address,
+          tx: l.transactionHash,
+          block: Number(blockNumber),
+          event: ev.eventName === "Matched" ? "Matched" : "MatchSkipped",
+          timestamp: Number(b.timestamp),
+          ...(ev.eventName === "Matched" ? { matchUsdc: usdc(ev.args.matchAmount) } : {}),
+          ...(ev.eventName === "MatchSkipped"
+            ? { reason: SKIP_REASONS[ev.args.reason] ?? `unknown(${ev.args.reason})` }
+            : {}),
+        });
+      }
+      if (found.length >= pledges.length) {
+        twin.callbacks = found;
+        twin.callback = found[0];
+        twin.latencySeconds = Math.max(...found.map((f) => f.timestamp)) - giftTimestamp;
+        break;
+      }
     }
     await new Promise((r) => setTimeout(r, 4000));
   }
