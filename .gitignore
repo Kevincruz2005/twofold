@@ -24,3 +24,4 @@ deployments/*.local.env
 # local-only project docs (never committed)
 /CLAUDE.md
 /docs/
+deployments/*.local.jsonl

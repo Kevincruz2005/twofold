@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-22T03:05:07Z",
+  "updatedAt": "2026-11-22T03:11:37Z",
   "lasna": {
     "chainId": 5318007,
     "TwofoldReactive": {
@@ -269,6 +269,184 @@
         "timestamp": 1795316474
       },
       "latencySeconds": 1
+    },
+    {
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0xec5ee6aea4110079dccdcba0dc7367d620af1de9aaa3aff676b36c2330fbe484",
+        "block": 61974327,
+        "logIndex": 7,
+        "amountUsdc": "0.5",
+        "timestamp": 1795316734
+      },
+      "key": "0xfe1570099b5043d57dfd9282e597ad6e70fc9c5d507a9030645ec75b8eb4b85b",
+      "reactive": null,
+      "callback": null,
+      "latencySeconds": null,
+      "label": "dust-ignored",
+      "task": "T-11",
+      "expected": "no GiftForwarded, no callback (below min gift)"
+    },
+    {
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0xedfe0ffbbb0a0a3e8f0c9efe4008fbded4f5756fbe8618ae223500a4a43b0f91",
+        "block": 68464383,
+        "logIndex": 0,
+        "amountUsdc": "8",
+        "timestamp": 1795316811
+      },
+      "key": "0x823a4a9e531f613ed1b64948113a68e0a1fc537fb5f20cfe8400224580f785be",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x5da8313128c89cda237c8ff5dcf2d1261de99f11a7708119bf788eef252277be",
+        "block": 8942300,
+        "timestamp": 1795316810
+      },
+      "callback": {
+        "chain": "baseSepolia",
+        "tx": "0x8c1d715aa456e376a6df26e5fb14455dadb44772a9f3202316ba42966548aff4",
+        "block": 61974720,
+        "event": "Matched",
+        "timestamp": 1795316812,
+        "matchUsdc": "5"
+      },
+      "latencySeconds": 1,
+      "label": "clip-per-gift",
+      "task": "T-11",
+      "expected": "8 USDC gift matched 5"
+    },
+    {
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0x85c0c348c948b6e8a4a0d70c485b88124308b12e099c8035dced1daece18b385",
+        "block": 12186053,
+        "logIndex": 511,
+        "amountUsdc": "2",
+        "timestamp": 1795316844
+      },
+      "key": "0xd7b147429e68317bb7a14919ebd7b7d59c409d3d8df9f1e9b12b6338dc887723",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x3b5c3d323021c0cff74676516b5a12362f85bce7c3fbeb2fe036c5ddccfa9756",
+        "block": 8942332,
+        "timestamp": 1795316844
+      },
+      "callback": {
+        "chain": "baseSepolia",
+        "tx": "0xef8789c4cb34014d1b6a84b79cdfe0cc58ed4cab45173ebc04ef33730c5e8825",
+        "block": 61974888,
+        "event": "MatchSkipped",
+        "timestamp": 1795316846,
+        "reason": "InsufficientAllowance"
+      },
+      "latencySeconds": 2,
+      "label": "allowance-revoked",
+      "task": "T-11",
+      "setupTx": "0x482326ba06f447f48d398d82b479cf3df8621c989ad856b0d44f73388b5b0342",
+      "expected": "MatchSkipped(InsufficientAllowance)"
+    },
+    {
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0x70092df79841b9e0c5ce851648b62211119877036da4c8bb4af804318017d2cd",
+        "block": 68464438,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795316866
+      },
+      "key": "0x9cd04a244b2deea1197e60551894fbb24e72fda509078337cfc562fa306695dc",
+      "reactive": null,
+      "callback": null,
+      "latencySeconds": null,
+      "label": "needs-funds-no-callback",
+      "task": "T-11",
+      "expected": "mirror needsFunds: no callback"
+    },
+    {
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0xc4826bf4a1f541f3ac7c05bd65a4c9e087a8234a01cfc82a6e57743ab7ac6d2e",
+        "block": 61975414,
+        "logIndex": 12,
+        "amountUsdc": "2",
+        "timestamp": 1795316951
+      },
+      "key": "0x380776f65649d4619ff2166362941399615ca8ee36ed0971dadd183a9673bb52",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0xf394dfaa6358e4a33731da36714b8ad8e01f2e04e389e64a53af1b145a84ed22",
+        "block": 8942433,
+        "timestamp": 1795316950
+      },
+      "callback": {
+        "chain": "baseSepolia",
+        "tx": "0x6710676a7039924a36d236d71036725f690de884423b54694aafd6fdf539829f",
+        "block": 61975419,
+        "event": "Matched",
+        "timestamp": 1795316952,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 1,
+      "label": "reapproved-auto-resume",
+      "task": "T-11",
+      "setupTx": "0x7dd9c3db5e0c40317daff51f586665d994001318b2cd726875f2e5bddeae3db0",
+      "expected": "Approval clears needsFunds; Matched 2"
+    },
+    {
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0x61086ad318beb7cc65d5db2b7e44fa815f60c23853ff497e099318720fb28bc5",
+        "block": 12186064,
+        "logIndex": 275,
+        "amountUsdc": "2",
+        "timestamp": 1795316976
+      },
+      "key": "0x608f9fe5a1a484ccb609992c3bf40c12aec91aaf12d999b29bd451177342f5d2",
+      "reactive": null,
+      "callback": null,
+      "latencySeconds": null,
+      "label": "paused-no-callback",
+      "task": "T-11",
+      "setupTx": "0xe4e0be6364ea09c3f78f3ee0e06b342f3aa5c423cdd7d6c4279cce9e180bb021",
+      "expected": "mirror paused: no callback"
+    },
+    {
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0x3a9ec333898ddbd1187dddc57a4b34a2aa42eed5416abcdd1c219a8f89d06902",
+        "block": 12186072,
+        "logIndex": 380,
+        "amountUsdc": "2",
+        "timestamp": 1795317072
+      },
+      "key": "0x5da2ae3a523765542580a1c97e1da5e8a230a9741adad7f5ddf3a6ee70b9f890",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x7a46436b16612579b6c609396057c6f3b3de3a18d3272bddd52831d79a40be08",
+        "block": 8942548,
+        "timestamp": 1795317072
+      },
+      "callback": {
+        "chain": "baseSepolia",
+        "tx": "0xe61b051a043e700d522cace66b06927827a2ab7507e585b210d3dfb13746ce8a",
+        "block": 61976029,
+        "event": "Matched",
+        "timestamp": 1795317074,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 2,
+      "label": "resumed-matched",
+      "task": "T-11",
+      "setupTx": "0x52cf66cb64881693844f0b431660078d890b0bc899fa818ce20bfc176bb6a8fd",
+      "expected": "Matched 2 after resume"
     }
   ]
 }
