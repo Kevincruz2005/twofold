@@ -6,6 +6,7 @@ import { useTwofold } from "@/hooks/useTwofold";
 import { baseAddressUrl, ruleSentence, short, usdc } from "@/lib/format";
 import { spentThisPeriod, statusChip } from "@/lib/status";
 import { StatusChip } from "../StatusChip";
+import { GiveButton } from "./GiveButton";
 import { Progress } from "./Progress";
 import { ShareLink } from "./ShareLink";
 import { TwinFeed } from "./TwinFeed";
@@ -47,6 +48,8 @@ export function PledgeCard({ address }: { address: string }) {
           </a>
         </p>
       </header>
+
+      {p.status !== "Closed" && <GiveButton watch={p.watch} minGift={p.rules.minGift} />}
 
       <section aria-label="Progress" className="flex flex-col gap-3">
         {p.rules.periodCap > 0n && (
