@@ -25,17 +25,37 @@ contract MockSystem {
     Sub[] internal _unsubs;
     Callback[] internal _callbacks;
     mapping(address => uint256) public debt;
+    /// @dev Light mode: emit events instead of storing calls, so gas measurements of `react` are realistic.
+    bool public light;
+
+    event Subscribed(
+        address indexed caller, uint256 chainId, address contractAddress, uint256 t0, uint256 t1, uint256 t2, uint256 t3
+    );
+    event Unsubscribed(
+        address indexed caller, uint256 chainId, address contractAddress, uint256 t0, uint256 t1, uint256 t2, uint256 t3
+    );
+    event CallbackRequested(address indexed caller, uint256 chainId, address recipient, uint64 gasLimit, bytes payload);
+
+    function setLight(bool light_) external {
+        light = light_;
+    }
 
     function subscribe(uint256 chainId, address c, uint256 t0, uint256 t1, uint256 t2, uint256 t3) external {
-        _subs.push(Sub(msg.sender, chainId, c, t0, t1, t2, t3));
+        if (light) emit Subscribed(msg.sender, chainId, c, t0, t1, t2, t3);
+        else _subs.push(Sub(msg.sender, chainId, c, t0, t1, t2, t3));
     }
 
     function unsubscribe(uint256 chainId, address c, uint256 t0, uint256 t1, uint256 t2, uint256 t3) external {
-        _unsubs.push(Sub(msg.sender, chainId, c, t0, t1, t2, t3));
+        if (light) emit Unsubscribed(msg.sender, chainId, c, t0, t1, t2, t3);
+        else _unsubs.push(Sub(msg.sender, chainId, c, t0, t1, t2, t3));
     }
 
     function requestCallbackV_1_0(ISystemContract.CallbackConfiguration_V_1_0 memory config) external {
-        _callbacks.push(Callback(msg.sender, config));
+        if (light) {
+            emit CallbackRequested(msg.sender, config.chainId, config.recipient, config.gasLimit, config.payload);
+        } else {
+            _callbacks.push(Callback(msg.sender, config));
+        }
     }
 
     function setDebt(address c, uint256 amount) external {
