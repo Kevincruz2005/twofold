@@ -766,3 +766,216 @@ contract RejectingMatcher {
         p.close();
     }
 }
+
+/// @notice updateConfig and setCircle.
+contract TwofoldPledgeEditTest is PledgeFixture {
+    function setUp() public override {
+        super.setUp();
+        _fund(100e6, 100e6);
+    }
+
+    function _update(PledgeConfig memory cfg) internal {
+        vm.prank(matcher);
+        pledge.updateConfig(cfg);
+    }
+
+    function _expectInvalid(PledgeConfig memory cfg, uint8 code) internal {
+        vm.prank(matcher);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldPledge.InvalidConfig.selector, code));
+        pledge.updateConfig(cfg);
+    }
+
+    function test_updateConfigAppliesNewRules() public {
+        PledgeConfig memory cfg = _config();
+        cfg.perGiftCap = 2e6;
+        cfg.ratioBps = 20_000;
+        cfg.minGift = 5e5;
+        cfg.metadataURI = "updated";
+        vm.expectEmit(address(pledge));
+        emit ConfigUpdated(cfg);
+        _update(cfg);
+        assertEq(keccak256(abi.encode(pledge.config())), keccak256(abi.encode(cfg)));
+
+        _giftUni(5e5); // now above min gift; 2x = 1e6
+        assertEq(usdc.balanceOf(causeBase), 1e6);
+        _giftUni(4e6); // 8e6 clipped to the new per-gift cap
+        assertEq(usdc.balanceOf(causeBase), 3e6);
+    }
+
+    function test_updateConfigOnlyMatcher() public {
+        vm.prank(donor);
+        vm.expectRevert(TwofoldPledge.NotMatcher.selector);
+        pledge.updateConfig(_config());
+    }
+
+    function test_updateConfigCannotChangePayoutCause() public {
+        PledgeConfig memory cfg = _config();
+        cfg.payoutCause = donor;
+        vm.prank(matcher);
+        vm.expectRevert(TwofoldPledge.ImmutableField.selector);
+        pledge.updateConfig(cfg);
+    }
+
+    function test_updateConfigCannotChangeWatchList() public {
+        PledgeConfig memory cfg = _config();
+        cfg.watch[1].cause = donor;
+        vm.prank(matcher);
+        vm.expectRevert(TwofoldPledge.ImmutableField.selector);
+        pledge.updateConfig(cfg);
+
+        cfg = _config();
+        WatchTarget[] memory shorter = new WatchTarget[](2);
+        shorter[0] = cfg.watch[0];
+        shorter[1] = cfg.watch[1];
+        cfg.watch = shorter;
+        vm.prank(matcher);
+        vm.expectRevert(TwofoldPledge.ImmutableField.selector);
+        pledge.updateConfig(cfg);
+
+        cfg = _config();
+        (cfg.watch[0], cfg.watch[2]) = (cfg.watch[2], cfg.watch[0]);
+        vm.prank(matcher);
+        vm.expectRevert(TwofoldPledge.ImmutableField.selector);
+        pledge.updateConfig(cfg);
+    }
+
+    function test_updateConfigRejectsEachInvalidRule() public {
+        PledgeConfig memory cfg = _config();
+        cfg.ratioBps = 0;
+        _expectInvalid(cfg, 2);
+        cfg = _config();
+        cfg.ratioBps = 30_001;
+        _expectInvalid(cfg, 2);
+        cfg = _config();
+        cfg.perGiftCap = 0;
+        _expectInvalid(cfg, 3);
+        cfg = _config();
+        cfg.periodLength = 0;
+        _expectInvalid(cfg, 4);
+        cfg = _config();
+        cfg.minGift = 1e4 - 1;
+        _expectInvalid(cfg, 5);
+        cfg = _config();
+        cfg.endTime = uint64(T0);
+        _expectInvalid(cfg, 7);
+        cfg = _config();
+        cfg.metadataURI = string(new bytes(513));
+        _expectInvalid(cfg, 9);
+    }
+
+    function test_updateConfigAcceptsBoundaryValues() public {
+        PledgeConfig memory cfg = _config();
+        cfg.ratioBps = 30_000;
+        cfg.minGift = 1e4;
+        cfg.endTime = uint64(T0 + 1);
+        cfg.metadataURI = string(new bytes(512));
+        cfg.periodCap = 0;
+        cfg.periodLength = 0;
+        _update(cfg);
+        assertEq(pledge.config().ratioBps, 30_000);
+    }
+
+    function test_updateConfigTotalCapMustExceedSpent() public {
+        _giftUni(5e6);
+        PledgeConfig memory cfg = _config();
+        cfg.totalCap = 5e6;
+        _expectInvalid(cfg, 10);
+        cfg.totalCap = 5e6 + 1;
+        _update(cfg);
+        _giftUni(5e6); // clipped to 1 unit, then exhausted
+        assertEq(uint8(pledge.status()), uint8(Status.Exhausted));
+    }
+
+    function test_loweringPeriodCapBelowSpentSkips() public {
+        _giftUni(5e6);
+        PledgeConfig memory cfg = _config();
+        cfg.periodCap = 4e6;
+        _update(cfg);
+        (,, uint256 left) = pledge.currentPeriod();
+        assertEq(left, 0);
+        _giftUni(2e6);
+        assertEq(usdc.balanceOf(causeBase), 5e6);
+    }
+
+    function test_updateConfigWhilePausedButNotAfterEnd() public {
+        vm.prank(matcher);
+        pledge.pause();
+        _update(_config());
+
+        vm.prank(matcher);
+        pledge.close();
+        vm.prank(matcher);
+        vm.expectRevert(TwofoldPledge.BadStatus.selector);
+        pledge.updateConfig(_config());
+    }
+
+    function test_cannotEditExhaustedPledge() public {
+        PledgeConfig memory cfg = _config();
+        cfg.totalCap = 2e6;
+        pledge = _deploy(cfg);
+        _fund(10e6, 10e6);
+        _giftUni(2e6);
+        cfg.totalCap = 50e6;
+        vm.prank(matcher);
+        vm.expectRevert(TwofoldPledge.BadStatus.selector);
+        pledge.updateConfig(cfg);
+    }
+
+    // ---- circle ----------------------------------------------------------------------------------------
+
+    function test_circleOnlyMatchesMembers() public {
+        PledgeConfig memory cfg = _config();
+        cfg.circleOnly = true;
+        _update(cfg);
+        _giftUni(2e6);
+        assertEq(usdc.balanceOf(causeBase), 0);
+
+        address[] memory add = new address[](1);
+        add[0] = donor;
+        vm.expectEmit(address(pledge));
+        emit CircleUpdated(add, new address[](0));
+        vm.prank(matcher);
+        pledge.setCircle(add, new address[](0));
+        assertTrue(pledge.inCircle(donor));
+        _giftUni(2e6);
+        assertEq(usdc.balanceOf(causeBase), 2e6);
+
+        vm.prank(matcher);
+        pledge.setCircle(new address[](0), add);
+        assertFalse(pledge.inCircle(donor));
+        _giftUni(2e6);
+        assertEq(usdc.balanceOf(causeBase), 2e6);
+    }
+
+    function test_setCircleRemoveWinsOverAdd() public {
+        address[] memory both = new address[](1);
+        both[0] = donor;
+        vm.prank(matcher);
+        pledge.setCircle(both, both);
+        assertFalse(pledge.inCircle(donor));
+    }
+
+    function test_setCircleBatchLimit() public {
+        address[] memory add = new address[](15);
+        address[] memory remove = new address[](6);
+        vm.prank(matcher);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldPledge.CircleBatchTooLarge.selector, 21));
+        pledge.setCircle(add, remove);
+
+        address[] memory five = new address[](5);
+        vm.prank(matcher);
+        pledge.setCircle(add, five); // exactly 20 is fine
+    }
+
+    function test_setCircleOnlyMatcherAndNotWhenClosed() public {
+        vm.prank(donor);
+        vm.expectRevert(TwofoldPledge.NotMatcher.selector);
+        pledge.setCircle(new address[](0), new address[](0));
+
+        vm.startPrank(matcher);
+        pledge.close();
+        vm.expectRevert(TwofoldPledge.BadStatus.selector);
+        pledge.setCircle(new address[](0), new address[](0));
+        vm.stopPrank();
+    }
+}

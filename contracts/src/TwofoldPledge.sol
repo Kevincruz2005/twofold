@@ -2,6 +2,7 @@
 pragma solidity ^0.8.29;
 
 import {ITwofoldRegistry} from "./interfaces/ITwofoldRegistry.sol";
+import {TwofoldConfig} from "./lib/TwofoldConfig.sol";
 import {ITwofoldEvents, PledgeConfig, SkipReason, Status, WatchTarget} from "./lib/TwofoldTypes.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -32,6 +33,8 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
 
     /// @notice A gift observed just before `endTime` may be delivered up to this long after it.
     uint256 public constant LATE_GRACE = 1 hours;
+    /// @notice Max circle entries added plus removed per `setCircle` call; bounds the mirror update in `react` (ADR-018).
+    uint256 public constant MAX_CIRCLE_BATCH = 20;
     /// @dev Basis points denominator for `ratioBps`.
     uint256 internal constant BPS = 10_000;
 
@@ -70,6 +73,14 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
     error BadStatus();
     /// @notice Sending the gas-tank refund to the matcher failed.
     error RefundFailed();
+    /// @notice `updateConfig` tried to change the watch list or payout cause (ADR-011).
+    error ImmutableField();
+    /// @notice A rule field is invalid; codes as in `TwofoldConfig`.
+    /// @param code Failing validation code.
+    error InvalidConfig(uint8 code);
+    /// @notice `setCircle` changes more than `MAX_CIRCLE_BATCH` entries.
+    /// @param size Entries in the call.
+    error CircleBatchTooLarge(uint256 size);
     /// @notice A required address is zero.
     error ZeroAddress();
     /// @notice The watch list repeats a (chainId, token) pair (ADR-017).
@@ -184,6 +195,37 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
         if (status != Status.Active) revert BadStatus();
         needsFunds = false;
         emit Resumed();
+    }
+
+    /// @notice Edits caps, ratio, period, end time, min gift, circle flag and metadata (US-05). The watch list and
+    ///         payout cause must equal the stored values (ADR-011). Allowed while Active or Paused.
+    /// @param cfg The full new configuration.
+    function updateConfig(PledgeConfig calldata cfg) external onlyMatcher {
+        if (status != Status.Active && status != Status.Paused) revert BadStatus();
+        if (cfg.payoutCause != payoutCause || keccak256(abi.encode(cfg.watch)) != keccak256(abi.encode(_cfg.watch))) {
+            revert ImmutableField();
+        }
+        uint8 code = TwofoldConfig.ruleError(cfg, block.timestamp);
+        if (code != 0) revert InvalidConfig(code);
+        if (cfg.totalCap != 0 && cfg.totalCap <= totalSpent) revert InvalidConfig(TwofoldConfig.TOTAL_CAP_SPENT);
+        _storeRules(cfg);
+        emit ConfigUpdated(cfg);
+    }
+
+    /// @notice Adds and removes circle members (used when `circleOnly`). A donor in both lists ends up removed.
+    /// @param add Donors to add.
+    /// @param remove Donors to remove.
+    function setCircle(address[] calldata add, address[] calldata remove) external onlyMatcher {
+        if (status != Status.Active && status != Status.Paused) revert BadStatus();
+        uint256 size = add.length + remove.length;
+        if (size > MAX_CIRCLE_BATCH) revert CircleBatchTooLarge(size);
+        for (uint256 i = 0; i < add.length; i++) {
+            inCircle[add[i]] = true;
+        }
+        for (uint256 i = 0; i < remove.length; i++) {
+            inCircle[remove[i]] = false;
+        }
+        emit CircleUpdated(add, remove);
     }
 
     /// @notice Ends the pledge for good: pays any proxy debt the tank can cover, refunds the rest of the tank to the
