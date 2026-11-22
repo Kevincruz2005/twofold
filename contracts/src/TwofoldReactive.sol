@@ -67,6 +67,14 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         bytes32 originKey;
     }
 
+    /// @dev A watched cause, packed into two slots: its gift-subscription target and how many live pledges use it.
+    struct CauseInfo {
+        uint64 chainId;
+        address token;
+        address cause;
+        uint32 count;
+    }
+
     /// @dev One subscription's arguments, built only by the helpers below so unsubscribe repeats them exactly.
     struct Sub {
         uint256 chainId;
@@ -80,11 +88,9 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
     /// @dev Mirror per pledge (read with `getMirror`; a public getter would return 16 values).
     mapping(address pledge => Mirror) internal _mirror;
     /// @notice Live pledges per causeKey = keccak256(abi.encode(chainId, token, cause)).
-    mapping(bytes32 causeKey => address[]) internal _pledgesByCause;
-    /// @notice The watch target behind a causeKey (stored on first use; source of the gift subscription tuple).
-    mapping(bytes32 causeKey => WatchTarget) public targetOf;
-    /// @notice Live pledges using a cause's Transfer subscription.
-    mapping(bytes32 causeKey => uint256) public subRefs;
+    mapping(bytes32 causeKey => mapping(uint256 index => address)) internal _causePledges;
+    /// @dev Target and live-pledge count per causeKey (source of the gift subscription tuple).
+    mapping(bytes32 causeKey => CauseInfo) internal _causes;
     /// @notice A pledge's causeKeys, in watch-list order.
     mapping(address pledge => bytes32[]) internal _keysOf;
     /// @notice Match reserved per pledge and origin key, until the pledge reports back.
@@ -178,9 +184,30 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
 
     /// @notice Live pledges watching a cause.
     /// @param causeKey keccak256(abi.encode(chainId, token, cause)).
-    /// @return The pledges.
-    function pledgesByCause(bytes32 causeKey) external view returns (address[] memory) {
-        return _pledgesByCause[causeKey];
+    /// @return ps The pledges.
+    function pledgesByCause(bytes32 causeKey) external view returns (address[] memory ps) {
+        uint256 n = _causes[causeKey].count;
+        ps = new address[](n);
+        for (uint256 i = 0; i < n; i++) {
+            ps[i] = _causePledges[causeKey][i];
+        }
+    }
+
+    /// @notice Number of live pledges using a cause's Transfer subscription (0 = unsubscribed).
+    /// @param causeKey The cause.
+    /// @return Count.
+    function subRefs(bytes32 causeKey) external view returns (uint256) {
+        return _causes[causeKey].count;
+    }
+
+    /// @notice The watch target behind a causeKey (kept after the last pledge ends).
+    /// @param causeKey The cause.
+    /// @return chainId Origin chain.
+    /// @return token Watched token.
+    /// @return cause Cause address.
+    function targetOf(bytes32 causeKey) external view returns (uint256 chainId, address token, address cause) {
+        CauseInfo storage c = _causes[causeKey];
+        return (c.chainId, c.token, c.cause);
     }
 
     /// @notice A pledge's causeKeys.
@@ -212,10 +239,14 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
             WatchTarget memory t = cfg.watch[i];
             bytes32 key = keccak256(abi.encode(t.chainId, t.token, t.cause));
             _keysOf[pledge].push(key);
-            _pledgesByCause[key].push(pledge);
-            if (subRefs[key]++ == 0) {
-                targetOf[key] = t;
-                _subscribe(_giftSub(t));
+            CauseInfo storage c = _causes[key];
+            uint32 n = c.count;
+            _causePledges[key][n] = pledge;
+            if (n == 0) {
+                (c.chainId, c.token, c.cause, c.count) = (_u64(t.chainId), t.token, t.cause, 1);
+                _subscribe(_giftSub(c));
+            } else {
+                c.count = n + 1;
             }
         }
         _subscribe(_feedbackSub(pledge));
@@ -229,8 +260,8 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         // ERC-721 Transfer shares topic0 but has 4 topics and no data.
         if (log_.opCode != 3 || log_.data.length != 32) return;
         address to = _addr(log_.topic2);
-        address[] storage ps = _pledgesByCause[keccak256(abi.encode(log_.chainId, log_.contractAddress, to))];
-        uint256 n = ps.length;
+        bytes32 key = keccak256(abi.encode(log_.chainId, log_.contractAddress, to));
+        uint256 n = _causes[key].count;
         if (n == 0) return;
         address from = _addr(log_.topic1);
         // Self-match and mint exclusion (ADR-006): match payouts come from matchers, so they never loop.
@@ -247,7 +278,7 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
             originKey: keccak256(abi.encode(log_.chainId, log_.txHash, log_.logIndex))
         });
         for (uint256 i = 0; i < n; i++) {
-            _forward(ps[i], g);
+            _forward(_causePledges[key][i], g);
         }
     }
 
@@ -342,8 +373,8 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
             );
     }
 
-    function _giftSub(WatchTarget memory t) internal pure returns (Sub memory) {
-        return Sub(t.chainId, t.token, TRANSFER_TOPIC, REACTIVE_IGNORE, uint256(uint160(t.cause)), REACTIVE_IGNORE);
+    function _giftSub(CauseInfo storage c) internal view returns (Sub memory) {
+        return Sub(c.chainId, c.token, TRANSFER_TOPIC, REACTIVE_IGNORE, uint256(uint160(c.cause)), REACTIVE_IGNORE);
     }
 
     function _feedbackSub(address pledge) internal view returns (Sub memory) {
