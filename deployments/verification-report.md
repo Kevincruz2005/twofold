@@ -1,0 +1,54 @@
+# Twofold verification report
+
+Generated 2026-11-22T14:36:55.007Z by `pnpm tsx scripts/verify.ts` from on-chain data only: the factory's `PledgeCreated`, every pledge's events,
+the reactive contract's `GiftForwarded` on Lasna, each gift's origin receipt and each match's Base Sepolia transaction.
+
+**Result: all invariants hold.** 3 pledges, 12 matches, 1 skip.
+
+| Invariant | What is checked | Checked | Result |
+|---|---|---|---|
+| I-1 | totalSpent ≤ totalCap whenever totalCap > 0 | 2 | pass |
+| I-2 | within each period, Σ matches ≤ periodCap whenever periodCap > 0 | 12 | pass |
+| I-3 | every match ≤ perGiftCap and ≤ gift × ratio | 12 | pass |
+| I-4 | every match pays payoutCause; payoutCause never changes | 12 | pass |
+| I-5 | each origin key matched at most once per pledge, and its origin log is Transfer(donor → cause, gift) of registered USDC | 12 | pass |
+| I-6 | no match for a donor that is zero, a matcher, a pledge, the payout cause or that chain's cause | 12 | pass |
+| I-7 | no match while status ≠ Active | 12 | pass |
+| I-8 | every match was delivered through the callback proxy | 12 | pass |
+| I-9 | the pledge's USDC balance is 0 | 3 | pass |
+| I-10 | the only USDC movement in a match tx is transferFrom(matcher → payoutCause, m) | 12 | pass |
+
+## Pledge `0xC838bd8bC9A0b0aBADb286373BcCD98Db414d23F`
+
+Created in [`0xd17713bb…cd27`](https://sepolia.basescan.org/tx/0xd17713bb998d3a32c6041e8d2676b3fbe6a913b6f57965dc30727566ec97cd27) · 8 matches · pays `0xF2F02b510cB20E0F8B75A055669499C8D7e68A91` · USDC held by the pledge: 0
+
+| # | Gift (origin) | Lasna `GiftForwarded` | `Matched` (Base Sepolia) | Gift → match |
+|---|---|---|---|---|
+| 1 | Base Sepolia [`0xdc253997…e66b`](https://sepolia.basescan.org/tx/0xdc253997462e1b73f167c87c97045cb2aa8aab263adb2af21a6570f1a340e66b) · 2 USDC | [`0x2054b71e…5a3d`](https://lasna.reactscan.net/tx/0x2054b71ed19ceaa1f5daa6c6f40572287afd425b263aaca0c32ec3bbc8105a3d) | [`0x6261dd27…b105`](https://sepolia.basescan.org/tx/0x6261dd274115ca5bbed422958a42bbace71f4449ba6312e75b90ba362348b105) · 2 USDC | 1 s |
+| 2 | Ethereum Sepolia [`0x0568a08e…4f23`](https://sepolia.etherscan.io/tx/0x0568a08efb5231dd96ee954bc7e73018e0490c82ae54b5aa5fef0515dd654f23) · 2 USDC | [`0x943afa40…1588`](https://lasna.reactscan.net/tx/0x943afa40cc515503bb397be2774ceb6a62f3f9b3d4612c445712f6a116c11588) | [`0x24a9a785…2de2`](https://sepolia.basescan.org/tx/0x24a9a78556bbd9d94b4013957c7a6e4a0b749fd58476ad6ed9c0f49ec78f2de2) · 2 USDC | 2 s |
+| 3 | Unichain Sepolia [`0x081b2216…d44e`](https://unichain-sepolia.blockscout.com/tx/0x081b22169734a988dfc834d5d50755d6c35452d4c867fb685f8490cc2659d44e) · 2 USDC | [`0xcd09699f…3bea`](https://lasna.reactscan.net/tx/0xcd09699f26e3195d797bd202b219f56c084d79e8db4eb10c9692f382a5d93bea) | [`0x87a1d96c…f6ee`](https://sepolia.basescan.org/tx/0x87a1d96cef7711c6804942ba46571d5e794afd7ab08a97f41a7d05b69a12f6ee) · 2 USDC | 1 s |
+| 4 | Unichain Sepolia [`0xedfe0ffb…0f91`](https://unichain-sepolia.blockscout.com/tx/0xedfe0ffbbb0a0a3e8f0c9efe4008fbded4f5756fbe8618ae223500a4a43b0f91) · 8 USDC | [`0x5da83131…77be`](https://lasna.reactscan.net/tx/0x5da8313128c89cda237c8ff5dcf2d1261de99f11a7708119bf788eef252277be) | [`0x8c1d715a…aff4`](https://sepolia.basescan.org/tx/0x8c1d715aa456e376a6df26e5fb14455dadb44772a9f3202316ba42966548aff4) · 5 USDC | 1 s |
+| 5 | Base Sepolia [`0xc4826bf4…6d2e`](https://sepolia.basescan.org/tx/0xc4826bf4a1f541f3ac7c05bd65a4c9e087a8234a01cfc82a6e57743ab7ac6d2e) · 2 USDC | [`0xf394dfaa…ed22`](https://lasna.reactscan.net/tx/0xf394dfaa6358e4a33731da36714b8ad8e01f2e04e389e64a53af1b145a84ed22) | [`0x6710676a…829f`](https://sepolia.basescan.org/tx/0x6710676a7039924a36d236d71036725f690de884423b54694aafd6fdf539829f) · 2 USDC | 1 s |
+| 6 | Ethereum Sepolia [`0x3a9ec333…6902`](https://sepolia.etherscan.io/tx/0x3a9ec333898ddbd1187dddc57a4b34a2aa42eed5416abcdd1c219a8f89d06902) · 2 USDC | [`0x7a46436b…be08`](https://lasna.reactscan.net/tx/0x7a46436b16612579b6c609396057c6f3b3de3a18d3272bddd52831d79a40be08) | [`0xe61b051a…ce8a`](https://sepolia.basescan.org/tx/0xe61b051a043e700d522cace66b06927827a2ab7507e585b210d3dfb13746ce8a) · 2 USDC | 2 s |
+| 7 | Ethereum Sepolia [`0x488e633f…a28b`](https://sepolia.etherscan.io/tx/0x488e633fd118d9fe6c24f3214d08ca3a66594ee852094c83bdb8da16c721a28b) · 2 USDC | [`0x048dc518…276a`](https://lasna.reactscan.net/tx/0x048dc518e5ea6f3c162e643fb2d1dd5030c07144acfcb0c161ad661775e7276a) | [`0xbf6394e1…fb65`](https://sepolia.basescan.org/tx/0xbf6394e1628c3b312bec3bea2d261bd1bf156f8d7191f916fcfa3d042a2cfb65) · 2 USDC | 2 s |
+| 8 | Unichain Sepolia [`0xdf699aee…b671`](https://unichain-sepolia.blockscout.com/tx/0xdf699aee7ba9db2f02f9c49325eba455b7c95ddb33b6d804f7117fa87008b671) · 2 USDC | [`0x87fe90c1…6dc0`](https://lasna.reactscan.net/tx/0x87fe90c17e811bc0aa09141331c59ca37296b7c56fcbfb6d6415cc7a8aa26dc0) | [`0x5a4f99b0…d8b8`](https://sepolia.basescan.org/tx/0x5a4f99b002a2c12fea60d72968b5281ed8210093f29efad164e4475887b8d8b8) · 2 USDC | 1 s |
+
+## Pledge `0x0d199F86a8dB61cEFfF5cFa245A1D0e8861ceC25`
+
+Created in [`0xc8cca64a…ab1f`](https://sepolia.basescan.org/tx/0xc8cca64ac177052bd1aa03a6d9580578ba94c890bb0af289fe833444ee7fab1f) · 2 matches · pays `0x0dCC5fdC998d1Ad30007D8fA6A8aF4ec24402985` · USDC held by the pledge: 0
+
+| # | Gift (origin) | Lasna `GiftForwarded` | `Matched` (Base Sepolia) | Gift → match |
+|---|---|---|---|---|
+| 1 | Unichain Sepolia [`0xe407d384…7cf4`](https://unichain-sepolia.blockscout.com/tx/0xe407d384291e8894af85f58a246c20c12bc59049fa30c737d73cf54fe3677cf4) · 2 USDC | [`0x1854c752…abb2`](https://lasna.reactscan.net/tx/0x1854c752ae3aa40fac5586f6a2458d07ee885abece58f035605b7e865fd5abb2) | [`0xb85aa47a…21cf`](https://sepolia.basescan.org/tx/0xb85aa47a7867f11f619e2a48a4c3c267caabb1edcf96784e1d25264fff5121cf) · 2 USDC | 1 s |
+| 2 | Unichain Sepolia [`0x2689a362…5f80`](https://unichain-sepolia.blockscout.com/tx/0x2689a362014918759bc44a33c16542ea2e480076421f424ce68a2c35f3b05f80) · 2 USDC | [`0x0ea91230…4f6e`](https://lasna.reactscan.net/tx/0x0ea912300d234aafe334a4a7bef70910d3be8b4af94e0bb17c19edbaa6c04f6e) | [`0x3def954d…6d7a`](https://sepolia.basescan.org/tx/0x3def954d76429ae6256bc421882297e072a9b194ff9e943a3368db0da56d6d7a) · 1 USDC | 1 s |
+
+## Pledge `0xd330f03bA95E178b5D0c1B7C3e85DF4926B0d9FF`
+
+Created in [`0x3c045b60…2c61`](https://sepolia.basescan.org/tx/0x3c045b604abb780ee3f5f217194fd6811182492506a365fdb0acc18ef71c2c61) · 2 matches · pays `0xF2F02b510cB20E0F8B75A055669499C8D7e68A91` · USDC held by the pledge: 0
+
+| # | Gift (origin) | Lasna `GiftForwarded` | `Matched` (Base Sepolia) | Gift → match |
+|---|---|---|---|---|
+| 1 | Ethereum Sepolia [`0x488e633f…a28b`](https://sepolia.etherscan.io/tx/0x488e633fd118d9fe6c24f3214d08ca3a66594ee852094c83bdb8da16c721a28b) · 2 USDC | [`0x048dc518…276a`](https://lasna.reactscan.net/tx/0x048dc518e5ea6f3c162e643fb2d1dd5030c07144acfcb0c161ad661775e7276a) | [`0x0c941b17…c3b4`](https://sepolia.basescan.org/tx/0x0c941b17a9392a14c14de7f338ebb1876286bbc25bf98be80621cd4f8dc5c3b4) · 2 USDC | 3 s |
+| 2 | Unichain Sepolia [`0xdf699aee…b671`](https://unichain-sepolia.blockscout.com/tx/0xdf699aee7ba9db2f02f9c49325eba455b7c95ddb33b6d804f7117fa87008b671) · 2 USDC | [`0x87fe90c1…6dc0`](https://lasna.reactscan.net/tx/0x87fe90c17e811bc0aa09141331c59ca37296b7c56fcbfb6d6415cc7a8aa26dc0) | [`0x16564d82…7529`](https://sepolia.basescan.org/tx/0x16564d828dfed6503ab36c054fac1823d40e026fa0aba8f3c8b4397f02417529) · 2 USDC | 2 s |
+
+Median gift → match latency over 12 matches: **1 s** (min 1 s, max 3 s), from block timestamps.
