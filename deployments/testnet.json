@@ -1,19 +1,119 @@
 {
   "network": "testnet",
-  "updatedAt": null,
+  "updatedAt": "2026-11-22T01:49:32Z",
   "lasna": {
     "chainId": 5318007,
-    "TwofoldReactive": { "address": null, "deployTx": null, "block": null, "funded": [] }
+    "TwofoldReactive": {
+      "address": null,
+      "deployTx": null,
+      "block": null,
+      "funded": []
+    }
   },
   "baseSepolia": {
     "chainId": 84532,
     "callbackProxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585",
     "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
-    "TwofoldFactory": { "address": null, "deployTx": null, "block": null }
+    "TwofoldFactory": {
+      "address": null,
+      "deployTx": null,
+      "block": null
+    }
   },
-  "sepolia": { "chainId": 11155111, "usdc": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238" },
-  "unichainSepolia": { "chainId": 1301, "usdc": "0x31d0220469e10c4E71834a79b1f276d740d3768F" },
-  "spike": { "pingEmitter": null, "helloReactive": null, "helloCallback": null, "loop": [] },
+  "sepolia": {
+    "chainId": 11155111,
+    "usdc": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"
+  },
+  "unichainSepolia": {
+    "chainId": 1301,
+    "usdc": "0x31d0220469e10c4E71834a79b1f276d740d3768F"
+  },
+  "spike": {
+    "task": "T-01",
+    "pingEmitter": {
+      "chain": "baseSepolia",
+      "address": "0xCba462b56766d10D481A952c339694cbCfd8B974",
+      "deployTx": "0x46d18a1d32285dc166b2e36e4d5ec15440556bb0b95b11f137c4bbe3fe6f61c7"
+    },
+    "helloCallbackFactory": {
+      "chain": "baseSepolia",
+      "address": "0x2039611341578453485b90f5A838d904e9b9fddf",
+      "deployTx": "0x8ec1540328d37c448622655039f0302f8028c49a02f9ac2ffdac2bbf81b75d9d"
+    },
+    "helloReactive": {
+      "chain": "lasna",
+      "address": "0xCba462b56766d10D481A952c339694cbCfd8B974",
+      "deployTx": "0xb078d0d0527cb8564daa876827929ab3d1e83799d3da0ea40abd8cdd1573e912",
+      "block": 8937905,
+      "depositToTx": "0xb08e0e429dc15bebf9dbcd7ce04ceb9994a7230c0ca6a01d8a92bbf2c994c0f1",
+      "depositedLReact": "1",
+      "setTargetTx": "0xbab77aa41de2bd17d93a83e64011e64d155dd4ded621c2da267e86d4744a69f3"
+    },
+    "helloCallback": {
+      "chain": "baseSepolia",
+      "address": "0x8001a21b1e637874711014326B8936Dbc2D75Cb6",
+      "deployTx": "0x0bae84721b1e3922e314c3d526f5209973f9f82141bd2a2ada959b0b84eeb985",
+      "block": 61951411,
+      "deployedBy": "helloCallbackFactory",
+      "gasTankWei": "1000000000000000",
+      "proxyDepositWei": "0"
+    },
+    "funding": {
+      "lasnaFaucetTx": {
+        "chain": "sepolia",
+        "tx": "0x233e71a39d4aae7f123631bb1c3b58af01c8aeca56f5214eedca8724adc5ed5e",
+        "ethSent": "0.03"
+      },
+      "baseGasSeedTx": {
+        "chain": "baseSepolia",
+        "tx": "0x1c6f9ed0bbecc0e00f7b2ba8107f61fe5f8959063f4d80933216a0f59f6977dc"
+      }
+    },
+    "loop": [
+      {
+        "label": "hello loop ping 42",
+        "origin": {
+          "chain": "baseSepolia",
+          "tx": "0x3c24f06edc69cd242a58daf2b817a2cffcadcc23e8de8e09c6c69a68e24e2dcc",
+          "block": 61951474,
+          "logIndex": 1,
+          "timestamp": 1795312163
+        },
+        "reactive": {
+          "chain": "lasna",
+          "tx": "0x1c60d1bed4ce944734b9e18f2374b5fda88d427a9af85caf7558cca414e3d23c",
+          "block": 8937924,
+          "gasUsed": 113746,
+          "timestamp": 1795312162
+        },
+        "callbacks": [
+          {
+            "fn": "probe",
+            "tx": "0x7254e23760033c127fb0027c6b8ebabba2bc4465e05ac74d95ed7ad2e7087ae6",
+            "gasUsed": 92872,
+            "timestamp": 1795312164
+          },
+          {
+            "fn": "pong",
+            "tx": "0x0fe11f54a0613ebf6efe1c67fb963f1732fe4a77d1333c927a43a7d36644b526",
+            "gasUsed": 117126,
+            "timestamp": 1795312165
+          }
+        ],
+        "observed": {
+          "injectedAddress": "0xCba462b56766d10D481A952c339694cbCfd8B974",
+          "opCode": 1,
+          "txHashMatchesOrigin": true,
+          "logIndexMatchesOrigin": true,
+          "latencySeconds": 2,
+          "callbackChargeWei": "1569513000000",
+          "proxyDebtAfter": "0",
+          "proxyReservesAfter": "0",
+          "rcReactChargeLReact": "0.0164184"
+        }
+      }
+    ]
+  },
   "causes": [],
   "pledges": [],
   "runs": []
