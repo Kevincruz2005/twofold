@@ -1,13 +1,22 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-22T01:49:32Z",
+  "updatedAt": "2026-11-22T02:56:50Z",
   "lasna": {
     "chainId": 5318007,
     "TwofoldReactive": {
-      "address": null,
-      "deployTx": null,
-      "block": null,
-      "funded": []
+      "address": "0xDccB846029eA0f7550f899275550a7637067FBbb",
+      "deployTx": "0x65b564f5698243784dea6e94a4599dcc88d2e8da7521305064388937bdd6a058",
+      "block": 8941681,
+      "funded": [
+        {
+          "method": "SYSTEM.depositTo",
+          "lReact": "1",
+          "tx": "0x12f788536ddeff087d9a95041012386673d8eb3dae7aad0c5a9d12d87c32b81f"
+        }
+      ],
+      "setFactoryTx": "0x58f3321d6722aecbd90c5e95e8576e48e60ec2f0e4dbd4d8ed94c11c7083d3ec",
+      "setFactoryBlock": 8941718,
+      "callbackGasLimit": 500000
     }
   },
   "baseSepolia": {
@@ -15,9 +24,15 @@
     "callbackProxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585",
     "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
     "TwofoldFactory": {
-      "address": null,
-      "deployTx": null,
-      "block": null
+      "address": "0xBEcF869e46B068F0c87BbA427E0f6094Bcf140a8",
+      "deployTx": "0xe3eb0b926e7591177b968f8b9fa567ef63e8a403a70096a89693106c5a8dc3bf",
+      "block": 61971566,
+      "registerUsdcTxs": {
+        "11155111": "0xa978d9dada2ac86780754c26d36d15169e732690828ebd78daf0da2a776cd140",
+        "84532": "0xabe8ef76687d3eca336771d74264751be3076623aafec581b0093f1d88516d78",
+        "1301": "0x291776c87a401e8b726cf22d4dfe58a08e4a4812af0b28a63089e32e8a7b1ab2"
+      },
+      "maxPledgesPerCause": 8
     }
   },
   "sepolia": {
