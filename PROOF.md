@@ -89,3 +89,17 @@ Rules: matches 1:1, up to $5 per gift and $20 a month, gifts of at least $1, on 
 **Gift → match latency: about 1 second.**
 **The match payout was not re-matched.** The payout is itself `Transfer(matcher → cause)` on a watched cause, yet there is exactly one `GiftForwarded` and `matchCount` stayed at 1.
 The mirror reconciled from `Matched` (outstanding 0, total 2 USDC). The callback was paid from the pledge's ETH tank, and proxy debt stayed 0.
+
+---
+
+## T-10 · Gifts on Ethereum Sepolia and Unichain Sepolia, 2026-11-22
+
+Same demo pledge and cause as T-09. Each gift was sent with `pnpm tsx scripts/donate.ts --chain <chain> --amount 2 --wait`.
+
+| Label | Gift (origin) | `react` → `GiftForwarded` (Lasna) | `Matched` (Base Sepolia) | Latency |
+|---|---|---|---|---|
+| `match-eth` | Ethereum Sepolia [`0x0568a08e…4f23`](https://sepolia.etherscan.io/tx/0x0568a08efb5231dd96ee954bc7e73018e0490c82ae54b5aa5fef0515dd654f23) · 2 USDC | [`0x943afa40…1588`](https://lasna.reactscan.net/tx/0x943afa40cc515503bb397be2774ceb6a62f3f9b3d4612c445712f6a116c11588) | [`0x24a9a785…2de2`](https://sepolia.basescan.org/tx/0x24a9a78556bbd9d94b4013957c7a6e4a0b749fd58476ad6ed9c0f49ec78f2de2) · 2 USDC | ~2 s |
+| `match-uni` | Unichain Sepolia [`0x081b2216…d44e`](https://unichain-sepolia.blockscout.com/tx/0x081b22169734a988dfc834d5d50755d6c35452d4c867fb685f8490cc2659d44e) · 2 USDC | [`0xcd09699f…3bea`](https://lasna.reactscan.net/tx/0xcd09699f26e3195d797bd202b219f56c084d79e8db4eb10c9692f382a5d93bea) | [`0x87a1d96c…f6ee`](https://sepolia.basescan.org/tx/0x87a1d96cef7711c6804942ba46571d5e794afd7ab08a97f41a7d05b69a12f6ee) · 2 USDC | ~1 s |
+
+With T-09's `match-base`, **gifts on all three origin chains have been matched on Base Sepolia**.
+Latency is measured from the gift's block to the `Matched` block. Lasna's block timestamps can be a second behind the origin's.
