@@ -598,3 +598,111 @@ contract TwofoldReactiveFeedbackTest is ReactiveFixture {
         assertEq(sys.callbackCount(), 1);
     }
 }
+
+/// @notice Exhausted / Closed: leaving causes and unsubscribing with identical tuples (FR-10).
+contract TwofoldReactiveEndTest is ReactiveFixture {
+    function _end(address p, bytes32 selector, bytes memory data) internal {
+        _react(_log(BASE_SEPOLIA, p, uint256(selector), 0, 0, 0, 1, data));
+    }
+
+    function _exhaust(address p) internal {
+        _end(p, Exhausted.selector, abi.encode(uint256(1)));
+    }
+
+    function _close(address p) internal {
+        _end(p, Closed.selector, abi.encode(uint256(0)));
+    }
+
+    /// @dev Asserts unsubscribe #u repeats subscribe #s exactly.
+    function _assertSameTuple(uint256 u, uint256 s) internal view {
+        assertEq(abi.encode(sys.unsubAt(u)), abi.encode(sys.subAt(s)), "unsubscribe tuple must equal subscribe tuple");
+    }
+
+    function test_exhaustedLeavesCausesAndUnsubscribesGifts() public {
+        _createPledge(pledge, matcher, _config()); // subs 1..3 gifts, 4 feedback, 5 approval
+        _exhaust(pledge);
+        TwofoldReactive.Mirror memory m = rc.getMirror(pledge);
+        assertTrue(m.ended);
+        assertFalse(m.closed);
+        assertEq(sys.unsubCount(), 3);
+        _assertSameTuple(0, 1);
+        _assertSameTuple(1, 2);
+        _assertSameTuple(2, 3);
+        assertEq(rc.subRefs(_causeKey(UNI_SEPOLIA, USDC_UNI, causeUni)), 0);
+        assertEq(rc.pledgesByCause(_causeKey(UNI_SEPOLIA, USDC_UNI, causeUni)).length, 0);
+
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 2e6));
+        assertEq(sys.callbackCount(), 0);
+    }
+
+    function test_closedAlsoDropsFeedbackAndApproval() public {
+        _createPledge(pledge, matcher, _config());
+        _close(pledge);
+        assertTrue(rc.getMirror(pledge).closed);
+        assertEq(sys.unsubCount(), 5);
+        _assertSameTuple(3, 4); // feedback
+        _assertSameTuple(4, 5); // approval
+    }
+
+    function test_exhaustedThenClosedUnsubscribesEachTupleOnce() public {
+        _createPledge(pledge, matcher, _config());
+        _exhaust(pledge);
+        _close(pledge);
+        _close(pledge); // delivered twice
+        assertEq(sys.unsubCount(), 5);
+    }
+
+    function test_sharedCauseKeepsSubscriptionUntilLastPledgeEnds() public {
+        address p2 = makeAddr("pledge2");
+        _createPledge(pledge, matcher, _config());
+        _createPledge(p2, makeAddr("matcher2"), _config());
+        bytes32 key = _causeKey(UNI_SEPOLIA, USDC_UNI, causeUni);
+        assertEq(rc.subRefs(key), 2);
+
+        _close(pledge);
+        assertEq(rc.subRefs(key), 1);
+        assertEq(sys.unsubCount(), 2, "only pledge 1's feedback + approval");
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 2e6));
+        assertEq(sys.callbackCount(), 1);
+        assertEq(sys.callbackAt(0).config.recipient, p2);
+
+        _close(p2);
+        assertEq(rc.subRefs(key), 0);
+        assertEq(sys.unsubCount(), 7, "now the 3 gift tuples + pledge 2's two");
+        _assertSameTuple(2, 1);
+        _assertSameTuple(3, 2);
+        _assertSameTuple(4, 3);
+    }
+
+    function test_removingAMiddlePledgeKeepsTheOthers() public {
+        address p1 = makeAddr("p1");
+        address p2 = makeAddr("p2");
+        address p3 = makeAddr("p3");
+        _createPledge(p1, makeAddr("m1"), _config());
+        _createPledge(p2, makeAddr("m2"), _config());
+        _createPledge(p3, makeAddr("m3"), _config());
+        _exhaust(p2);
+        address[] memory ps = rc.pledgesByCause(_causeKey(ETH_SEPOLIA, USDC_ETH, causeEth));
+        assertEq(ps.length, 2);
+        assertEq(ps[0], p1);
+        assertEq(ps[1], p3);
+    }
+
+    function test_newPledgeAfterUnsubscribeResubscribesSameTuple() public {
+        _createPledge(pledge, matcher, _config());
+        _close(pledge);
+        address p2 = makeAddr("pledge2");
+        _createPledge(p2, makeAddr("matcher2"), _config());
+        // subs: 0 factory, 1-5 first pledge, 6-8 gifts again, 9-10 feedback/approval of p2
+        assertEq(abi.encode(sys.subAt(6)), abi.encode(sys.subAt(1)));
+        assertEq(rc.subRefs(_causeKey(ETH_SEPOLIA, USDC_ETH, causeEth)), 1);
+    }
+
+    function test_endedPledgeIgnoresLaterGiftsAndReservationsReset() public {
+        _createPledge(pledge, matcher, _config());
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 3e6));
+        assertEq(rc.getMirror(pledge).outstanding, 3e6);
+        _exhaust(pledge);
+        assertEq(rc.getMirror(pledge).outstanding, 0);
+    }
+}

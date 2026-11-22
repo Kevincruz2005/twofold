@@ -40,6 +40,7 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         address matcher;
         bool paused;
         bool ended; // Exhausted or Closed
+        bool closed; // Closed: feedback and approval subscriptions dropped
         bool needsFunds;
         bool circleOnly;
         uint16 ratioBps;
@@ -392,6 +393,15 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
             m.outstanding = 0;
         } else if (t == uint256(ConfigUpdated.selector)) {
             _setRules(m, abi.decode(log_.data, (PledgeConfig)));
+        } else if (t == uint256(Exhausted.selector)) {
+            _end(p, m);
+        } else if (t == uint256(Closed.selector)) {
+            _end(p, m);
+            if (!m.closed) {
+                m.closed = true;
+                _unsubscribe(_feedbackSub(p));
+                _unsubscribe(_approvalSub(p, m.matcher));
+            }
         } else if (t == uint256(CircleUpdated.selector)) {
             (address[] memory add, address[] memory remove) = abi.decode(log_.data, (address[], address[]));
             for (uint256 i = 0; i < add.length; i++) {
@@ -399,6 +409,29 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
             }
             for (uint256 i = 0; i < remove.length; i++) {
                 circle[p][remove[i]] = false;
+            }
+        }
+    }
+
+    /// @dev Removes an ended pledge from each of its causes; unsubscribes a cause's Transfer feed when its last
+    ///      pledge leaves, with the stored tuple so the arguments match the subscription exactly (FR-10).
+    function _end(address p, Mirror storage m) internal {
+        if (m.ended) return;
+        m.ended = true;
+        m.outstanding = 0;
+        bytes32[] storage keys = _keysOf[p];
+        for (uint256 i = 0; i < keys.length; i++) {
+            bytes32 key = keys[i];
+            CauseInfo storage c = _causes[key];
+            uint32 n = c.count;
+            for (uint32 j = 0; j < n; j++) {
+                if (_causePledges[key][j] == p) {
+                    _causePledges[key][j] = _causePledges[key][n - 1];
+                    delete _causePledges[key][n - 1];
+                    c.count = n - 1;
+                    if (n == 1) _unsubscribe(_giftSub(c));
+                    break;
+                }
             }
         }
     }
