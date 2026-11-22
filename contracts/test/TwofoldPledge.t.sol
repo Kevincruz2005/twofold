@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.29;
 
+import {MockUSDC} from "./mocks/MockUSDC.sol";
 import {PledgeFixture} from "./utils/PledgeFixture.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IPayable} from "@reactive/src/interfaces/IPayable.sol";
@@ -196,5 +197,165 @@ contract TwofoldPledgeViewsTest is PledgeFixture {
         (bool ok,) = address(pledge).call{value: 1 ether}("");
         assertTrue(ok);
         assertEq(address(pledge).balance, TANK + 1 ether);
+    }
+}
+
+/// @notice matchGift: payment, clipping, periods, exhaustion, funds and rollback.
+contract TwofoldPledgeMatchTest is PledgeFixture {
+    function test_matchPaysPayoutCauseFromMatcher() public {
+        _fund(100e6, 100e6);
+        uint256 txHash = nextTx;
+        bytes32 key = _key(UNI_SEPOLIA, txHash, 0);
+
+        vm.expectEmit(address(pledge));
+        emit Matched(key, UNI_SEPOLIA, donor, USDC_UNI, txHash, 0, 2e6, 2e6, T0, 2e6, 2e6);
+        assertTrue(_giftUni(2e6));
+
+        assertEq(usdc.balanceOf(causeBase), 2e6);
+        assertEq(usdc.balanceOf(matcher), 98e6);
+        assertEq(usdc.balanceOf(address(pledge)), 0);
+        assertEq(pledge.periodSpent(), 2e6);
+        assertEq(pledge.totalSpent(), 2e6);
+        assertEq(pledge.matchCount(), 1);
+        assertTrue(pledge.consumed(key));
+    }
+
+    function test_giftsOnEveryWatchedChainPayTheSamePayoutCause() public {
+        _fund(100e6, 100e6);
+        assertTrue(_gift(ETH_SEPOLIA, USDC_ETH, causeEth, donor, 1e6));
+        assertTrue(_gift(BASE_SEPOLIA, address(usdc), causeBase, donor, 2e6));
+        assertTrue(_gift(UNI_SEPOLIA, USDC_UNI, causeUni, donor, 3e6));
+        assertEq(usdc.balanceOf(causeBase), 6e6);
+        assertEq(pledge.matchCount(), 3);
+    }
+
+    function test_matchClipsToPerGiftCap() public {
+        _fund(100e6, 100e6);
+        _giftUni(10e6);
+        assertEq(usdc.balanceOf(causeBase), 5e6);
+    }
+
+    function test_matchAppliesRatio() public {
+        PledgeConfig memory cfg = _config();
+        cfg.ratioBps = 5_000;
+        pledge = _deploy(cfg);
+        _fund(100e6, 100e6);
+        _giftUni(3e6);
+        assertEq(usdc.balanceOf(causeBase), 1.5e6);
+    }
+
+    function test_periodCapClipsThenSkips() public {
+        _fund(100e6, 100e6);
+        _giftUni(5e6);
+        _giftUni(5e6);
+        _giftUni(5e6);
+        _giftUni(3e6); // 18 spent
+        _giftUni(5e6); // clipped to 2
+        assertEq(pledge.periodSpent(), 20e6);
+        assertEq(usdc.balanceOf(causeBase), 20e6);
+
+        uint256 txHash = nextTx;
+        vm.expectEmit(address(pledge));
+        emit MatchSkipped(_key(UNI_SEPOLIA, txHash, 0), UNI_SEPOLIA, donor, txHash, 0, 5e6, SkipReason.PeriodCapReached);
+        _giftUni(5e6);
+        assertEq(usdc.balanceOf(causeBase), 20e6);
+    }
+
+    function test_periodRollsAndMatchingResumes() public {
+        _fund(100e6, 100e6);
+        for (uint256 i = 0; i < 4; i++) {
+            _giftUni(5e6);
+        }
+        assertEq(pledge.periodSpent(), 20e6);
+
+        vm.warp(T0 + 30 days);
+        _giftUni(4e6);
+        assertEq(pledge.periodStart(), T0 + 30 days);
+        assertEq(pledge.periodSpent(), 4e6);
+        assertEq(pledge.totalSpent(), 24e6);
+
+        vm.warp(T0 + 100 days); // skips two empty periods
+        _giftUni(1e6);
+        assertEq(pledge.periodStart(), T0 + 90 days);
+        assertEq(pledge.periodSpent(), 1e6);
+    }
+
+    function test_totalCapClipsAndExhausts() public {
+        PledgeConfig memory cfg = _config();
+        cfg.totalCap = 7e6;
+        pledge = _deploy(cfg);
+        _fund(100e6, 100e6);
+
+        _giftUni(5e6);
+        vm.expectEmit(address(pledge));
+        emit Exhausted(7e6);
+        _giftUni(5e6); // clipped to 2
+        assertEq(pledge.totalSpent(), 7e6);
+        assertEq(uint8(pledge.status()), uint8(Status.Exhausted));
+
+        uint256 txHash = nextTx;
+        vm.expectEmit(address(pledge));
+        emit MatchSkipped(_key(UNI_SEPOLIA, txHash, 0), UNI_SEPOLIA, donor, txHash, 0, 5e6, SkipReason.NotActive);
+        _giftUni(5e6);
+        assertEq(usdc.balanceOf(causeBase), 7e6);
+    }
+
+    function test_needsFundsSetThenClearedByNextMatch() public {
+        _fund(100e6, 1e6);
+        _giftUni(2e6);
+        assertTrue(pledge.needsFunds());
+        assertEq(usdc.balanceOf(causeBase), 0);
+
+        vm.prank(matcher);
+        usdc.approve(address(pledge), 100e6);
+        _giftUni(2e6);
+        assertFalse(pledge.needsFunds());
+        assertEq(usdc.balanceOf(causeBase), 2e6);
+    }
+
+    function test_transferReturningFalseRollsBack() public {
+        _fund(100e6, 100e6);
+        usdc.setMode(MockUSDC.Mode.ReturnFalse);
+        uint256 txHash = nextTx;
+        vm.expectEmit(address(pledge));
+        emit MatchSkipped(_key(UNI_SEPOLIA, txHash, 0), UNI_SEPOLIA, donor, txHash, 0, 2e6, SkipReason.TransferFailed);
+        assertTrue(_giftUni(2e6));
+        _assertNothingSpent();
+        assertTrue(pledge.consumed(_key(UNI_SEPOLIA, txHash, 0)));
+    }
+
+    function test_transferRevertingRollsBack() public {
+        _fund(100e6, 100e6);
+        usdc.setMode(MockUSDC.Mode.Revert);
+        assertTrue(_giftUni(2e6)); // the callback itself does not revert
+        _assertNothingSpent();
+    }
+
+    function test_transferFailureKeepsNeedsFundsAsItWas() public {
+        _fund(100e6, 1e6);
+        _giftUni(2e6);
+        assertTrue(pledge.needsFunds());
+        vm.prank(matcher);
+        usdc.approve(address(pledge), 100e6);
+        usdc.setMode(MockUSDC.Mode.ReturnFalse);
+        _giftUni(2e6);
+        assertTrue(pledge.needsFunds());
+    }
+
+    function test_pledgeNeverHoldsUsdc() public {
+        _fund(100e6, 100e6);
+        for (uint256 i = 0; i < 6; i++) {
+            _giftUni(3e6);
+        }
+        assertEq(usdc.balanceOf(address(pledge)), 0);
+        assertEq(usdc.balanceOf(causeBase), 18e6);
+    }
+
+    function _assertNothingSpent() internal view {
+        assertEq(pledge.periodSpent(), 0);
+        assertEq(pledge.totalSpent(), 0);
+        assertEq(pledge.matchCount(), 0);
+        assertEq(usdc.balanceOf(causeBase), 0);
+        assertEq(usdc.balanceOf(matcher), 100e6);
     }
 }

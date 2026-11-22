@@ -88,4 +88,26 @@ abstract contract PledgeFixture is Test, ITwofoldEvents {
     function _key(uint256 chainId, uint256 txHash, uint256 logIndex) internal pure returns (bytes32) {
         return keccak256(abi.encode(chainId, txHash, logIndex));
     }
+
+    /// @dev Payload exactly as TwofoldReactive builds it (first argument is the placeholder Reactive overwrites).
+    function _payload(uint256 chainId, address token, address cause, address from, uint256 amount, uint256 txHash)
+        internal
+        pure
+        returns (bytes memory)
+    {
+        return abi.encodeCall(TwofoldPledge.matchGift, (address(0), chainId, token, cause, from, amount, txHash, 0));
+    }
+
+    /// @dev Delivers a gift through the mock proxy with the real RC injected. Returns whether the call succeeded.
+    function _gift(uint256 chainId, address token, address cause, address from, uint256 amount)
+        internal
+        returns (bool ok)
+    {
+        (ok,) = proxy.deliver(address(pledge), rc, _payload(chainId, token, cause, from, amount, nextTx++));
+    }
+
+    /// @dev A valid gift from `donor` to the cause on Unichain Sepolia.
+    function _giftUni(uint256 amount) internal returns (bool ok) {
+        return _gift(UNI_SEPOLIA, USDC_UNI, causeUni, donor, amount);
+    }
 }

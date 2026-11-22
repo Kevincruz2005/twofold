@@ -4,6 +4,8 @@ pragma solidity ^0.8.29;
 import {ITwofoldRegistry} from "./interfaces/ITwofoldRegistry.sol";
 import {ITwofoldEvents, PledgeConfig, SkipReason, Status, WatchTarget} from "./lib/TwofoldTypes.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {AbstractCallback} from "@reactive/src/base/AbstractCallback.sol";
 import {IPayable} from "@reactive/src/interfaces/IPayable.sol";
@@ -13,7 +15,21 @@ import {IPayable} from "@reactive/src/interfaces/IPayable.sol";
 ///         holds the rules and counters, and pays matches straight from the matcher's wallet to the fixed payout cause.
 /// @dev Each pledge is its own billed recipient: callbacks are paid from this contract's ETH balance (the gas tank).
 ///      Funds never rest here; the only USDC movement is `transferFrom(matcher, payoutCause, m)`.
-contract TwofoldPledge is AbstractCallback, ITwofoldEvents {
+contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEvents {
+    using SafeERC20 for IERC20;
+
+    /// @dev A delivered gift, kept in memory so `matchGift` stays within the stack limit.
+    struct Gift {
+        bytes32 key;
+        uint256 originChainId;
+        address token;
+        address cause;
+        address donor;
+        uint256 amount;
+        uint256 originTxHash;
+        uint256 originLogIndex;
+    }
+
     /// @notice A gift observed just before `endTime` may be delivered up to this long after it.
     uint256 public constant LATE_GRACE = 1 hours;
     /// @dev Basis points denominator for `ratioBps`.
@@ -83,6 +99,56 @@ contract TwofoldPledge is AbstractCallback, ITwofoldEvents {
         periodStart = block.timestamp;
     }
 
+    // ---- Reactive entry point --------------------------------------------------------------------------
+
+    /// @notice Matches one gift. Called only through the callback proxy, on behalf of `TwofoldReactive`.
+    /// @dev Implements TECH_SPEC §5.1 in order. Never reverts for business reasons: every outcome emits `Matched` or
+    ///      `MatchSkipped`, because reverts are still billed and would give the reactive mirror no feedback.
+    ///      Only the two auth checks revert.
+    /// @param rvm_ Overwritten by Reactive with the requesting RC's address; must equal `_CALLBACK_SENDER`.
+    /// @param originChainId Chain of the gift.
+    /// @param token Token that emitted the gift's `Transfer`.
+    /// @param cause The `Transfer` recipient; must be this pledge's cause on that chain (ADR-017).
+    /// @param donor The `Transfer` sender.
+    /// @param amount The `Transfer` amount.
+    /// @param originTxHash Origin transaction hash, as Reactive reports it.
+    /// @param originLogIndex Log index of the `Transfer`.
+    function matchGift(
+        address rvm_,
+        uint256 originChainId,
+        address token,
+        address cause,
+        address donor,
+        uint256 amount,
+        uint256 originTxHash,
+        uint256 originLogIndex
+    ) external nonReentrant onlyServiceProvider onlyCallbackSender(rvm_) {
+        Gift memory g = Gift({
+            key: keccak256(abi.encode(originChainId, originTxHash, originLogIndex)),
+            originChainId: originChainId,
+            token: token,
+            cause: cause,
+            donor: donor,
+            amount: amount,
+            originTxHash: originTxHash,
+            originLogIndex: originLogIndex
+        });
+        // 1. idempotency: consumed on first delivery, whether it matches or skips (ADR-007)
+        if (consumed[g.key]) {
+            _skip(g, SkipReason.Duplicate);
+            return;
+        }
+        consumed[g.key] = true;
+        // 2-10. rules
+        (uint256 m, SkipReason reason) = _evaluate(g);
+        if (m == 0) {
+            _skip(g, reason);
+            return;
+        }
+        // 11-14. pay
+        _payMatch(g, m);
+    }
+
     // ---- Billing -----------------------------------------------------------------------------------
 
     /// @notice Pays any outstanding callback-proxy debt from the gas tank, so callbacks resume.
@@ -129,6 +195,92 @@ contract TwofoldPledge is AbstractCallback, ITwofoldEvents {
     }
 
     // ---- Internals -------------------------------------------------------------------------------------
+
+    /// @dev Steps 2-10 of §5.1. Returns the match, or 0 and the skip reason. Rolls the period; sets `needsFunds`
+    ///      on an allowance or balance shortfall.
+    function _evaluate(Gift memory g) internal returns (uint256 m, SkipReason reason) {
+        if (status != Status.Active) return (0, SkipReason.NotActive);
+        if (_expired()) return (0, SkipReason.Expired);
+        address c = causeOf[g.originChainId][g.token];
+        if (c == address(0) || c != g.cause) return (0, SkipReason.TargetNotWatched);
+        if (g.amount < _cfg.minGift) return (0, SkipReason.BelowMinGift);
+        if (_isExcluded(g.donor, c)) return (0, SkipReason.DonorExcluded);
+        if (_cfg.circleOnly && !inCircle[g.donor]) return (0, SkipReason.NotInCircle);
+        _rollPeriod();
+        (m, reason) = _clip(g.amount, periodSpent);
+        if (m == 0) return (0, reason);
+        if (usdc.allowance(matcher, address(this)) < m) {
+            needsFunds = true;
+            return (0, SkipReason.InsufficientAllowance);
+        }
+        if (usdc.balanceOf(matcher) < m) {
+            needsFunds = true;
+            return (0, SkipReason.InsufficientBalance);
+        }
+    }
+
+    /// @dev Steps 11-14 of §5.1: effects, the single USDC movement, then events. Rolls back on a failed transfer.
+    function _payMatch(Gift memory g, uint256 m) internal {
+        bool neededFunds = needsFunds;
+        periodSpent += m;
+        totalSpent += m;
+        matchCount += 1;
+        needsFunds = false;
+
+        // The only USDC movement this contract ever initiates (I-10). trySafe: a false return or revert is a skip.
+        if (!usdc.trySafeTransferFrom(matcher, payoutCause, m)) {
+            periodSpent -= m;
+            totalSpent -= m;
+            matchCount -= 1;
+            needsFunds = neededFunds;
+            _skip(g, SkipReason.TransferFailed);
+            return;
+        }
+
+        // Events follow the transfer so Matched is only ever emitted for a payment that happened.
+        // usdc is the fixed, trusted payout token and matchGift is nonReentrant.
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit Matched(
+            g.key,
+            g.originChainId,
+            g.donor,
+            g.token,
+            g.originTxHash,
+            g.originLogIndex,
+            g.amount,
+            m,
+            periodStart,
+            periodSpent,
+            totalSpent
+        );
+        uint256 cap = _cfg.totalCap;
+        if (cap != 0 && totalSpent >= cap) {
+            status = Status.Exhausted;
+            // forge-lint: disable-next-line(reentrancy-events)
+            emit Exhausted(totalSpent);
+        }
+    }
+
+    /// @dev Emits `MatchSkipped` for `g`.
+    function _skip(Gift memory g, SkipReason reason) internal {
+        emit MatchSkipped(g.key, g.originChainId, g.donor, g.originTxHash, g.originLogIndex, g.amount, reason);
+    }
+
+    /// @dev Self-match exclusion (ADR-006, US-12): mints, this matcher, any matcher, any pledge (including this one),
+    ///      the payout cause and the cause on the gift's chain are never matched.
+    function _isExcluded(address donor, address chainCause) internal view returns (bool) {
+        return donor == address(0) || donor == matcher || donor == chainCause || donor == payoutCause
+            || donor == address(this) || factory.isMatcher(donor) || factory.isPledge(donor);
+    }
+
+    /// @dev Moves `periodStart` forward to the period containing now and resets `periodSpent` if it rolled.
+    function _rollPeriod() internal {
+        (uint256 start, uint256 spent) = _rolledPeriod();
+        if (start != periodStart) {
+            periodStart = start;
+            periodSpent = spent;
+        }
+    }
 
     /// @dev Stores the editable rule fields (shared with `updateConfig`).
     function _storeRules(PledgeConfig memory cfg_) internal {
