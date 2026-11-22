@@ -4,8 +4,8 @@ import { lasna } from "./chains.js";
 import type { TestnetDeployments } from "./deployments.js";
 import { SKIP_REASONS, twofoldAbi, usdc } from "./twofold.js";
 
-const BASE_LOGS_RPC = "https://sepolia.base.org";
-const BASE_RANGE = 200n;
+const BASE_LOGS_RPC = "https://base-sepolia-rpc.publicnode.com";
+const BASE_RANGE = 50_000n;
 const LASNA_RANGE = 1000n;
 /** topic0 of Matched or MatchSkipped. */
 const TWIN_TOPICS: Hex[] = [toEventSelector(twofoldAbi[0]), toEventSelector(twofoldAbi[1])];

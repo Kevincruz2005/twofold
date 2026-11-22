@@ -46,8 +46,9 @@ export function origins(): Record<OriginName, OriginChain> {
       chain: baseSepolia,
       usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
       rpc: rpcUrl("BASE_SEPOLIA_RPC_URL", "https://sepolia.base.org"),
-      logsRpc: "https://sepolia.base.org",
-      logsRange: 200n,
+      // publicnode serves 50k blocks per eth_getLogs; sepolia.base.org only 200 (measured 2026-11-22)
+      logsRpc: "https://base-sepolia-rpc.publicnode.com",
+      logsRange: 50_000n,
       explorer: "https://sepolia.basescan.org",
     },
     unichainSepolia: {

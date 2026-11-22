@@ -38,4 +38,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm --filter app test
+      - run: pnpm --filter @twofold/scripts test
       - run: pnpm --filter app build

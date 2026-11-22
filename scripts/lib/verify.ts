@@ -1,0 +1,250 @@
+import { getAddress, type Address, type Hex } from "viem";
+
+/** The rule fields the invariants need, as they stood at some point in a pledge's life. */
+export interface RulesRec {
+  payoutCause: Address;
+  ratioBps: number;
+  perGiftCap: bigint;
+  periodCap: bigint;
+  totalCap: bigint;
+  watch: { chainId: number; token: Address; cause: Address }[];
+}
+
+/** One pledge event, in chain order. */
+export type PledgeEvent =
+  | {
+      kind: "Matched";
+      tx: Hex;
+      block: bigint;
+      logIndex: number;
+      key: Hex;
+      originChainId: number;
+      donor: Address;
+      token: Address;
+      originTxHash: bigint;
+      originLogIndex: number;
+      giftAmount: bigint;
+      matchAmount: bigint;
+      periodStart: bigint;
+      periodSpent: bigint;
+      totalSpent: bigint;
+    }
+  | { kind: "MatchSkipped"; tx: Hex; block: bigint; logIndex: number; key: Hex; reason: number }
+  | { kind: "Paused" | "Resumed" | "Exhausted" | "Closed"; tx: Hex; block: bigint; logIndex: number }
+  | { kind: "ConfigUpdated"; tx: Hex; block: bigint; logIndex: number; rules: RulesRec };
+
+export interface PledgeRec {
+  address: Address;
+  matcher: Address;
+  createdTx: Hex;
+  rules: RulesRec;
+  events: PledgeEvent[];
+  /** Current USDC balance of the pledge contract (I-9). */
+  usdcBalance: bigint;
+}
+
+/** The origin log a match cites, as found on its chain (or not). */
+export interface OriginLog {
+  found: boolean;
+  /** The emitting contract. */
+  address?: Address;
+  isTransfer?: boolean;
+  from?: Address;
+  to?: Address;
+  value?: bigint;
+}
+
+/** The Base Sepolia transaction that emitted a Matched. */
+export interface MatchTx {
+  /** Transaction recipient: must be the callback proxy (I-8). */
+  to: Address | null;
+  /** Every USDC Transfer in the transaction (I-10). */
+  usdcTransfers: { from: Address; to: Address; value: bigint }[];
+}
+
+export interface VerifyInput {
+  pledges: PledgeRec[];
+  /** Official USDC per origin chain (the factory's registry). */
+  usdc: Record<number, Address>;
+  callbackProxy: Address;
+  /** By origin key "chainId:txHash:logIndex". */
+  origin: Map<string, OriginLog>;
+  /** By Matched tx hash (lowercase). */
+  matchTx: Map<string, MatchTx>;
+}
+
+export interface Check {
+  id: string;
+  title: string;
+  checked: number;
+  failures: string[];
+}
+
+export interface Report {
+  checks: Check[];
+  passed: boolean;
+  matches: number;
+  skips: number;
+}
+
+const BPS = 10_000n;
+
+export function originId(chainId: number, txHash: bigint, logIndex: number): string {
+  return `${chainId}:0x${txHash.toString(16).padStart(64, "0")}:${logIndex}`;
+}
+
+function same(a: Address | undefined | null, b: Address | undefined | null): boolean {
+  return !!a && !!b && getAddress(a) === getAddress(b);
+}
+
+/**
+ * Checks TECH_SPEC §6 I-1…I-10 over a pledge history rebuilt from events plus the origin and match transactions.
+ * Pure: the CLI fetches the data; tests feed fixtures, including deliberately bad ones.
+ */
+export function verify(input: VerifyInput): Report {
+  const c = (id: string, title: string): Check => ({ id, title, checked: 0, failures: [] });
+  const I = {
+    1: c("I-1", "totalSpent ≤ totalCap whenever totalCap > 0"),
+    2: c("I-2", "within each period, Σ matches ≤ periodCap whenever periodCap > 0"),
+    3: c("I-3", "every match ≤ perGiftCap and ≤ gift × ratio"),
+    4: c("I-4", "every match pays payoutCause; payoutCause never changes"),
+    5: c(
+      "I-5",
+      "each origin key matched at most once per pledge, and its origin log is Transfer(donor → cause, gift) of registered USDC",
+    ),
+    6: c("I-6", "no match for a donor that is zero, a matcher, a pledge, the payout cause or that chain's cause"),
+    7: c("I-7", "no match while status ≠ Active"),
+    8: c("I-8", "every match was delivered through the callback proxy"),
+    9: c("I-9", "the pledge's USDC balance is 0"),
+    10: c("I-10", "the only USDC movement in a match tx is transferFrom(matcher → payoutCause, m)"),
+  };
+  const matchers = new Set(input.pledges.map((p) => getAddress(p.matcher)));
+  const pledgeSet = new Set(input.pledges.map((p) => getAddress(p.address)));
+  let matches = 0;
+  let skips = 0;
+
+  for (const p of input.pledges) {
+    const tag = `pledge ${p.address}`;
+    let rules = p.rules;
+    let status: "Active" | "Paused" | "Exhausted" | "Closed" = "Active";
+    const keys = new Set<string>();
+    const periodSums = new Map<bigint, bigint>();
+    const originalPayout = getAddress(p.rules.payoutCause);
+
+    I[9].checked++;
+    if (p.usdcBalance !== 0n) I[9].failures.push(`${tag} holds ${p.usdcBalance} USDC units`);
+
+    const ordered = [...p.events].sort((a, b) =>
+      a.block === b.block ? a.logIndex - b.logIndex : a.block < b.block ? -1 : 1,
+    );
+    for (const e of ordered) {
+      switch (e.kind) {
+        case "Paused":
+          status = "Paused";
+          break;
+        case "Resumed":
+          if (status === "Paused") status = "Active";
+          break;
+        case "Exhausted":
+          status = "Exhausted";
+          break;
+        case "Closed":
+          status = "Closed";
+          break;
+        case "MatchSkipped":
+          skips++;
+          break;
+        case "ConfigUpdated":
+          I[4].checked++;
+          if (getAddress(e.rules.payoutCause) !== originalPayout)
+            I[4].failures.push(`${tag}: ConfigUpdated changed the payout cause to ${e.rules.payoutCause} (${e.tx})`);
+          rules = e.rules;
+          break;
+        case "Matched": {
+          matches++;
+          const where = `${tag} match ${e.tx}`;
+          const target = rules.watch.find((w) => w.chainId === e.originChainId);
+
+          // I-1
+          if (rules.totalCap > 0n) {
+            I[1].checked++;
+            if (e.totalSpent > rules.totalCap)
+              I[1].failures.push(`${where}: totalSpent ${e.totalSpent} > totalCap ${rules.totalCap}`);
+          }
+          // I-2
+          if (rules.periodCap > 0n) {
+            I[2].checked++;
+            const sum = (periodSums.get(e.periodStart) ?? 0n) + e.matchAmount;
+            periodSums.set(e.periodStart, sum);
+            if (sum > rules.periodCap)
+              I[2].failures.push(`${where}: period ${e.periodStart} total ${sum} > periodCap ${rules.periodCap}`);
+            if (e.periodSpent < sum)
+              I[2].failures.push(`${where}: reported periodSpent ${e.periodSpent} < matches seen ${sum}`);
+          }
+          // I-3
+          I[3].checked++;
+          if (e.matchAmount > rules.perGiftCap)
+            I[3].failures.push(`${where}: match ${e.matchAmount} > perGiftCap ${rules.perGiftCap}`);
+          if (e.matchAmount > (e.giftAmount * BigInt(rules.ratioBps)) / BPS)
+            I[3].failures.push(`${where}: match ${e.matchAmount} > gift ${e.giftAmount} × ${rules.ratioBps} bps`);
+          // I-5 (uniqueness)
+          I[5].checked++;
+          if (keys.has(e.key)) I[5].failures.push(`${where}: key ${e.key} matched twice`);
+          keys.add(e.key);
+          // I-5 (origin log)
+          const o = input.origin.get(originId(e.originChainId, e.originTxHash, e.originLogIndex));
+          if (!o || !o.found)
+            I[5].failures.push(
+              `${where}: origin log ${originId(e.originChainId, e.originTxHash, e.originLogIndex)} not found`,
+            );
+          else {
+            const usdc = input.usdc[e.originChainId];
+            if (!o.isTransfer) I[5].failures.push(`${where}: origin log is not a Transfer`);
+            if (!same(o.address, usdc))
+              I[5].failures.push(`${where}: origin log emitted by ${o.address}, not registered USDC ${usdc}`);
+            if (!same(o.from, e.donor)) I[5].failures.push(`${where}: origin sender ${o.from} ≠ donor ${e.donor}`);
+            if (!target || !same(o.to, target.cause))
+              I[5].failures.push(`${where}: origin recipient ${o.to} is not the cause on chain ${e.originChainId}`);
+            if (o.value !== e.giftAmount)
+              I[5].failures.push(`${where}: origin value ${o.value} ≠ gift ${e.giftAmount}`);
+          }
+          // I-6
+          I[6].checked++;
+          const d = getAddress(e.donor);
+          if (
+            d === "0x0000000000000000000000000000000000000000" ||
+            matchers.has(d) ||
+            pledgeSet.has(d) ||
+            d === getAddress(rules.payoutCause) ||
+            (target && d === getAddress(target.cause))
+          )
+            I[6].failures.push(`${where}: donor ${e.donor} is excluded`);
+          // I-7
+          I[7].checked++;
+          if (status !== "Active") I[7].failures.push(`${where}: matched while ${status}`);
+          // I-8, I-10, I-4 (payee)
+          const t = input.matchTx.get(e.tx.toLowerCase());
+          I[8].checked++;
+          I[10].checked++;
+          I[4].checked++;
+          if (!t) {
+            I[8].failures.push(`${where}: transaction not found`);
+            break;
+          }
+          if (!same(t.to, input.callbackProxy)) I[8].failures.push(`${where}: sent to ${t.to}, not the callback proxy`);
+          if (t.usdcTransfers.length !== 1)
+            I[10].failures.push(`${where}: ${t.usdcTransfers.length} USDC transfers in the tx (expected exactly 1)`);
+          for (const x of t.usdcTransfers) {
+            if (!same(x.from, p.matcher)) I[10].failures.push(`${where}: USDC moved from ${x.from}, not the matcher`);
+            if (!same(x.to, originalPayout)) I[4].failures.push(`${where}: USDC paid to ${x.to}, not the payout cause`);
+            if (x.value !== e.matchAmount)
+              I[10].failures.push(`${where}: moved ${x.value}, but Matched says ${e.matchAmount}`);
+          }
+          break;
+        }
+      }
+    }
+  }
+  const checks = Object.values(I);
+  return { checks, passed: checks.every((k) => k.failures.length === 0), matches, skips };
+}

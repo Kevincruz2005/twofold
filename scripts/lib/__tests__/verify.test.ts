@@ -1,0 +1,182 @@
+import type { Address, Hex } from "viem";
+import { describe, expect, it } from "vitest";
+import {
+  originId,
+  verify,
+  type MatchTx,
+  type OriginLog,
+  type PledgeEvent,
+  type PledgeRec,
+  type VerifyInput,
+} from "../verify.js";
+
+const USDC_UNI: Address = "0x31d0220469e10c4E71834a79b1f276d740d3768F";
+const USDC_BASE: Address = "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
+const PROXY: Address = "0x476F44b11F5C942c58f4c8E3d0300E5710743585";
+const PLEDGE: Address = "0xC838bd8bC9A0b0aBADb286373BcCD98Db414d23F";
+const MATCHER: Address = "0x00000000000000000000000000000000000000aa";
+const CAUSE: Address = "0xF2F02b510cB20E0F8B75A055669499C8D7e68A91";
+const DONOR: Address = "0x00000000000000000000000000000000000000d0";
+const TX: Hex = `0x${"1".repeat(64)}`;
+const ORIGIN_TX = 0xabcn;
+
+function matched(patch: Partial<Extract<PledgeEvent, { kind: "Matched" }>> = {}): PledgeEvent {
+  return {
+    kind: "Matched",
+    tx: TX,
+    block: 10n,
+    logIndex: 1,
+    key: `0x${"a".repeat(64)}`,
+    originChainId: 1301,
+    donor: DONOR,
+    token: USDC_UNI,
+    originTxHash: ORIGIN_TX,
+    originLogIndex: 0,
+    giftAmount: 2_000_000n,
+    matchAmount: 2_000_000n,
+    periodStart: 1n,
+    periodSpent: 2_000_000n,
+    totalSpent: 2_000_000n,
+    ...patch,
+  };
+}
+
+function input(
+  events: PledgeEvent[],
+  over: Partial<{ origin: OriginLog; tx: MatchTx; balance: bigint }> = {},
+): VerifyInput {
+  const p: PledgeRec = {
+    address: PLEDGE,
+    matcher: MATCHER,
+    createdTx: TX,
+    rules: {
+      payoutCause: CAUSE,
+      ratioBps: 10_000,
+      perGiftCap: 5_000_000n,
+      periodCap: 20_000_000n,
+      totalCap: 0n,
+      watch: [{ chainId: 1301, token: USDC_UNI, cause: CAUSE }],
+    },
+    events,
+    usdcBalance: over.balance ?? 0n,
+  };
+  const origin = new Map<string, OriginLog>([
+    [
+      originId(1301, ORIGIN_TX, 0),
+      over.origin ?? { found: true, address: USDC_UNI, isTransfer: true, from: DONOR, to: CAUSE, value: 2_000_000n },
+    ],
+  ]);
+  const matchTx = new Map<string, MatchTx>([
+    [TX.toLowerCase(), over.tx ?? { to: PROXY, usdcTransfers: [{ from: MATCHER, to: CAUSE, value: 2_000_000n }] }],
+  ]);
+  return { pledges: [p], usdc: { 1301: USDC_UNI, 84532: USDC_BASE }, callbackProxy: PROXY, origin, matchTx };
+}
+
+const failed = (r: ReturnType<typeof verify>) => r.checks.filter((c) => c.failures.length > 0).map((c) => c.id);
+
+describe("verify", () => {
+  it("passes a correct history", () => {
+    const r = verify(input([matched()]));
+    expect(r.passed).toBe(true);
+    expect(r.matches).toBe(1);
+    expect(r.checks.every((c) => c.id === "I-1" || c.checked > 0)).toBe(true);
+  });
+
+  it("I-1: total over the cap", () => {
+    const i = input([matched({ totalSpent: 9_000_000n })]);
+    i.pledges[0]!.rules.totalCap = 5_000_000n;
+    expect(failed(verify(i))).toContain("I-1");
+  });
+
+  it("I-2: a period over its cap", () => {
+    const ms = [1, 2, 3, 4, 5].map((n) =>
+      matched({
+        key: `0x${n.toString().repeat(64)}` as Hex,
+        logIndex: n,
+        matchAmount: 5_000_000n,
+        giftAmount: 5_000_000n,
+        periodSpent: BigInt(n) * 5_000_000n,
+      }),
+    );
+    expect(failed(verify(input(ms)))).toContain("I-2");
+  });
+
+  it("I-3: a match above the per-gift cap or the ratio", () => {
+    expect(failed(verify(input([matched({ matchAmount: 6_000_000n, giftAmount: 6_000_000n })])))).toContain("I-3");
+    expect(failed(verify(input([matched({ matchAmount: 3_000_000n })])))).toContain("I-3");
+  });
+
+  it("I-4: paying anyone but the payout cause, or changing it", () => {
+    const wrongPayee = verify(
+      input([matched()], { tx: { to: PROXY, usdcTransfers: [{ from: MATCHER, to: DONOR, value: 2_000_000n }] } }),
+    );
+    expect(failed(wrongPayee)).toContain("I-4");
+    const cfg: PledgeEvent = {
+      kind: "ConfigUpdated",
+      tx: TX,
+      block: 9n,
+      logIndex: 0,
+      rules: { payoutCause: DONOR, ratioBps: 10_000, perGiftCap: 5_000_000n, periodCap: 0n, totalCap: 0n, watch: [] },
+    };
+    expect(failed(verify(input([cfg])))).toContain("I-4");
+  });
+
+  it("I-5: duplicates and bad origin logs", () => {
+    expect(failed(verify(input([matched(), matched({ logIndex: 2 })])))).toContain("I-5");
+    expect(failed(verify(input([matched()], { origin: { found: false } })))).toContain("I-5");
+    const fakeToken = { found: true, address: DONOR, isTransfer: true, from: DONOR, to: CAUSE, value: 2_000_000n };
+    expect(failed(verify(input([matched()], { origin: fakeToken })))).toContain("I-5");
+    const wrongRecipient = {
+      found: true,
+      address: USDC_UNI,
+      isTransfer: true,
+      from: DONOR,
+      to: DONOR,
+      value: 2_000_000n,
+    };
+    expect(failed(verify(input([matched()], { origin: wrongRecipient })))).toContain("I-5");
+    const wrongValue = { found: true, address: USDC_UNI, isTransfer: true, from: DONOR, to: CAUSE, value: 1n };
+    expect(failed(verify(input([matched()], { origin: wrongValue })))).toContain("I-5");
+  });
+
+  it("I-6: excluded donors", () => {
+    for (const donor of [MATCHER, PLEDGE, CAUSE, "0x0000000000000000000000000000000000000000" as Address]) {
+      const origin = { found: true, address: USDC_UNI, isTransfer: true, from: donor, to: CAUSE, value: 2_000_000n };
+      expect(failed(verify(input([matched({ donor })], { origin })))).toContain("I-6");
+    }
+  });
+
+  it("I-7: a match while paused", () => {
+    const paused: PledgeEvent = { kind: "Paused", tx: TX, block: 9n, logIndex: 0 };
+    expect(failed(verify(input([paused, matched()])))).toContain("I-7");
+    const resumed: PledgeEvent = { kind: "Resumed", tx: TX, block: 9n, logIndex: 5 };
+    expect(verify(input([paused, resumed, matched()])).passed).toBe(true);
+  });
+
+  it("I-8: a match not delivered by the proxy", () => {
+    expect(
+      failed(
+        verify(
+          input([matched()], { tx: { to: DONOR, usdcTransfers: [{ from: MATCHER, to: CAUSE, value: 2_000_000n }] } }),
+        ),
+      ),
+    ).toContain("I-8");
+  });
+
+  it("I-9: USDC left in the pledge", () => {
+    expect(failed(verify(input([matched()], { balance: 1n })))).toContain("I-9");
+  });
+
+  it("I-10: extra or wrong USDC movements", () => {
+    const two = {
+      to: PROXY,
+      usdcTransfers: [
+        { from: MATCHER, to: CAUSE, value: 2_000_000n },
+        { from: MATCHER, to: CAUSE, value: 1n },
+      ],
+    };
+    expect(failed(verify(input([matched()], { tx: two })))).toContain("I-10");
+    const fromOther = { to: PROXY, usdcTransfers: [{ from: DONOR, to: CAUSE, value: 2_000_000n }] };
+    expect(failed(verify(input([matched()], { tx: fromOther })))).toContain("I-10");
+  });
+});
