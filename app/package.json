@@ -6,7 +6,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint --max-warnings 0",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "generate": "wagmi generate"
   },
   "dependencies": {
     "@rainbow-me/rainbowkit": "2.2.11",
@@ -21,6 +22,7 @@
     "@types/node": "20.19.43",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
+    "@wagmi/cli": "2.10.1",
     "autoprefixer": "10.7.0",
     "eslint": "8.57.1",
     "eslint-config-next": "14.2.35",
