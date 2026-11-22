@@ -51,7 +51,9 @@ cmd_new() {
     if [[ -n "${!v:-}" ]]; then echo "$r: already set, skipping"; continue; fi
     local json addr pk
     json="$(cast wallet new --json)"
-    addr="$(echo "$json" | jq -r '.[0].address')"; pk="$(echo "$json" | jq -r '.[0].private_key')"
+    # cast >= 1.x wraps JSON output as {"data": …}; older versions print a bare array.
+    addr="$(echo "$json" | jq -r '(.data // .) | if type=="array" then .[0] else . end | .address')"
+    pk="$(echo "$json" | jq -r '(.data // .) | if type=="array" then .[0] else . end | .private_key')"
     sed -i "s|^${v}=.*|${v}=${pk}|" "$ENV_FILE"
     echo "$r: $addr"
   done
