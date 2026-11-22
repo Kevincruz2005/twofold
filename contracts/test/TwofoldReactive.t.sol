@@ -8,7 +8,7 @@ import {AbstractPayer} from "@reactive/src/base/AbstractPayer.sol";
 import {IReactive} from "@reactive/src/interfaces/IReactive.sol";
 import {TwofoldPledge} from "src/TwofoldPledge.sol";
 import {TwofoldReactive} from "src/TwofoldReactive.sol";
-import {PledgeConfig, WatchTarget} from "src/lib/TwofoldTypes.sol";
+import {PledgeConfig, SkipReason, WatchTarget} from "src/lib/TwofoldTypes.sol";
 
 /// @notice Owner functions and dispatch A (PledgeCreated → mirror + subscriptions).
 contract TwofoldReactiveCreationTest is ReactiveFixture {
@@ -362,5 +362,239 @@ contract TwofoldReactiveGiftTest is ReactiveFixture {
         _giftUni(donor, type(uint256).max);
         _giftUni(donor, type(uint256).max);
         assertEq(rc.getMirror(pledge).outstanding, 20e6);
+    }
+}
+
+/// @notice Dispatch C (pledge feedback, except Exhausted/Closed) and D (re-approval).
+contract TwofoldReactiveFeedbackTest is ReactiveFixture {
+    function setUp() public override {
+        super.setUp();
+        _createPledge(pledge, matcher, _config());
+    }
+
+    function _gift(uint256 amount) internal returns (bytes32 originKey) {
+        IReactive.LogRecord memory l = _transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, amount);
+        _react(l);
+        originKey = keccak256(abi.encode(UNI_SEPOLIA, l.txHash, l.logIndex));
+    }
+
+    function _matched(bytes32 key, uint256 periodStart, uint256 periodSpent, uint256 totalSpent) internal {
+        bytes memory data = abi.encode(
+            USDC_UNI, uint256(1), uint256(0), uint256(5e6), uint256(5e6), periodStart, periodSpent, totalSpent
+        );
+        _react(_feedback(Matched.selector, key, data));
+    }
+
+    function _feedback(bytes32 selector, bytes32 key, bytes memory data) internal returns (IReactive.LogRecord memory) {
+        return
+            _log(BASE_SEPOLIA, pledge, uint256(selector), uint256(key), UNI_SEPOLIA, uint256(uint160(donor)), 4, data);
+    }
+
+    function _skipped(bytes32 key, SkipReason reason) internal {
+        _react(_feedback(MatchSkipped.selector, key, abi.encode(uint256(1), uint256(0), uint256(5e6), reason)));
+    }
+
+    function _simple(bytes32 selector, bytes memory data) internal {
+        _react(_log(BASE_SEPOLIA, pledge, uint256(selector), 0, 0, 0, 1, data));
+    }
+
+    function _approval(address owner_, address spender, uint256 value) internal {
+        _react(
+            _log(
+                BASE_SEPOLIA,
+                USDC_BASE,
+                APPROVAL,
+                uint256(uint160(owner_)),
+                uint256(uint160(spender)),
+                0,
+                3,
+                abi.encode(value)
+            )
+        );
+    }
+
+    // ---- Matched / MatchSkipped --------------------------------------------------------------------------------
+
+    function test_matchedReleasesReservationAndSyncsTotals() public {
+        bytes32 key = _gift(5e6);
+        assertEq(rc.getMirror(pledge).outstanding, 5e6);
+        _matched(key, T0, 5e6, 5e6);
+        TwofoldReactive.Mirror memory m = rc.getMirror(pledge);
+        assertEq(m.outstanding, 0);
+        assertEq(rc.reserved(pledge, key), 0);
+        assertEq(m.periodSpent, 5e6);
+        assertEq(m.totalSpent, 5e6);
+        assertEq(m.periodStart, T0);
+    }
+
+    function test_matchedSyncFeedsHeadroomAndPeriodRolls() public {
+        _matched(bytes32(uint256(1)), T0, 20e6, 20e6); // period cap used up on the destination
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 0, "no headroom: no wasted callback");
+        vm.warp(T0 + 30 days);
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 1);
+        assertEq(rc.getMirror(pledge).periodStart, T0 + 30 days);
+        assertEq(rc.getMirror(pledge).periodSpent, 0);
+    }
+
+    function test_skipReleasesExceptDuplicate() public {
+        bytes32 key = _gift(3e6);
+        _skipped(key, SkipReason.Duplicate);
+        assertEq(rc.getMirror(pledge).outstanding, 3e6, "Duplicate keeps the reservation");
+        _skipped(key, SkipReason.BelowMinGift);
+        assertEq(rc.getMirror(pledge).outstanding, 0);
+        assertEq(rc.reserved(pledge, key), 0);
+    }
+
+    function test_releaseIsIdempotent() public {
+        bytes32 a = _gift(3e6);
+        _gift(2e6);
+        _matched(a, T0, 3e6, 3e6);
+        _matched(a, T0, 3e6, 3e6); // delivered twice
+        assertEq(rc.getMirror(pledge).outstanding, 2e6);
+    }
+
+    function test_wrongOpCodeFeedbackIgnored() public {
+        bytes32 key = _gift(3e6);
+        IReactive.LogRecord memory l =
+            _log(BASE_SEPOLIA, pledge, uint256(Matched.selector), uint256(key), 0, 0, 2, abi.encode(uint256(0)));
+        _react(l);
+        l = _log(BASE_SEPOLIA, pledge, uint256(MatchSkipped.selector), uint256(key), 0, 0, 2, abi.encode(uint256(0)));
+        _react(l);
+        assertEq(rc.getMirror(pledge).outstanding, 3e6);
+    }
+
+    // ---- needsFunds and re-approval (FR-09) ------------------------------------------------------------------------
+
+    function test_insufficientFundsStopsForwardingUntilApproval() public {
+        bytes32 key = _gift(3e6);
+        _skipped(key, SkipReason.InsufficientAllowance);
+        assertTrue(rc.getMirror(pledge).needsFunds);
+        _gift(3e6);
+        assertEq(sys.callbackCount(), 1, "nothing sent while needsFunds");
+
+        _approval(matcher, pledge, 0);
+        assertTrue(rc.getMirror(pledge).needsFunds, "zero approval is not a re-approval");
+        _approval(makeAddr("stranger"), pledge, 1e6);
+        assertTrue(rc.getMirror(pledge).needsFunds, "only the matcher's approval counts");
+        _approval(matcher, makeAddr("notAPledge"), 1e6);
+        assertTrue(rc.getMirror(pledge).needsFunds);
+
+        _approval(matcher, pledge, 50e6);
+        assertFalse(rc.getMirror(pledge).needsFunds);
+        _gift(3e6);
+        assertEq(sys.callbackCount(), 2);
+    }
+
+    function test_insufficientBalanceSetsNeedsFunds() public {
+        _skipped(_gift(3e6), SkipReason.InsufficientBalance);
+        assertTrue(rc.getMirror(pledge).needsFunds);
+    }
+
+    function test_matchedClearsNeedsFunds() public {
+        bytes32 key = _gift(3e6);
+        _skipped(_gift(2e6), SkipReason.InsufficientAllowance);
+        _matched(key, T0, 3e6, 3e6); // an in-flight match still landed
+        assertFalse(rc.getMirror(pledge).needsFunds);
+    }
+
+    function test_malformedApprovalIgnored() public {
+        _skipped(_gift(3e6), SkipReason.InsufficientAllowance);
+        IReactive.LogRecord memory l = _log(
+            BASE_SEPOLIA, USDC_BASE, APPROVAL, uint256(uint160(matcher)), uint256(uint160(pledge)), 0, 2, abi.encode(1)
+        );
+        _react(l);
+        assertTrue(rc.getMirror(pledge).needsFunds);
+    }
+
+    // ---- pause / resume / config / circle ------------------------------------------------------------------------
+
+    function test_pausedStopsForwardingResumedRestarts() public {
+        _simple(Paused.selector, "");
+        assertTrue(rc.getMirror(pledge).paused);
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 0);
+        _simple(Resumed.selector, "");
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 1);
+    }
+
+    function test_notActiveSkipMarksPaused() public {
+        _skipped(_gift(2e6), SkipReason.NotActive);
+        assertTrue(rc.getMirror(pledge).paused);
+    }
+
+    function test_resumedResetsStuckReservations() public {
+        for (uint256 i = 0; i < 4; i++) {
+            _gift(5e6); // callbacks never arrive (e.g. the pledge was InDebt)
+        }
+        _gift(5e6);
+        assertEq(sys.callbackCount(), 4, "headroom exhausted by stuck reservations");
+        _skipped(_gift(1e6), SkipReason.InsufficientAllowance); // (no reservation for this one)
+        _simple(Resumed.selector, ""); // matcher tops up and calls refresh()
+        TwofoldReactive.Mirror memory m = rc.getMirror(pledge);
+        assertEq(m.outstanding, 0);
+        assertFalse(m.needsFunds);
+        _gift(5e6);
+        assertEq(sys.callbackCount(), 5);
+    }
+
+    function test_configUpdatedRefreshesRules() public {
+        PledgeConfig memory cfg = _config();
+        cfg.perGiftCap = 1e6;
+        cfg.minGift = 5e5;
+        _simple(ConfigUpdated.selector, abi.encode(cfg));
+        TwofoldReactive.Mirror memory m = rc.getMirror(pledge);
+        assertEq(m.perGiftCap, 1e6);
+        assertEq(m.minGift, 5e5);
+        bytes32 key = _gift(4e6);
+        assertEq(rc.reserved(pledge, key), 1e6);
+    }
+
+    function test_configUpdatedCanReviveAnExpiredMirror() public {
+        PledgeConfig memory cfg = _config();
+        cfg.endTime = uint64(T0 + 1 days);
+        _simple(ConfigUpdated.selector, abi.encode(cfg));
+        vm.warp(T0 + 2 days);
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 0);
+        cfg.endTime = uint64(T0 + 10 days);
+        _simple(ConfigUpdated.selector, abi.encode(cfg));
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 1);
+    }
+
+    function test_circleUpdatedFeedsCircleFilter() public {
+        PledgeConfig memory cfg = _config();
+        cfg.circleOnly = true;
+        _simple(ConfigUpdated.selector, abi.encode(cfg));
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 0);
+
+        address[] memory one = new address[](1);
+        one[0] = donor;
+        _simple(CircleUpdated.selector, abi.encode(one, new address[](0)));
+        assertTrue(rc.circle(pledge, donor));
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 1);
+
+        _simple(CircleUpdated.selector, abi.encode(new address[](0), one));
+        assertFalse(rc.circle(pledge, donor));
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 1);
+    }
+
+    function test_unknownPledgeEventIgnored() public {
+        _simple(bytes32(uint256(0x1234)), "");
+        assertFalse(rc.getMirror(pledge).paused);
+    }
+
+    function test_eventsFromNonPledgesAreNotFeedback() public {
+        IReactive.LogRecord memory l =
+            _log(BASE_SEPOLIA, makeAddr("impostor"), uint256(Paused.selector), 0, 0, 0, 1, "");
+        _react(l);
+        _gift(2e6);
+        assertEq(sys.callbackCount(), 1);
     }
 }

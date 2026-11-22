@@ -2,7 +2,7 @@
 pragma solidity ^0.8.29;
 
 import {TwofoldPledge} from "./TwofoldPledge.sol";
-import {ITwofoldEvents, PledgeConfig, WatchTarget} from "./lib/TwofoldTypes.sol";
+import {ITwofoldEvents, PledgeConfig, SkipReason, WatchTarget} from "./lib/TwofoldTypes.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {AbstractReactive} from "@reactive/src/base/AbstractReactive.sol";
 import {ISystemContract} from "@reactive/src/interfaces/ISystemContract.sol";
@@ -168,6 +168,14 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
     function react(LogRecord calldata log_) external onlySystem {
         if (log_.chainId == destChainId && log_.contractAddress == factory && factory != address(0)) {
             if (log_.topic0 == uint256(PledgeCreated.selector)) _onPledgeCreated(log_);
+            return;
+        }
+        if (log_.chainId == destChainId && isPledge[log_.contractAddress]) {
+            _onPledgeEvent(log_);
+            return;
+        }
+        if (log_.chainId == destChainId && log_.contractAddress == destUsdc && log_.topic0 == APPROVAL_TOPIC) {
+            _onApproval(log_);
             return;
         }
         if (log_.topic0 == TRANSFER_TOPIC) _onTransfer(log_);
@@ -345,6 +353,74 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
 
     function _left(uint256 cap, uint256 used) internal pure returns (uint256) {
         return cap > used ? cap - used : 0;
+    }
+
+    // ---- C. Pledge feedback ---------------------------------------------------------------------------------------
+
+    /// @dev Reconciles the mirror from one of the pledge's own events.
+    function _onPledgeEvent(LogRecord calldata log_) internal {
+        address p = log_.contractAddress;
+        Mirror storage m = _mirror[p];
+        uint256 t = log_.topic0;
+        if (t == uint256(Matched.selector)) {
+            if (log_.opCode != 4) return;
+            (,,,,, uint256 periodStart, uint256 periodSpent, uint256 totalSpent) =
+                abi.decode(log_.data, (address, uint256, uint256, uint256, uint256, uint256, uint256, uint256));
+            _release(p, m, bytes32(log_.topic1));
+            m.periodStart = _u64(periodStart);
+            m.periodSpent = _u128(periodSpent);
+            m.totalSpent = _u128(totalSpent);
+            m.needsFunds = false;
+        } else if (t == uint256(MatchSkipped.selector)) {
+            if (log_.opCode != 4) return;
+            // Decoded as uint256 so an unexpected value can never make react revert.
+            (,,, uint256 reason) = abi.decode(log_.data, (uint256, uint256, uint256, uint256));
+            if (reason != uint256(SkipReason.Duplicate)) _release(p, m, bytes32(log_.topic1));
+            if (
+                reason == uint256(SkipReason.InsufficientAllowance) || reason == uint256(SkipReason.InsufficientBalance)
+            ) {
+                m.needsFunds = true;
+            } else if (reason == uint256(SkipReason.NotActive)) {
+                m.paused = true; // the mirror missed a pause; Resumed clears it
+            }
+        } else if (t == uint256(Paused.selector)) {
+            m.paused = true;
+        } else if (t == uint256(Resumed.selector)) {
+            // resume / refresh: also the recovery path for reservations whose callbacks never arrived (ADR-020).
+            m.paused = false;
+            m.needsFunds = false;
+            m.outstanding = 0;
+        } else if (t == uint256(ConfigUpdated.selector)) {
+            _setRules(m, abi.decode(log_.data, (PledgeConfig)));
+        } else if (t == uint256(CircleUpdated.selector)) {
+            (address[] memory add, address[] memory remove) = abi.decode(log_.data, (address[], address[]));
+            for (uint256 i = 0; i < add.length; i++) {
+                circle[p][add[i]] = true;
+            }
+            for (uint256 i = 0; i < remove.length; i++) {
+                circle[p][remove[i]] = false;
+            }
+        }
+    }
+
+    /// @dev Frees the reservation made for `originKey`, if any.
+    function _release(address p, Mirror storage m, bytes32 originKey) internal {
+        uint256 r = reserved[p][originKey];
+        if (r == 0) return;
+        reserved[p][originKey] = 0;
+        uint256 out = m.outstanding;
+        m.outstanding = _u128(out > r ? out - r : 0);
+    }
+
+    // ---- D. Re-approval -------------------------------------------------------------------------------------------
+
+    /// @dev A matcher's non-zero USDC approval to its pledge clears `needsFunds`, so matching resumes (FR-09).
+    function _onApproval(LogRecord calldata log_) internal {
+        if (log_.opCode != 3 || log_.data.length != 32) return;
+        address spender = _addr(log_.topic2);
+        if (!isPledge[spender]) return;
+        Mirror storage m = _mirror[spender];
+        if (m.matcher == _addr(log_.topic1) && abi.decode(log_.data, (uint256)) > 0) m.needsFunds = false;
     }
 
     /// @dev Copies the editable rule fields into the mirror (amounts saturate at uint128).
