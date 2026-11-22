@@ -19,6 +19,7 @@ coverage/
 # misc
 .DS_Store
 *.log
+deployments/*.local.env
 
 # local-only project docs (never committed)
 /CLAUDE.md
