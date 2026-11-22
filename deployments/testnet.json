@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-22T14:44:13.407Z",
+  "updatedAt": "2026-11-22T14:51:26Z",
   "lasna": {
     "chainId": 5318007,
     "TwofoldReactive": {
@@ -31,7 +31,8 @@
       ],
       "setFactoryTx": "0x58f3321d6722aecbd90c5e95e8576e48e60ec2f0e4dbd4d8ed94c11c7083d3ec",
       "setFactoryBlock": 8941718,
-      "callbackGasLimit": 500000
+      "callbackGasLimit": 400000,
+      "setCallbackGasLimitTx": "0xbcf13c7b36d895a9095dafb59f48cade3f5f401f33dca037e14b32c150fd7c3b"
     }
   },
   "baseSepolia": {
@@ -229,6 +230,27 @@
         "totalCap": "0",
         "minGift": "1",
         "circleOnly": false
+      }
+    },
+    {
+      "label": "gas-exhaustion-test",
+      "address": "0x53aCe81C3AFaA4f0b5c78CABf8ED6dc900E4F39c",
+      "chain": "baseSepolia",
+      "createTx": "0xb9b6fc90392441ab4aebe1cbb57f8de21e3225fe32ab15c5670cad2eae48d5c3",
+      "approveTx": "0x545a9babae1e3e86bf75e105dc1a09f6d9683a6d7e23b4a751a0a5e41fb36e50",
+      "gasTankWei": "0",
+      "approvedUsdc": "5",
+      "rules": {
+        "ratioBps": 10000,
+        "perGiftCap": "5",
+        "periodCap": "20",
+        "periodDays": 30,
+        "totalCap": "0",
+        "minGift": "1",
+        "circleOnly": false,
+        "chains": [
+          84532
+        ]
       }
     }
   ],
@@ -726,6 +748,118 @@
         "matchUsdc": "1"
       },
       "latencySeconds": 2
+    },
+    {
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0x4fb4bed694d57f655052cb94f999fb1cae867a5f847925cf9371e9065ef1d440",
+        "block": 62185157,
+        "logIndex": 2,
+        "amountUsdc": "1.5",
+        "timestamp": 1795358900
+      },
+      "key": "0xc44f722396a0af0083cf46571d9190795fd131219206b196a89ff7f2cc700559",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0xb426fc346d04492196bbe46e8fe07d102f6c38e0ef6657886024d806d239e2e5",
+        "block": 8981987,
+        "timestamp": 1795358900,
+        "pledges": [
+          "0x53aCe81C3AFaA4f0b5c78CABf8ED6dc900E4F39c"
+        ]
+      },
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x53ace81c3afaa4f0b5c78cabf8ed6dc900e4f39c",
+        "tx": "0xfa23bdb95593795531dff91f8ee558737523e09061fbc1549c7d5c3a5143cec6",
+        "block": 62185167,
+        "event": "Matched",
+        "timestamp": 1795358902,
+        "matchUsdc": "1.5"
+      },
+      "latencySeconds": 2,
+      "label": "gas-empty-tank-first-match",
+      "task": "T-20",
+      "pledge": "0x53aCe81C3AFaA4f0b5c78CABf8ED6dc900E4F39c",
+      "expected": "callback runs; proxy records debt (tank empty)",
+      "observed": {
+        "proxyDebtAfterWei": "1657293000000"
+      }
+    },
+    {
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0xc235287ca118191b03d7f984b13dda44d6e04e9f00d878fd8d4dab1d02aaaafa",
+        "block": 62185263,
+        "logIndex": 0,
+        "amountUsdc": "1.5",
+        "timestamp": 1795358921
+      },
+      "key": "0x34c1274c2631eb50f1ee2bb04fdf3500fb0d5230c52e17c9437617dd97dffb02",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x6adfccfbde74dbf38954ad300d9c1a64ce1fa609096d9c8b791d4ee6aeb471a2",
+        "block": 8982006,
+        "timestamp": 1795358920,
+        "pledges": [
+          "0x53aCe81C3AFaA4f0b5c78CABf8ED6dc900E4F39c"
+        ]
+      },
+      "callback": null,
+      "latencySeconds": null,
+      "label": "gas-in-debt-not-delivered",
+      "task": "T-20",
+      "pledge": "0x53aCe81C3AFaA4f0b5c78CABf8ED6dc900E4F39c",
+      "expected": "forwarded on Lasna; proxy refuses delivery while in debt (InDebt)",
+      "observed": {
+        "matchCountAfter": 1,
+        "statusScriptFlaggedDebt": true
+      }
+    },
+    {
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0xb4ff533172bdb1fc933e02321918d51c341a1e7395b796ee15bc50ad882b2d2e",
+        "block": 62185909,
+        "logIndex": 10,
+        "amountUsdc": "1.5",
+        "timestamp": 1795359050
+      },
+      "key": "0x3d5782b0c60f7f2fa12f407e0c70953c49910cc0a8b92499cfc197a69e91178b",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x312184ef8816167b16d04b7c5d27d650629efae35e82a45f1f0bf02b4ae07b7e",
+        "block": 8982129,
+        "timestamp": 1795359050,
+        "pledges": [
+          "0x53aCe81C3AFaA4f0b5c78CABf8ED6dc900E4F39c"
+        ]
+      },
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x53ace81c3afaa4f0b5c78cabf8ed6dc900e4f39c",
+        "tx": "0xb14d4b1bb789b0be1d82fb416e19ce80853f2f2ccb21926d1bfb3749128126b1",
+        "block": 62185917,
+        "event": "Matched",
+        "timestamp": 1795359052,
+        "matchUsdc": "1.5"
+      },
+      "latencySeconds": 2,
+      "label": "gas-recovered",
+      "task": "T-20",
+      "pledge": "0x53aCe81C3AFaA4f0b5c78CABf8ED6dc900E4F39c",
+      "expected": "after top-up + coverDebt + refresh, matching resumes",
+      "setup": {
+        "topUpTx": "0x01dcb80db2102b1e64401c2677629fe156996391ab69113f1b7ff2797ed12b47",
+        "coverDebtTx": "0x570ac14a2d83862c36def4880aafcd0d6feddd5306c8d9151d477870282487f5",
+        "refreshTx": "0xccbeb00bb4461e6251d185816fb2f4f97b6f317465f187d569d483216bbd6cc5"
+      },
+      "observed": {
+        "proxyDebtAfterCoverDebt": "0"
+      }
     }
   ]
 }

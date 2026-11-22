@@ -137,3 +137,24 @@ What each shows:
   subscription (system unsubscribe event `0x15fca4b8`, `subRefs = 0`), and a later gift produced nothing.
 - **Two pledges, one cause** (`two-pledges-one-cause`): one `react` forwarded the gift to both pledges, both matched 2 USDC under the same origin key,
   and neither payout was re-matched by the other pledge.
+
+---
+
+## T-20 · Callback gas limit, and gas-tank exhaustion and recovery, 2026-11-22
+
+**Gas limit.** `matchGift` measured cold, as the proxy calls it (`contracts/test/gas/MatchGiftGas.t.sol`): skip 72k, later match 141k,
+first match 209k, worst case 217k (the pledge's first match, after a funds skip, in a new period, exhausting the total cap). The live first match
+was a 239k-gas callback tx, so the worst callback is ~247k as a transaction. `callbackGasLimit` is now **400k** (~1.5×), set on the live
+reactive contract in [`0xbcf13c7b…7c3b`](https://lasna.reactscan.net/tx/0xbcf13c7b36d895a9095dafb59f48cade3f5f401f33dca037e14b32c150fd7c3b).
+
+**Exhaustion and recovery.** Pledge [`0x53aCe81C…F39c`](https://sepolia.basescan.org/address/0x53aCe81C3AFaA4f0b5c78CABf8ED6dc900E4F39c)
+was created with an **empty gas tank** (Base Sepolia only, fictional Harbor Seed Collective).
+
+| Step | Tx | What happened |
+|---|---|---|
+| Gift 1, 1.5 USDC (Base Sepolia) | [`0x4fb4bed6…d440`](https://sepolia.basescan.org/tx/0x4fb4bed694d57f655052cb94f999fb1cae867a5f847925cf9371e9065ef1d440) → Lasna [`0xb426fc34…e2e5`](https://lasna.reactscan.net/tx/0xb426fc346d04492196bbe46e8fe07d102f6c38e0ef6657886024d806d239e2e5) → [`0xfa23bdb9…cec6`](https://sepolia.basescan.org/tx/0xfa23bdb95593795531dff91f8ee558737523e09061fbc1549c7d5c3a5143cec6) | Matched 1.5. The tank couldn't pay, so the proxy recorded **debt of 1.657e12 wei** |
+| Gift 2, 1.5 USDC | [`0xc235287c…aafa`](https://sepolia.basescan.org/tx/0xc235287ca118191b03d7f984b13dda44d6e04e9f00d878fd8d4dab1d02aaaafa) → Lasna [`0x6adfccfb…71a2`](https://lasna.reactscan.net/tx/0x6adfccfbde74dbf38954ad300d9c1a64ce1fa609096d9c8b791d4ee6aeb471a2) | Forwarded, but **not delivered** while the pledge was in debt. `status.ts` flagged the debt and the empty tank |
+| Top up 0.0005 ETH | [`0x01dcb80d…2b47`](https://sepolia.basescan.org/tx/0x01dcb80db2102b1e64401c2677629fe156996391ab69113f1b7ff2797ed12b47) | Plain transfer to the pledge |
+| `coverDebt()` | [`0x570ac14a…87f5`](https://sepolia.basescan.org/tx/0x570ac14a2d83862c36def4880aafcd0d6feddd5306c8d9151d477870282487f5) | Debt back to 0 |
+| `refresh()` | [`0xccbeb00b…6cc5`](https://sepolia.basescan.org/tx/0xccbeb00bb4461e6251d185816fb2f4f97b6f317465f187d569d483216bbd6cc5) | Resets the mirror's reservations (ADR-020) |
+| Gift 3, 1.5 USDC | [`0xb4ff5331…2d2e`](https://sepolia.basescan.org/tx/0xb4ff533172bdb1fc933e02321918d51c341a1e7395b796ee15bc50ad882b2d2e) → Lasna [`0x312184ef…7b7e`](https://lasna.reactscan.net/tx/0x312184ef8816167b16d04b7c5d27d650629efae35e82a45f1f0bf02b4ae07b7e) → [`0xb14d4b1b…26b1`](https://sepolia.basescan.org/tx/0xb14d4b1bb789b0be1d82fb416e19ce80853f2f2ccb21926d1bfb3749128126b1) | **Matched 1.5** about 2 s after the gift: matching resumed |
