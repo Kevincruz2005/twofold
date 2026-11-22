@@ -32,8 +32,10 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
 
     /// @notice TwofoldFactory on the destination chain (set once).
     address public factory;
-    /// @notice Gas limit for each `matchGift` callback.
-    uint64 public callbackGasLimit = 500_000;
+    /// @notice Gas limit for each `matchGift` callback: 1.5 x the measured worst case (T-20). The worst callback (first
+    ///         match + needsFunds cleared + period roll + exhaustion) uses 217k gas inside the pledge, ~247k as a Base
+    ///         Sepolia transaction (calibrated against a live 239k first match); see test/gas/MatchGiftGas.t.sol.
+    uint64 public callbackGasLimit = 400_000;
 
     /// @notice Advisory copy of a pledge's rules and counters, packed into five slots.
     struct Mirror {
