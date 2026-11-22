@@ -1,0 +1,8 @@
+contracts/
+docs/
+CLAUDE.md
+deployments/
+pnpm-lock.yaml
+.next/
+node_modules/
+*.md
