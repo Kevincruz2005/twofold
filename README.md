@@ -18,7 +18,7 @@ People who promise to match donations settle by hand: donors send screenshots, m
 days later, and donors can't see whether their gift was doubled. Matching raises giving when it's credible and visible
 (Karlan & List, 2007: about 19% more revenue per solicitation, with no extra gain from ratios above 1:1). Manual matching is neither.
 
-*Demand evidence:* TBD (see `docs/DEMAND_VALIDATION.md`).
+*Demand evidence:* TBD.
 
 ## How it works
 
