@@ -213,3 +213,80 @@ export function defaultApproval(f: PledgeForm): string {
   const g = toUsdc(f.perGift);
   return g ? (Number(g * 10n) / 1e6).toString() : "";
 }
+
+/** Editable rules of an existing pledge, as form strings. */
+export interface EditForm {
+  ratioBps: number;
+  perGift: string;
+  monthly: string;
+  total: string;
+  endDate: string;
+  minGift: string;
+  circleOnly: boolean;
+}
+
+function usdString(v: bigint): string {
+  return (Number(v) / 1e6).toString();
+}
+
+/** The edit form for a pledge's current rules. */
+export function editFormOf(r: RulesView): EditForm {
+  return {
+    ratioBps: r.ratioBps,
+    perGift: usdString(r.perGiftCap),
+    monthly: r.periodCap > 0n ? usdString(r.periodCap) : "",
+    total: r.totalCap > 0n ? usdString(r.totalCap) : "",
+    endDate: r.endTime > 0 ? new Date(r.endTime * 1000).toISOString().slice(0, 10) : "",
+    minGift: usdString(r.minGift),
+    circleOnly: r.circleOnly,
+  };
+}
+
+/** Validates an edit like `TwofoldPledge.updateConfig` (codes 2-5, 7, 9, 10). */
+export function validateEdit(e: EditForm, now: number, totalSpent: bigint): Partial<Record<keyof EditForm, string>> {
+  const out: Partial<Record<keyof EditForm, string>> = {};
+  if (e.ratioBps < 1 || e.ratioBps > 30_000) out.ratioBps = "Ratio must be at most 3:1. (code 2)";
+  const g = toUsdc(e.perGift);
+  if (!g) out.perGift = "Set a per-gift cap above $0. (code 3)";
+  if (e.monthly.trim() !== "" && toUsdc(e.monthly) === undefined) out.monthly = "Enter an amount or leave empty.";
+  const m = toUsdc(e.minGift);
+  if (m === undefined || m < 10_000n) out.minGift = "At least $0.01. (code 5)";
+  if (e.total.trim() !== "") {
+    const t = toUsdc(e.total);
+    if (t === undefined) out.total = "Enter an amount or leave empty.";
+    else if (t <= totalSpent) out.total = "The total cap must be above what is already matched. (code 10)";
+  }
+  if (e.endDate && endTimeOf(e.endDate) <= now) out.endDate = "The end date must be in the future. (code 7)";
+  return out;
+}
+
+/** The full struct for `updateConfig`: watch list, payout cause and metadata unchanged (ADR-011). */
+export function toUpdatedConfig(
+  p: { payoutCause: Address; metadataURI: string; watch: { chainId: number; token: Address; cause: Address }[] },
+  e: EditForm,
+) {
+  const monthly = e.monthly.trim() === "" ? 0n : (toUsdc(e.monthly) ?? 0n);
+  return {
+    payoutCause: p.payoutCause,
+    ratioBps: e.ratioBps,
+    perGiftCap: toUsdc(e.perGift) ?? 0n,
+    periodCap: monthly,
+    periodLength: monthly > 0n ? PERIOD_30_DAYS : 0,
+    totalCap: e.total.trim() === "" ? 0n : (toUsdc(e.total) ?? 0n),
+    endTime: BigInt(endTimeOf(e.endDate)),
+    minGift: toUsdc(e.minGift) ?? 0n,
+    circleOnly: e.circleOnly,
+    watch: p.watch.map((w) => ({ chainId: BigInt(w.chainId), token: w.token, cause: w.cause })),
+    metadataURI: p.metadataURI,
+  };
+}
+
+/** Splits a circle editor's text into additions and removals against the current members (≤ 20 per call). */
+export function circleDiff(current: Address[], text: string): { add: Address[]; remove: Address[] } {
+  const want = new Set(circleOf({ circle: text } as PledgeForm).map((a) => a.toLowerCase()));
+  const have = new Set(current.map((a) => a.toLowerCase()));
+  return {
+    add: [...want].filter((a) => !have.has(a)).map((a) => getAddress(a)),
+    remove: [...have].filter((a) => !want.has(a)).map((a) => getAddress(a)),
+  };
+}
