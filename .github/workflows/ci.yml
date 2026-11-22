@@ -37,4 +37,5 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm --filter app test
       - run: pnpm --filter app build
