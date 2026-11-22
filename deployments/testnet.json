@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-22T14:16:26Z",
+  "updatedAt": "2026-11-22T14:44:13.407Z",
   "lasna": {
     "chainId": 5318007,
     "TwofoldReactive": {
@@ -12,6 +12,21 @@
           "method": "SYSTEM.depositTo",
           "lReact": "1",
           "tx": "0x12f788536ddeff087d9a95041012386673d8eb3dae7aad0c5a9d12d87c32b81f"
+        },
+        {
+          "method": "SYSTEM.depositTo",
+          "lReact": "0.75",
+          "tx": "0xb8e423ff6057a3510dd84ddb2c6e973cc8c815b87ae37ef2be04f385cbd909ee"
+        },
+        {
+          "method": "SYSTEM.depositTo",
+          "lReact": "1.2",
+          "tx": "0xdefdc02f9ef860b5f08d041bb7c1f1d42532a2cc01b8027ff80fa7cf9870e2b9",
+          "fundedBy": {
+            "chain": "sepolia",
+            "faucetTx": "0x825c7662281015c18014087776d231e53cf0b639eb09399bd6cdda16f335985e",
+            "ethSent": "0.012"
+          }
         }
       ],
       "setFactoryTx": "0x58f3321d6722aecbd90c5e95e8576e48e60ec2f0e4dbd4d8ed94c11c7083d3ec",
@@ -28,9 +43,9 @@
       "deployTx": "0xe3eb0b926e7591177b968f8b9fa567ef63e8a403a70096a89693106c5a8dc3bf",
       "block": 61971566,
       "registerUsdcTxs": {
-        "11155111": "0xa978d9dada2ac86780754c26d36d15169e732690828ebd78daf0da2a776cd140",
+        "1301": "0x291776c87a401e8b726cf22d4dfe58a08e4a4812af0b28a63089e32e8a7b1ab2",
         "84532": "0xabe8ef76687d3eca336771d74264751be3076623aafec581b0093f1d88516d78",
-        "1301": "0x291776c87a401e8b726cf22d4dfe58a08e4a4812af0b28a63089e32e8a7b1ab2"
+        "11155111": "0xa978d9dada2ac86780754c26d36d15169e732690828ebd78daf0da2a776cd140"
       },
       "maxPledgesPerCause": 8
     }
@@ -657,6 +672,60 @@
       "observed": {
         "appTwinVisibleOnNextPoll": true
       }
+    },
+    {
+      "label": "record-run-eth",
+      "task": "T-19",
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0xb8de23f04f71cd8ba32f17cde31b08db95be8044ba1b5e56fcb293a7c01b37f0",
+        "block": 12189398,
+        "logIndex": 236,
+        "amountUsdc": "2",
+        "timestamp": 1795358592
+      },
+      "key": "0xe430bbbb73ba2fa4bc47c5e688db509f3c3126e24ad269b24002dc3ec0a2e9a3",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x09f93afdfbd496ffad6f2f58b4efb75df04847d5b0812d3eadad613d90d4d692",
+        "block": 8981699,
+        "timestamp": 1795358592,
+        "pledges": [
+          "0xC838bd8bC9A0b0aBADb286373BcCD98Db414d23F",
+          "0xd330f03bA95E178b5D0c1B7C3e85DF4926B0d9FF"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xc838bd8bc9a0b0abadb286373bccd98db414d23f",
+          "tx": "0x28ff87e04906c6a8f8c1fe8720e10ac728fba5f7e50706c78eecefef83c5ed72",
+          "block": 62183626,
+          "event": "Matched",
+          "timestamp": 1795358594,
+          "matchUsdc": "1"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xd330f03ba95e178b5d0c1b7c3e85df4926b0d9ff",
+          "tx": "0x5262b9f7eaadc71ab72a07080a22600bb8f7515cffd30e16a8652abba68cdf6a",
+          "block": 62183628,
+          "event": "Matched",
+          "timestamp": 1795358594,
+          "matchUsdc": "2"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0xc838bd8bc9a0b0abadb286373bccd98db414d23f",
+        "tx": "0x28ff87e04906c6a8f8c1fe8720e10ac728fba5f7e50706c78eecefef83c5ed72",
+        "block": 62183626,
+        "event": "Matched",
+        "timestamp": 1795358594,
+        "matchUsdc": "1"
+      },
+      "latencySeconds": 2
     }
   ]
 }
