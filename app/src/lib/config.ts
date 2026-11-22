@@ -51,7 +51,7 @@ export const DEMO_FORM: PledgeForm = {
   circleOnly: false,
   circle: "",
   approve: "60",
-  gasTankEth: "0.002",
+  gasTankEth: "0.005",
 };
 
 export const EMPTY_FORM: PledgeForm = {
