@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-22T14:51:26Z",
+  "updatedAt": "2026-11-22T15:04:22Z",
   "lasna": {
     "chainId": 5318007,
     "TwofoldReactive": {
@@ -26,6 +26,15 @@
             "chain": "sepolia",
             "faucetTx": "0x825c7662281015c18014087776d231e53cf0b639eb09399bd6cdda16f335985e",
             "ethSent": "0.012"
+          }
+        },
+        {
+          "method": "SYSTEM.depositTo",
+          "lReact": "2.0768822",
+          "tx": "0xc5ddf9725b28a45043e904b3df69b05bd5860626fd30d4f70c6d520730504b91",
+          "fundedBy": {
+            "chain": "sepolia",
+            "faucetTx": "0x76f07b7a331d28c7aad45d93935152828854206f20e2f31941a9850c02226346"
           }
         }
       ],
@@ -163,6 +172,16 @@
       "chains": [
         1301
       ]
+    },
+    {
+      "name": "Lighthouse Reading Club (testnet)",
+      "fictional": true,
+      "address": "0xc41173c36258bF06aAD5CBbaB55fBc33da8c0481",
+      "chains": [
+        11155111,
+        84532,
+        1301
+      ]
     }
   ],
   "pledges": [
@@ -251,6 +270,23 @@
         "chains": [
           84532
         ]
+      }
+    },
+    {
+      "label": "demo-circle",
+      "address": "0xD215549E328c6584AF1Da4e83Cd2bE6Fd548f4eb",
+      "chain": "baseSepolia",
+      "createTx": "0xc99a02bd9f0749af49ab80dc5ed14d3a598b8f67b77a347a0200a7189c76095d",
+      "gasTankWei": "5000000000000000",
+      "approvedUsdc": "20",
+      "rules": {
+        "ratioBps": 10000,
+        "perGiftCap": "5",
+        "periodCap": "20",
+        "periodDays": 30,
+        "totalCap": "0",
+        "minGift": "1",
+        "circleOnly": true
       }
     }
   ],
@@ -860,6 +896,60 @@
       "observed": {
         "proxyDebtAfterCoverDebt": "0"
       }
+    },
+    {
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0xd05c96454b5c8070021ae19e22f13071442257359405d3ac9880591a94c41d2c",
+        "block": 68507328,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795359756
+      },
+      "key": "0x4a5f156af2e873379d770b8d13db088f9bafedc6f74a619eb00b79b0fccd250b",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x25a44d070e978de51824b0b6f7da7eb6c9da06d87864d432b694cdc463b0877d",
+        "block": 8982797,
+        "timestamp": 1795359755,
+        "pledges": [
+          "0xD215549E328c6584AF1Da4e83Cd2bE6Fd548f4eb"
+        ]
+      },
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0xd215549e328c6584af1da4e83cd2be6fd548f4eb",
+        "tx": "0x53d4bf46abee1c7f8e89a6c953fc49a8f2f907ea9def82b60d8db7edfb31b39f",
+        "block": 62189445,
+        "event": "Matched",
+        "timestamp": 1795359757,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 1,
+      "label": "circle-member-matched",
+      "task": "T-22",
+      "pledge": "0xD215549E328c6584AF1Da4e83Cd2bE6Fd548f4eb",
+      "expected": "donor in the circle: Matched 2"
+    },
+    {
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0x6b2963f094a9dd68809306988faddc5ca4ff90d32329cdd32bb41907ce503997",
+        "block": 68507336,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795359764
+      },
+      "key": "0xd52f846c1066d8d9b54d05755a0f2d99f6fd169ed4adfb0c5b1f37f1fb0740ed",
+      "reactive": null,
+      "callback": null,
+      "latencySeconds": null,
+      "label": "circle-non-member-ignored",
+      "task": "T-22",
+      "pledge": "0xD215549E328c6584AF1Da4e83Cd2bE6Fd548f4eb",
+      "expected": "sender not in the circle: no GiftForwarded, no callback"
     }
   ]
 }

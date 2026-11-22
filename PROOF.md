@@ -158,3 +158,20 @@ was created with an **empty gas tank** (Base Sepolia only, fictional Harbor Seed
 | `coverDebt()` | [`0x570ac14a…87f5`](https://sepolia.basescan.org/tx/0x570ac14a2d83862c36def4880aafcd0d6feddd5306c8d9151d477870282487f5) | Debt back to 0 |
 | `refresh()` | [`0xccbeb00b…6cc5`](https://sepolia.basescan.org/tx/0xccbeb00bb4461e6251d185816fb2f4f97b6f317465f187d569d483216bbd6cc5) | Resets the mirror's reservations (ADR-020) |
 | Gift 3, 1.5 USDC | [`0xb4ff5331…2d2e`](https://sepolia.basescan.org/tx/0xb4ff533172bdb1fc933e02321918d51c341a1e7395b796ee15bc50ad882b2d2e) → Lasna [`0x312184ef…7b7e`](https://lasna.reactscan.net/tx/0x312184ef8816167b16d04b7c5d27d650629efae35e82a45f1f0bf02b4ae07b7e) → [`0xb14d4b1b…26b1`](https://sepolia.basescan.org/tx/0xb14d4b1bb789b0be1d82fb416e19ce80853f2f2ccb21926d1bfb3749128126b1) | **Matched 1.5** about 2 s after the gift: matching resumed |
+
+---
+
+## T-22 · Demo seeding and circle mode, 2026-11-22
+
+`pnpm tsx scripts/seed-demo.ts --run --fund --circle` refuelled the reactive contract (deposit
+[`0xc5ddf972…4b91`](https://lasna.reactscan.net/tx/0xc5ddf9725b28a45043e904b3df69b05bd5860626fd30d4f70c6d520730504b91), reserves 4 lREACT),
+returned the USDC that the fictional cause wallets had collected to the donor and matcher, and created the circle pledge
+[`0xD215549E…f4eb`](https://sepolia.basescan.org/address/0xD215549E328c6584AF1Da4e83Cd2bE6Fd548f4eb) for the fictional
+**Lighthouse Reading Club (testnet)** (`0xc41173c36258bF06aAD5CBbaB55fBc33da8c0481`) with one donor in its circle.
+
+| Label | Gift (Unichain Sepolia) | Lasna | Base Sepolia |
+|---|---|---|---|
+| `circle-member-matched` | [`0xd05c9645…1d2c`](https://unichain-sepolia.blockscout.com/tx/0xd05c96454b5c8070021ae19e22f13071442257359405d3ac9880591a94c41d2c) · 2 USDC from the circle member | [`0x25a44d07…877d`](https://lasna.reactscan.net/tx/0x25a44d070e978de51824b0b6f7da7eb6c9da06d87864d432b694cdc463b0877d) | Matched 2 [`0x53d4bf46…b39f`](https://sepolia.basescan.org/tx/0x53d4bf46abee1c7f8e89a6c953fc49a8f2f907ea9def82b60d8db7edfb31b39f), ~1 s |
+| `circle-non-member-ignored` | [`0x6b2963f0…3997`](https://unichain-sepolia.blockscout.com/tx/0x6b2963f094a9dd68809306988faddc5ca4ff90d32329cdd32bb41907ce503997) · 2 USDC from someone outside the circle | none | no callback |
+
+A direct call to `matchGift` from an ordinary wallet reverts with `NotAuthorized(caller, 0x476F…3585)` (the callback proxy).
