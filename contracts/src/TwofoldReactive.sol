@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.29;
 
+import {TwofoldPledge} from "./TwofoldPledge.sol";
 import {ITwofoldEvents, PledgeConfig, WatchTarget} from "./lib/TwofoldTypes.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {AbstractReactive} from "@reactive/src/base/AbstractReactive.sol";
+import {ISystemContract} from "@reactive/src/interfaces/ISystemContract.sol";
 
 /// @title TwofoldReactive (Lasna)
 /// @notice Watches each pledge's cause on every origin chain, filters gifts against an advisory mirror of each pledge,
@@ -13,6 +16,10 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
     uint256 public constant TRANSFER_TOPIC = uint256(keccak256("Transfer(address,address,uint256)"));
     /// @notice ERC-20 `Approval` topic0 (TECH_SPEC §2; pinned against IERC20.Approval.selector in tests).
     uint256 public constant APPROVAL_TOPIC = uint256(keccak256("Approval(address,address,uint256)"));
+    /// @notice Same grace as `TwofoldPledge.LATE_GRACE`.
+    uint256 public constant LATE_GRACE = 1 hours;
+    /// @dev Basis points denominator.
+    uint256 internal constant BPS = 10_000;
     /// @notice Reactive ignores callback requests below this gas limit.
     uint64 public constant MIN_CALLBACK_GAS = 100_000;
 
@@ -46,6 +53,18 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         uint128 outstanding; // sum of reservations awaiting Matched / MatchSkipped
         uint64 endTime;
         uint64 periodStart;
+    }
+
+    /// @dev A gift log, unpacked once per `react` so the per-pledge loop stays within the stack limit.
+    struct GiftLog {
+        uint256 chainId;
+        address token;
+        address from;
+        address to;
+        uint256 amount;
+        uint256 txHash;
+        uint256 logIndex;
+        bytes32 originKey;
     }
 
     /// @dev One subscription's arguments, built only by the helpers below so unsubscribe repeats them exactly.
@@ -145,6 +164,7 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
             if (log_.topic0 == uint256(PledgeCreated.selector)) _onPledgeCreated(log_);
             return;
         }
+        if (log_.topic0 == TRANSFER_TOPIC) _onTransfer(log_);
     }
 
     // ---- Views -----------------------------------------------------------------------------------------------
@@ -200,6 +220,100 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         }
         _subscribe(_feedbackSub(pledge));
         _subscribe(_approvalSub(pledge, matcher));
+    }
+
+    // ---- B. Gift (Transfer to a watched cause) ------------------------------------------------------------------
+
+    /// @dev Filters a Transfer and requests a `matchGift` callback for every pledge on the cause with headroom.
+    function _onTransfer(LogRecord calldata log_) internal {
+        // ERC-721 Transfer shares topic0 but has 4 topics and no data.
+        if (log_.opCode != 3 || log_.data.length != 32) return;
+        address to = _addr(log_.topic2);
+        address[] storage ps = _pledgesByCause[keccak256(abi.encode(log_.chainId, log_.contractAddress, to))];
+        uint256 n = ps.length;
+        if (n == 0) return;
+        address from = _addr(log_.topic1);
+        // Self-match and mint exclusion (ADR-006): match payouts come from matchers, so they never loop.
+        if (from == address(0) || from == to || isMatcher[from] || isPledge[from]) return;
+
+        GiftLog memory g = GiftLog({
+            chainId: log_.chainId,
+            token: log_.contractAddress,
+            from: from,
+            to: to,
+            amount: abi.decode(log_.data, (uint256)),
+            txHash: log_.txHash,
+            logIndex: log_.logIndex,
+            originKey: keccak256(abi.encode(log_.chainId, log_.txHash, log_.logIndex))
+        });
+        for (uint256 i = 0; i < n; i++) {
+            _forward(ps[i], g);
+        }
+    }
+
+    /// @dev Mirror checks for one pledge; on success reserves the expected match and requests the callback.
+    function _forward(address p, GiftLog memory g) internal {
+        Mirror storage m = _mirror[p];
+        if (m.paused || m.ended || m.needsFunds) return;
+        if (_expired(m.endTime)) return;
+        if (g.amount < m.minGift) return;
+        if (m.circleOnly && !circle[p][g.from]) return;
+        if (reserved[p][g.originKey] != 0) return; // same log delivered twice
+        uint256 r = _headroom(m, g.amount);
+        if (r == 0) return; // saves a wasted, billed callback
+
+        reserved[p][g.originKey] = r;
+        m.outstanding = _u128(uint256(m.outstanding) + r);
+        // Across loop iterations this follows the previous pledge's SYSTEM call; SYSTEM is the trusted system contract.
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit GiftForwarded(p, g.originKey, g.chainId, g.txHash, g.logIndex, r);
+        // One callback per eligible pledge is the design (<= MAX_PLEDGES_PER_CAUSE).
+        // forge-lint: disable-start(calls-loop)
+        SYSTEM.requestCallbackV_1_0(
+            ISystemContract.CallbackConfiguration_V_1_0({
+                chainId: destChainId,
+                recipient: p,
+                gasLimit: callbackGasLimit,
+                payload: abi.encodeCall(
+                    TwofoldPledge.matchGift,
+                    (address(0), g.chainId, g.token, g.to, g.from, g.amount, g.txHash, g.logIndex)
+                )
+            })
+        );
+        // forge-lint: disable-end(calls-loop)
+    }
+
+    /// @dev Expected match after ratio and caps, counting reservations still awaiting feedback. Rolls the period.
+    function _headroom(Mirror storage m, uint256 amount) internal returns (uint256 x) {
+        _rollMirrorPeriod(m);
+        (bool ok, uint256 product) = Math.tryMul(amount, m.ratioBps);
+        x = Math.min(ok ? product / BPS : type(uint256).max, m.perGiftCap);
+        uint256 out = m.outstanding;
+        if (m.periodCap != 0) x = Math.min(x, _left(m.periodCap, uint256(m.periodSpent) + out));
+        if (m.totalCap != 0) x = Math.min(x, _left(m.totalCap, uint256(m.totalSpent) + out));
+    }
+
+    /// @dev Same period arithmetic as `TwofoldPledge._rolledPeriod`.
+    function _rollMirrorPeriod(Mirror storage m) internal {
+        uint256 len = m.periodLength;
+        uint256 start = m.periodStart;
+        // Day-scale periods; validator skew is irrelevant.
+        // forge-lint: disable-next-line(block-timestamp)
+        if (len != 0 && block.timestamp >= start + len) {
+            // Floors to whole periods on purpose, like the pledge.
+            // forge-lint: disable-next-line(divide-before-multiply)
+            m.periodStart = _u64(start + ((block.timestamp - start) / len) * len);
+            m.periodSpent = 0;
+        }
+    }
+
+    function _expired(uint64 endTime) internal view returns (bool) {
+        // forge-lint: disable-next-line(block-timestamp)
+        return endTime != 0 && block.timestamp > uint256(endTime) + LATE_GRACE;
+    }
+
+    function _left(uint256 cap, uint256 used) internal pure returns (uint256) {
+        return cap > used ? cap - used : 0;
     }
 
     /// @dev Copies the editable rule fields into the mirror (amounts saturate at uint128).
@@ -267,7 +381,12 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
 
     /// @dev block.timestamp fits in uint64 for the next ~500 billion years.
     function _now64() internal view returns (uint64) {
+        return _u64(block.timestamp);
+    }
+
+    /// @dev Saturating cast for timestamps.
+    function _u64(uint256 x) internal pure returns (uint64) {
         // forge-lint: disable-next-line(unsafe-typecast)
-        return uint64(block.timestamp);
+        return x > type(uint64).max ? type(uint64).max : uint64(x);
     }
 }

@@ -6,6 +6,7 @@ import {ReactiveFixture} from "./utils/ReactiveFixture.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {AbstractPayer} from "@reactive/src/base/AbstractPayer.sol";
 import {IReactive} from "@reactive/src/interfaces/IReactive.sol";
+import {TwofoldPledge} from "src/TwofoldPledge.sol";
 import {TwofoldReactive} from "src/TwofoldReactive.sol";
 import {PledgeConfig, WatchTarget} from "src/lib/TwofoldTypes.sol";
 
@@ -170,5 +171,196 @@ contract TwofoldReactiveCreationTest is ReactiveFixture {
         cfg.perGiftCap = type(uint256).max;
         _createPledge(pledge, matcher, cfg);
         assertEq(rc.getMirror(pledge).perGiftCap, type(uint128).max);
+    }
+}
+
+/// @notice Dispatch B: Transfer filters, headroom, reservations and the callback request.
+contract TwofoldReactiveGiftTest is ReactiveFixture {
+    function setUp() public override {
+        super.setUp();
+        _createPledge(pledge, matcher, _config());
+    }
+
+    function _giftUni(address from, uint256 amount) internal returns (IReactive.LogRecord memory l) {
+        l = _transfer(UNI_SEPOLIA, USDC_UNI, from, causeUni, amount);
+        _react(l);
+    }
+
+    function test_giftRequestsCallbackWithExactPayload() public {
+        IReactive.LogRecord memory l = _transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 3e6);
+        bytes32 originKey = keccak256(abi.encode(UNI_SEPOLIA, l.txHash, l.logIndex));
+        vm.expectEmit(address(rc));
+        emit GiftForwarded(pledge, originKey, UNI_SEPOLIA, l.txHash, l.logIndex, 3e6);
+        _react(l);
+
+        assertEq(sys.callbackCount(), 1);
+        MockSystem.Callback memory cb = sys.callbackAt(0);
+        assertEq(cb.caller, address(rc));
+        assertEq(cb.config.chainId, BASE_SEPOLIA);
+        assertEq(cb.config.recipient, pledge);
+        assertEq(cb.config.gasLimit, 500_000);
+        assertEq(
+            cb.config.payload,
+            abi.encodeCall(
+                TwofoldPledge.matchGift, (address(0), UNI_SEPOLIA, USDC_UNI, causeUni, donor, 3e6, l.txHash, l.logIndex)
+            )
+        );
+        assertEq(rc.reserved(pledge, originKey), 3e6);
+        assertEq(rc.getMirror(pledge).outstanding, 3e6);
+    }
+
+    function test_giftsOnEveryWatchedChainAreForwarded() public {
+        _react(_transfer(ETH_SEPOLIA, USDC_ETH, donor, causeEth, 2e6));
+        _react(_transfer(BASE_SEPOLIA, USDC_BASE, donor, causeBase, 2e6));
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 2e6));
+        assertEq(sys.callbackCount(), 3);
+        assertEq(sys.callbackAt(1).config.recipient, pledge);
+    }
+
+    function test_callbackUsesCurrentGasLimit() public {
+        vm.prank(owner);
+        rc.setCallbackGasLimit(250_000);
+        _giftUni(donor, 2e6);
+        assertEq(sys.callbackAt(0).config.gasLimit, 250_000);
+    }
+
+    function test_ignoresErc721AndMalformedTransfers() public {
+        IReactive.LogRecord memory l = _transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 2e6);
+        l.opCode = 4; // ERC-721 Transfer(from, to, tokenId)
+        l.topic3 = 7;
+        l.data = "";
+        _react(l);
+        l = _transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 2e6);
+        l.data = abi.encode(uint256(2e6), uint256(1));
+        _react(l);
+        assertEq(sys.callbackCount(), 0);
+    }
+
+    function test_ignoresUnwatchedRecipientTokenOrChain() public {
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, makeAddr("elsewhere"), 2e6));
+        _react(_transfer(UNI_SEPOLIA, makeAddr("fakeUSDC"), donor, causeUni, 2e6));
+        _react(_transfer(ETH_SEPOLIA, USDC_UNI, donor, causeUni, 2e6));
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, causeEth, 2e6)); // another chain's cause
+        assertEq(sys.callbackCount(), 0);
+    }
+
+    function test_dropsMintsMatchersPledgesAndTheCauseItself() public {
+        address otherPledge = makeAddr("pledge2");
+        address otherMatcher = makeAddr("matcher2");
+        _createPledge(otherPledge, otherMatcher, _config());
+        _giftUni(address(0), 2e6);
+        _giftUni(matcher, 2e6);
+        _giftUni(otherMatcher, 2e6);
+        _giftUni(pledge, 2e6);
+        _giftUni(otherPledge, 2e6);
+        _giftUni(causeUni, 2e6);
+        assertEq(sys.callbackCount(), 0);
+    }
+
+    function test_matchPayoutIsNotRematched() public {
+        // A match payout on Base Sepolia is Transfer(matcher -> payout cause): the loop-prevention case (US-12).
+        _react(_transfer(BASE_SEPOLIA, USDC_BASE, matcher, causeBase, 5e6));
+        assertEq(sys.callbackCount(), 0);
+    }
+
+    function test_dropsBelowMinGift() public {
+        _giftUni(donor, 1e6 - 1);
+        assertEq(sys.callbackCount(), 0);
+        _giftUni(donor, 1e6);
+        assertEq(sys.callbackCount(), 1);
+    }
+
+    function test_circleOnlyDropsNonMembers() public {
+        address p2 = makeAddr("circlePledge");
+        PledgeConfig memory cfg = _config();
+        cfg.circleOnly = true;
+        WatchTarget[] memory one = new WatchTarget[](1);
+        one[0] = WatchTarget(UNI_SEPOLIA, USDC_UNI, makeAddr("circleCause"));
+        cfg.watch = one;
+        _createPledge(p2, makeAddr("m2"), cfg);
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, one[0].cause, 2e6));
+        assertEq(sys.callbackCount(), 0);
+    }
+
+    function test_reservationIsClippedToPerGiftCap() public {
+        IReactive.LogRecord memory l = _giftUni(donor, 9e6);
+        bytes32 originKey = keccak256(abi.encode(UNI_SEPOLIA, l.txHash, l.logIndex));
+        assertEq(rc.reserved(pledge, originKey), 5e6);
+    }
+
+    function test_outstandingReservationsStopWastedCallbacks() public {
+        for (uint256 i = 0; i < 4; i++) {
+            _giftUni(donor, 5e6);
+        }
+        assertEq(rc.getMirror(pledge).outstanding, 20e6);
+        _giftUni(donor, 5e6); // the period cap is fully reserved: no callback
+        assertEq(sys.callbackCount(), 4);
+    }
+
+    function test_partialHeadroomReservesTheRemainder() public {
+        for (uint256 i = 0; i < 3; i++) {
+            _giftUni(donor, 5e6);
+        }
+        _giftUni(donor, 4e6);
+        IReactive.LogRecord memory l = _giftUni(donor, 5e6);
+        bytes32 originKey = keccak256(abi.encode(UNI_SEPOLIA, l.txHash, l.logIndex));
+        assertEq(rc.reserved(pledge, originKey), 1e6);
+    }
+
+    function test_totalCapHeadroom() public {
+        address p2 = makeAddr("cappedPledge");
+        PledgeConfig memory cfg = _config();
+        cfg.totalCap = 6e6;
+        cfg.periodCap = 0;
+        WatchTarget[] memory one = new WatchTarget[](1);
+        one[0] = WatchTarget(UNI_SEPOLIA, USDC_UNI, makeAddr("cappedCause"));
+        cfg.watch = one;
+        _createPledge(p2, makeAddr("m2"), cfg);
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, one[0].cause, 5e6));
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, one[0].cause, 5e6));
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, one[0].cause, 5e6));
+        assertEq(sys.callbackCount(), 2);
+        assertEq(rc.getMirror(p2).outstanding, 6e6);
+    }
+
+    function test_expiryHonoursGrace() public {
+        address p2 = makeAddr("campaign");
+        PledgeConfig memory cfg = _config();
+        cfg.endTime = uint64(T0 + 1 days);
+        WatchTarget[] memory one = new WatchTarget[](1);
+        one[0] = WatchTarget(UNI_SEPOLIA, USDC_UNI, makeAddr("campaignCause"));
+        cfg.watch = one;
+        _createPledge(p2, makeAddr("m2"), cfg);
+        vm.warp(T0 + 1 days + 1 hours);
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, one[0].cause, 2e6));
+        assertEq(sys.callbackCount(), 1);
+        vm.warp(T0 + 1 days + 1 hours + 1);
+        _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, one[0].cause, 2e6));
+        assertEq(sys.callbackCount(), 1);
+    }
+
+    function test_sameLogTwiceIsForwardedOnce() public {
+        IReactive.LogRecord memory l = _transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 2e6);
+        _react(l);
+        _react(l);
+        assertEq(sys.callbackCount(), 1);
+    }
+
+    function test_twoPledgesOnOneCauseEachGetACallback() public {
+        address p2 = makeAddr("pledge2");
+        _createPledge(p2, makeAddr("matcher2"), _config());
+        _giftUni(donor, 2e6);
+        assertEq(sys.callbackCount(), 2);
+        assertEq(sys.callbackAt(0).config.recipient, pledge);
+        assertEq(sys.callbackAt(1).config.recipient, p2);
+    }
+
+    function test_hugeGiftDoesNotRevert() public {
+        _giftUni(donor, type(uint256).max);
+        assertEq(sys.callbackCount(), 1);
+        _giftUni(donor, type(uint256).max);
+        _giftUni(donor, type(uint256).max);
+        _giftUni(donor, type(uint256).max);
+        assertEq(rc.getMirror(pledge).outstanding, 20e6);
     }
 }
