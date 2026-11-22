@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-22T14:01:45Z",
+  "updatedAt": "2026-11-22T14:16:26Z",
   "lasna": {
     "chainId": 5318007,
     "TwofoldReactive": {
@@ -630,6 +630,32 @@
       "observed": {
         "giftForwardedInOneReact": 2,
         "payoutRematched": false
+      }
+    },
+    {
+      "label": "card-twin-next-poll",
+      "task": "T-14",
+      "pledge": "0xC838bd8bC9A0b0aBADb286373BcCD98Db414d23F",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0xdf699aee7ba9db2f02f9c49325eba455b7c95ddb33b6d804f7117fa87008b671",
+        "amountUsdc": "2"
+      },
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x87fe90c17e811bc0aa09141331c59ca37296b7c56fcbfb6d6415cc7a8aa26dc0",
+        "event": "GiftForwarded"
+      },
+      "callback": {
+        "chain": "baseSepolia",
+        "tx": "0x5a4f99b002a2c12fea60d72968b5281ed8210093f29efad164e4475887b8d8b8",
+        "event": "Matched",
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 1,
+      "observed": {
+        "appTwinVisibleOnNextPoll": true
       }
     }
   ]
