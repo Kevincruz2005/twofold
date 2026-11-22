@@ -246,6 +246,9 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         m.periodStart = _now64();
         emit PledgeMirrored(pledge, matcher);
 
+        // Effects first; the subscriptions (external calls to SYSTEM) go out after every state write.
+        Sub[] memory subs = new Sub[](cfg.watch.length + 2);
+        uint256 k = 0;
         for (uint256 i = 0; i < cfg.watch.length; i++) {
             WatchTarget memory t = cfg.watch[i];
             bytes32 key = keccak256(abi.encode(t.chainId, t.token, t.cause));
@@ -255,13 +258,16 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
             _causePledges[key][n] = pledge;
             if (n == 0) {
                 (c.chainId, c.token, c.cause, c.count) = (_u64(t.chainId), t.token, t.cause, 1);
-                _subscribe(_giftSub(c));
+                subs[k++] = _giftSub(c);
             } else {
                 c.count = n + 1;
             }
         }
-        _subscribe(_feedbackSub(pledge));
-        _subscribe(_approvalSub(pledge, matcher));
+        subs[k++] = _feedbackSub(pledge);
+        subs[k++] = _approvalSub(pledge, matcher);
+        for (uint256 i = 0; i < k; i++) {
+            _subscribe(subs[i]);
+        }
     }
 
     // ---- B. Gift (Transfer to a watched cause) ------------------------------------------------------------------
@@ -398,9 +404,10 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         } else if (t == uint256(Exhausted.selector)) {
             _end(p, m);
         } else if (t == uint256(Closed.selector)) {
+            bool firstClose = !m.closed;
+            m.closed = true;
             _end(p, m);
-            if (!m.closed) {
-                m.closed = true;
+            if (firstClose) {
                 _unsubscribe(_feedbackSub(p));
                 _unsubscribe(_approvalSub(p, m.matcher));
             }
@@ -422,6 +429,9 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         m.ended = true;
         m.outstanding = 0;
         bytes32[] storage keys = _keysOf[p];
+        // Effects first; unsubscribes (external calls to SYSTEM) go out after every state write.
+        Sub[] memory unsubs = new Sub[](keys.length);
+        uint256 k = 0;
         for (uint256 i = 0; i < keys.length; i++) {
             bytes32 key = keys[i];
             CauseInfo storage c = _causes[key];
@@ -431,10 +441,13 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
                     _causePledges[key][j] = _causePledges[key][n - 1];
                     delete _causePledges[key][n - 1];
                     c.count = n - 1;
-                    if (n == 1) _unsubscribe(_giftSub(c));
+                    if (n == 1) unsubs[k++] = _giftSub(c);
                     break;
                 }
             }
+        }
+        for (uint256 i = 0; i < k; i++) {
+            _unsubscribe(unsubs[i]);
         }
     }
 
