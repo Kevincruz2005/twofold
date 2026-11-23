@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-22T15:04:22Z",
+  "updatedAt": "2026-11-23T03:46:45Z",
   "lasna": {
     "chainId": 5318007,
     "TwofoldReactive": {
@@ -35,6 +35,16 @@
           "fundedBy": {
             "chain": "sepolia",
             "faucetTx": "0x76f07b7a331d28c7aad45d93935152828854206f20e2f31941a9850c02226346"
+          }
+        },
+        {
+          "method": "SYSTEM.depositTo",
+          "lReact": "5",
+          "tx": "0x81b64857246f995bd30eab895a4421ea523355d717ecd73a89c1a3b34a4bd5f6",
+          "fundedBy": {
+            "chain": "sepolia",
+            "faucetTx": "0xa6ce21401916324f6e141f06d423061731ad1072d0649cc92430f121ae163735",
+            "ethSent": "0.05"
           }
         }
       ],
@@ -207,6 +217,11 @@
         "tx": "0x65a8b32597a3b192373ae40552f8ebdf2b137b82a52371d9f35ad08b07945463",
         "block": 8941744,
         "gasUsed": 534115
+      },
+      "closed": {
+        "closeTx": "0x91a0c95e443d512e6a94476def95287927ef6e16f44910883f4759f8593ab13f",
+        "releaseTx": "0xcb0438f60440f6150ae6569067038d1a76805c697d7098abdf4b7b7913fd1410",
+        "reason": "retired before the demo recording (T-22)"
       }
     },
     {
@@ -231,6 +246,11 @@
       },
       "mirroredOnLasna": {
         "tx": "0x6f4f36b95c8303bd9c3f174dbf29d6af345d9b96c0d41191271c1b9c8c8a0dbf"
+      },
+      "closed": {
+        "closeTx": "0x2a1be82d206f38e842f8194c3904e735a9badd7099a642395cd44ee14ab6a875",
+        "releaseTx": "0x1fb23a977ed5d402760f05a022e473f4e43107da1bb870cab371d9049452151a",
+        "reason": "retired before the demo recording (T-22)"
       }
     },
     {
@@ -270,6 +290,11 @@
         "chains": [
           84532
         ]
+      },
+      "closed": {
+        "closeTx": "0x675ebdd5b236b4b3dbad83330bb2ceaa239992012e0f09a98779adfe9cba9caf",
+        "releaseTx": "0xd8a4f41cf9ed74c443ba70c656abfdff14cb5c2c6208cee3d6dc258a48c22cc9",
+        "reason": "retired before the demo recording (T-22)"
       }
     },
     {
