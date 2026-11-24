@@ -1,7 +1,7 @@
 {
   "network": "testnet",
   "version": "v2",
-  "updatedAt": "2026-11-24T09:07:05Z",
+  "updatedAt": "2026-11-24T09:12:31.673Z",
   "note": "v2 (ADR-022..024): owed gifts, held gifts and refills, per-donor caps, challenge grants. The pledge factory on Base Sepolia and the challenge RC on Lasna share an address (same deployer nonce on both chains); every filter also checks the chain ID.",
   "lasna": {
     "chainId": 5318007,
@@ -104,9 +104,220 @@
       ]
     }
   ],
-  "pledges": [],
+  "pledges": [
+    {
+      "label": "sponsor-a-standing",
+      "address": "0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9",
+      "chain": "baseSepolia",
+      "matcher": "0xCA7328Bd3D937Ed8B4C2ef952b3AEF54045bF9A6",
+      "createTx": "0xdd9d9381b9f398c6106ad4737cc80627d5e5a96b53623bcd9934cefdf74ccfd4",
+      "approveTx": "0x3d213a5878f32daa31eab37704802803b2883a6633743c61682ebb45a5b33174",
+      "block": 62947965,
+      "gasTankWei": "5000000000000000",
+      "approvedUsdc": "60",
+      "cause": "Open Lantern Fund (testnet)",
+      "rules": {
+        "ratioBps": 10000,
+        "perGiftCap": "5",
+        "periodCap": "20",
+        "periodDays": 30,
+        "totalCap": "0",
+        "minGift": "1",
+        "circleOnly": false,
+        "perDonorCap": "0"
+      }
+    },
+    {
+      "label": "sponsor-b-half-match-donor-cap",
+      "address": "0xF37D9F4EE0b6D50e6f3dE68F83cdA7e4056917e2",
+      "chain": "baseSepolia",
+      "matcher": "0xd5352552e9E6e5834B80FA0B34403D0e6b9a6335",
+      "createTx": "0x86eca7f1db8d844ee7f287def60fdc4990e2296c1efa8ebf9b9cc801aa9e0b8d",
+      "approveTx": "0xfdbffc58f1179a22940fc8ae0d75bdbf5ff51ee2b4f2c6a1a9e5f581fab02edc",
+      "block": 62947997,
+      "gasTankWei": "5000000000000000",
+      "approvedUsdc": "30",
+      "cause": "Open Lantern Fund (testnet)",
+      "rules": {
+        "ratioBps": 5000,
+        "perGiftCap": "3",
+        "periodCap": "15",
+        "periodDays": 30,
+        "totalCap": "0",
+        "minGift": "1",
+        "circleOnly": false,
+        "perDonorCap": "4"
+      }
+    }
+  ],
   "challenges": [],
-  "runs": [],
+  "runs": [
+    {
+      "label": "v2-two-sponsors-unichain",
+      "task": "V2",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0x6788fa5660e5d6fbcd73417b18b6385bf2ca29bfdbd58c8897f0042c72f5eb64",
+        "block": 68659063,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795511491
+      },
+      "key": "0x4bdb2687a2d43d1f985b722de6ce5b25574c137f1ce493610a49095cce697bc9",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x46c6fda266e581741f64bb3f6084005548183754e59127a1c0b369ffa9ccfadf",
+        "block": 9125793,
+        "timestamp": 1795511491,
+        "pledges": [
+          "0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9",
+          "0xF37D9F4EE0b6D50e6f3dE68F83cdA7e4056917e2"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+          "tx": "0x9756c06d30c6d2063eb4d39c45932b0830e22b0ec356ce093f75e7f57e29a9c6",
+          "block": 62948120,
+          "event": "Matched",
+          "timestamp": 1795511492,
+          "matchUsdc": "2"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xf37d9f4ee0b6d50e6f3de68f83cda7e4056917e2",
+          "tx": "0x01d35e05710097c7f7b79da15bb422b3477583418ab1fd8dd1474de1dbe38304",
+          "block": 62948121,
+          "event": "Matched",
+          "timestamp": 1795511493,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+        "tx": "0x9756c06d30c6d2063eb4d39c45932b0830e22b0ec356ce093f75e7f57e29a9c6",
+        "block": 62948120,
+        "event": "Matched",
+        "timestamp": 1795511492,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 2,
+      "expected": "one gift is matched independently by two sponsors: 2 (1:1) and 1 (0.5:1)"
+    },
+    {
+      "label": "v2-two-sponsors-sepolia",
+      "task": "V2",
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0xa1505bf8d8706995c3c61860029b56ce0b384a4345a1e7601e42e9c5f48360a7",
+        "block": 12201658,
+        "logIndex": 149,
+        "amountUsdc": "2",
+        "timestamp": 1795511508
+      },
+      "key": "0x1a1567e99ee036673566d6a482fcfe38d6548b5106ef011634e52e9d0fda4bb3",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x4cd0989011b907fee36578b37b502e52861a8d188282e5c9159ddd300fd1cae2",
+        "block": 9125810,
+        "timestamp": 1795511509,
+        "pledges": [
+          "0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9",
+          "0xF37D9F4EE0b6D50e6f3dE68F83cdA7e4056917e2"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+          "tx": "0x6fd5471b6b90aa334677060d7c30ae5c04e7eee36031928cbc7d2f93a9592faa",
+          "block": 62948211,
+          "event": "Matched",
+          "timestamp": 1795511511,
+          "matchUsdc": "2"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xf37d9f4ee0b6d50e6f3de68f83cda7e4056917e2",
+          "tx": "0x4663be84aedb6e4a3366dbe5612ca6555b3c22d72f31cf49db630f6eca23fe21",
+          "block": 62948212,
+          "event": "Matched",
+          "timestamp": 1795511511,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+        "tx": "0x6fd5471b6b90aa334677060d7c30ae5c04e7eee36031928cbc7d2f93a9592faa",
+        "block": 62948211,
+        "event": "Matched",
+        "timestamp": 1795511511,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 3,
+      "expected": "one gift is matched independently by two sponsors: 2 (1:1) and 1 (0.5:1)"
+    },
+    {
+      "label": "v2-two-sponsors-base",
+      "task": "V2",
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0x1f9c44b3c06fc54525db4c3e03417c7971dc3dd5950945b211b1c0abbd568f24",
+        "block": 62948243,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795511517
+      },
+      "key": "0x39ef294462914917cdf8106be97003c89dc47cc779cf8fb1ceffcfa56dcf7334",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0xe32a31dee2f4fc349addc8718054dd2c9467682b2a746ac47ca6b9e2d3869399",
+        "block": 9125817,
+        "timestamp": 1795511516,
+        "pledges": [
+          "0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9",
+          "0xF37D9F4EE0b6D50e6f3dE68F83cdA7e4056917e2"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+          "tx": "0xd0973723e877efce0779b89f74342d69ec48727f725ecbd5f3373a77b3054472",
+          "block": 62948247,
+          "event": "Matched",
+          "timestamp": 1795511518,
+          "matchUsdc": "2"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xf37d9f4ee0b6d50e6f3de68f83cda7e4056917e2",
+          "tx": "0x2462f33b3ad271c0f56b10cef1db148355534071b429f14275f81f54a374e3ab",
+          "block": 62948248,
+          "event": "Matched",
+          "timestamp": 1795511518,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+        "tx": "0xd0973723e877efce0779b89f74342d69ec48727f725ecbd5f3373a77b3054472",
+        "block": 62948247,
+        "event": "Matched",
+        "timestamp": 1795511518,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 1,
+      "expected": "one gift is matched independently by two sponsors: 2 (1:1) and 1 (0.5:1)"
+    }
+  ],
   "previous": [
     {
       "version": "v1",
