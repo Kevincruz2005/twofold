@@ -150,7 +150,21 @@
       }
     }
   ],
-  "challenges": [],
+  "challenges": [
+    {
+      "label": "demo-challenge",
+      "address": "0x5bf0E89F1F555366B8cCCC90e79BFBe3Ec8E5C5B",
+      "chain": "baseSepolia",
+      "sponsor": "0xd5352552e9E6e5834B80FA0B34403D0e6b9a6335",
+      "cause": "Harbor Seed Collective (testnet)",
+      "createTx": "0xc6e44f37c29afc5cb8b7ea2e5770383067feb651e1982e37b94724faf7ca39a7",
+      "approveTx": "0x75e3c5d03fe877d9178cd5d72b99eb2de15e58984e98918a161f446216c02eaa",
+      "goalUsdc": "3",
+      "grantUsdc": "3",
+      "deadlineDays": 7,
+      "gasTankWei": "3000000000000000"
+    }
+  ],
   "runs": [
     {
       "label": "v2-two-sponsors-unichain",
@@ -485,6 +499,64 @@
       ],
       "observed": {
         "result": "owedCount 1 -> 0 about 3 s after the re-approval; sponsor B sent no callback (donor at its per-donor cap in the Lasna mirror)"
+      }
+    },
+    {
+      "label": "v2-challenge-unlocked-across-three-chains",
+      "task": "V2",
+      "expected": "a challenge grant is paid once when gifts on any watched chain, summed on Lasna, reach the goal (ADR-024)",
+      "challenge": "0x5bf0E89F1F555366B8cCCC90e79BFBe3Ec8E5C5B",
+      "gifts": [
+        {
+          "chain": "unichainSepolia",
+          "chainId": 1301,
+          "tx": "0xf80ff4b00a7a5b521ba052a2134ed87f111341bd38c961558775f04c04ee4f72",
+          "amountUsdc": "1"
+        },
+        {
+          "chain": "sepolia",
+          "chainId": 11155111,
+          "tx": "0x267f881a15f9a242470194498b598c9aae7710d469311569b5f757d3eadfe599",
+          "amountUsdc": "1"
+        },
+        {
+          "chain": "baseSepolia",
+          "chainId": 84532,
+          "tx": "0xe0e07ffaf84a6a03a35a029a52960f1ec6fec8c152941430044519a92cfc4331",
+          "amountUsdc": "1"
+        }
+      ],
+      "steps": [
+        {
+          "what": "Lasna counts gift #1: raised 1 of 3 USDC",
+          "chain": "lasna",
+          "block": 9126069,
+          "tx": "0x4df3ee339659716b4020b572ae56f7be1fa92fd70e26caf63507ce8f7501efb1",
+          "originKey": "0xaf185b795760688ea4ccbcc74dc20b5599811ee81111f8e028a7157450a6fa7a"
+        },
+        {
+          "what": "Lasna counts gift #2: raised 2 of 3 USDC",
+          "chain": "lasna",
+          "block": 9126092,
+          "tx": "0x03069e0c80bb020e0f69328633555996fe567abf5d3710e66296d57ba8c20db6",
+          "originKey": "0x3834b90771c91d475c3efd3d6d56622c23c5acf524e94f9d42cf25f9f9fecb2a"
+        },
+        {
+          "what": "Lasna counts gift #3: raised 3 of 3 USDC",
+          "chain": "lasna",
+          "block": 9126107,
+          "tx": "0xdd5a15c89284998e97958e220a4de2876066b565676df6b7f32206d01c8e1677",
+          "originKey": "0xd616239b194b77e96cc0d5b2b7a8e2d1c33f781258b53109871d9b39e02af34f"
+        },
+        {
+          "what": "challenge pays the 3 USDC grant (ChallengeUnlocked)",
+          "chain": "baseSepolia",
+          "block": 62949789,
+          "tx": "0x831c33cb91a8a8ccb503188a973408497a79b9f5fe0d7df5576f6e2b34766cdd"
+        }
+      ],
+      "observed": {
+        "result": "raised 1 -> 2 -> 3 USDC across Unichain, Ethereum and Base Sepolia; grant of 3 USDC paid once; the RC retired the challenge and dropped its subscriptions and cron feed"
       }
     }
   ],
