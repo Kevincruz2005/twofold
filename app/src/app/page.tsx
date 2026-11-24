@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LiveFeed } from "@/components/LiveFeed";
 import { PledgeList } from "@/components/PledgeList";
+import { ChallengeList } from "@/components/challenge/ChallengeList";
 
 const STEPS = [
   {
@@ -70,6 +71,17 @@ export default function Home() {
           Pledges
         </h2>
         <PledgeList />
+      </section>
+
+      <section aria-labelledby="challenges-heading">
+        <h2 id="challenges-heading" className="mb-1 text-xl font-semibold">
+          Challenge grants
+        </h2>
+        <p className="mb-3 text-sm text-neutral-700">
+          &quot;I&apos;ll give $X once donors raise $Y on any chain.&quot; The running total lives on Lasna, the only
+          place that sees every chain.
+        </p>
+        <ChallengeList />
       </section>
 
       <footer className="border-t border-neutral-200 pt-4 text-xs text-neutral-600">

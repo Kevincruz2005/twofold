@@ -1,0 +1,157 @@
+import { createPublicClient, decodeEventLog, http, type Address, type Hex } from "viem";
+import { baseSepolia } from "viem/chains";
+import { twofoldChallengeAbi, twofoldChallengeFactoryAbi, twofoldChallengeReactiveAbi } from "@/generated";
+import { lasna, LOGS } from "./chains";
+import { deployments } from "./deployments";
+import { nameOf, type ChainLog, type WatchView } from "./state";
+
+export type ChallengeStatus = "Active" | "Unlocked" | "Expired" | "Closed";
+
+/** One gift counted toward a challenge on Lasna (ChallengeProgress). */
+export interface ChallengeGift {
+  key: Hex;
+  amount: bigint;
+  raised: bigint;
+  count: number;
+  /** Lasna tx that counted it. */
+  tx: Hex;
+}
+
+/** A challenge grant rebuilt from events alone (factory, challenge, challenge RC). */
+export interface ChallengeState {
+  address: Address;
+  sponsor: Address;
+  createdTx: Hex;
+  createdBlock: bigint;
+  payoutCause: Address;
+  name: string;
+  goal: bigint;
+  grant: bigint;
+  deadline: number;
+  minGift: bigint;
+  watch: WatchView[];
+  status: ChallengeStatus;
+  raised: bigint;
+  giftCount: number;
+  /** Newest first. */
+  gifts: ChallengeGift[];
+  unlockTx?: Hex;
+  /** Set when the goal was reached but the sponsor was short; paid automatically until then. */
+  owedUntil?: number;
+}
+
+function order(a: ChainLog, b: ChainLog): number {
+  const ab = a.blockNumber ?? 0n;
+  const bb = b.blockNumber ?? 0n;
+  if (ab !== bb) return ab < bb ? -1 : 1;
+  return (a.logIndex ?? 0) - (b.logIndex ?? 0);
+}
+
+function decode(abi: typeof twofoldChallengeAbi | typeof twofoldChallengeReactiveAbi, l: ChainLog) {
+  try {
+    return decodeEventLog({ abi, data: l.data, topics: l.topics as [Hex, ...Hex[]] });
+  } catch {
+    return undefined;
+  }
+}
+
+/** Rebuilds every challenge from its creation, its own events and the Lasna progress events. Pure. */
+export function reduceChallenges(
+  created: readonly ChainLog[],
+  challengeLogs: readonly ChainLog[],
+  progress: readonly ChainLog[],
+): Map<Address, ChallengeState> {
+  const out = new Map<Address, ChallengeState>();
+  for (const l of [...created].sort(order)) {
+    const ev = decode(twofoldChallengeAbi, l);
+    if (ev?.eventName !== "ChallengeCreated" || !l.transactionHash || l.blockNumber === null) continue;
+    const cfg = ev.args.config;
+    out.set(ev.args.challenge, {
+      address: ev.args.challenge,
+      sponsor: ev.args.sponsor,
+      createdTx: l.transactionHash,
+      createdBlock: l.blockNumber,
+      payoutCause: cfg.payoutCause,
+      name: nameOf(cfg.metadataURI, cfg.payoutCause),
+      goal: cfg.goal,
+      grant: cfg.grant,
+      deadline: Number(cfg.deadline),
+      minGift: cfg.minGift,
+      watch: cfg.watch.map((w) => ({ chainId: Number(w.chainId), token: w.token, cause: w.cause })),
+      status: "Active",
+      raised: 0n,
+      giftCount: 0,
+      gifts: [],
+    });
+  }
+  const find = (a: string) => [...out.values()].find((c) => c.address.toLowerCase() === a.toLowerCase());
+  for (const l of [...progress].sort(order)) {
+    const ev = decode(twofoldChallengeReactiveAbi, l);
+    if (ev?.eventName !== "ChallengeProgress" || !l.transactionHash) continue;
+    const c = find(ev.args.challenge);
+    if (!c) continue;
+    c.raised = ev.args.raised;
+    c.giftCount = Number(ev.args.giftCount);
+    c.gifts.unshift({
+      key: ev.args.originKey,
+      amount: ev.args.amount,
+      raised: ev.args.raised,
+      count: Number(ev.args.giftCount),
+      tx: l.transactionHash,
+    });
+  }
+  for (const l of [...challengeLogs].sort(order)) {
+    const c = find(l.address);
+    const ev = decode(twofoldChallengeAbi, l);
+    if (!c || !ev || !l.transactionHash) continue;
+    if (ev.eventName === "ChallengeUnlocked") {
+      c.status = "Unlocked";
+      c.unlockTx = l.transactionHash;
+    } else if (ev.eventName === "ChallengeOwed") c.owedUntil = Number(ev.args.owedUntil);
+    else if (ev.eventName === "ChallengeExpired") c.status = "Expired";
+    else if (ev.eventName === "Closed") c.status = "Closed";
+  }
+  return out;
+}
+
+const base = createPublicClient({ chain: baseSepolia, transport: http(LOGS.base.url) });
+const las = createPublicClient({ chain: lasna, transport: http(LOGS.lasna.url) });
+const CREATED = twofoldChallengeFactoryAbi.filter((x) => x.type === "event" && x.name === "ChallengeCreated");
+const EVENTS = twofoldChallengeAbi.filter(
+  (x) => x.type === "event" && ["ChallengeUnlocked", "ChallengeOwed", "ChallengeExpired", "Closed"].includes(x.name),
+);
+const PROGRESS = twofoldChallengeReactiveAbi.filter((x) => x.type === "event" && x.name === "ChallengeProgress");
+
+async function chunked(
+  client: { getBlockNumber: () => Promise<bigint> },
+  from: bigint,
+  range: bigint,
+  fetch: (a: bigint, b: bigint) => Promise<ChainLog[]>,
+): Promise<ChainLog[]> {
+  const head = await client.getBlockNumber();
+  const logs: ChainLog[] = [];
+  for (let s = from; s <= head; s += range)
+    logs.push(...(await fetch(s, s + range - 1n > head ? head : s + range - 1n)));
+  return logs;
+}
+
+/** Fetches every log the challenge views need. */
+export async function loadChallenges(): Promise<ChallengeState[]> {
+  const created = await chunked(base, deployments.challengeFactoryBlock, LOGS.base.range, (fromBlock, toBlock) =>
+    base.getLogs({ address: deployments.challengeFactory, events: CREATED, fromBlock, toBlock }),
+  );
+  const addresses = created.flatMap((l) => (l.topics[1] ? [`0x${l.topics[1].slice(26)}` as Address] : []));
+  const [own, progress] = await Promise.all([
+    addresses.length
+      ? chunked(base, deployments.challengeFactoryBlock, LOGS.base.range, (fromBlock, toBlock) =>
+          base.getLogs({ address: addresses, events: EVENTS, fromBlock, toBlock }),
+        )
+      : Promise.resolve([]),
+    chunked(las, deployments.challengeReactiveBlock, LOGS.lasna.range, (fromBlock, toBlock) =>
+      las.getLogs({ address: deployments.challengeReactive, events: PROGRESS, fromBlock, toBlock }),
+    ).catch(() => [] as ChainLog[]),
+  ]);
+  return [...reduceChallenges(created, own, progress).values()].sort((a, b) =>
+    a.createdBlock < b.createdBlock ? 1 : -1,
+  );
+}
