@@ -1,6 +1,6 @@
 # Twofold verification report
 
-Generated 2026-11-24T09:43:05.554Z by `pnpm verify` from on-chain data only: each factory's creation events, every
+Generated 2026-11-24T13:34:04.263Z by `pnpm verify` from on-chain data only: each factory's creation events, every
 pledge's and challenge's events, the reactive contract's `GiftForwarded` on Lasna, each gift's origin receipt, each match's
 Base Sepolia transaction, and, for challenge grants, an independent recount of the gifts on every watched chain.
 
@@ -172,10 +172,11 @@ Created in [`0x15f2717f…90e3`](https://sepolia.basescan.org/tx/0x15f2717f7df7d
 | I-15 | a challenge grant is paid at most once, through the callback proxy | 2 | pass |
 | I-16 | the only USDC movement in an unlock is transferFrom(sponsor → payoutCause, grant) | 1 | pass |
 | I-17 | an unlocked challenge's goal is met by gifts recounted from origin chains, independently of Lasna | 1 | pass |
+| I-18 | a challenge expires at most once, only after its deadline and grace, through the proxy, and moves no USDC | 1 | pass |
 
-| Challenge | Goal / grant | Unlock (Base Sepolia) | Raised (Lasna) | Recounted from origin chains |
+| Challenge | Goal / grant | Outcome (Base Sepolia) | Raised (Lasna) | Recounted from origin chains |
 |---|---|---|---|---|
-| `0x5bf0E89F1F555366B8cCCC90e79BFBe3Ec8E5C5B` | 3 / 3 USDC | [`0x831c33cb…6cdd`](https://sepolia.basescan.org/tx/0x831c33cb91a8a8ccb503188a973408497a79b9f5fe0d7df5576f6e2b34766cdd) | 3 USDC | 3 USDC |
-| `0xe7560a7316e35fd8F2c6D58708a3f21C412432c9` | 100 / 1 USDC | not unlocked | — | — |
+| `0x5bf0E89F1F555366B8cCCC90e79BFBe3Ec8E5C5B` | 3 / 3 USDC | unlocked [`0x831c33cb…6cdd`](https://sepolia.basescan.org/tx/0x831c33cb91a8a8ccb503188a973408497a79b9f5fe0d7df5576f6e2b34766cdd) | 3 USDC | 3 USDC |
+| `0xe7560a7316e35fd8F2c6D58708a3f21C412432c9` | 100 / 1 USDC | expired by Cron [`0xf8f793e2…cf86`](https://sepolia.basescan.org/tx/0xf8f793e27c59cbd541d11d11eb477aa9936695739f4350bc6fd4a49e42bfcf86) | — | — |
 
 Median gift → match latency over 45 on-time matches: **1 s** (min 0 s, max 15 s), from block timestamps.

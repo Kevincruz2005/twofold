@@ -54,6 +54,7 @@ const abi = parseAbi([
   "event GiftForwarded(address indexed pledge, bytes32 indexed originKey, uint256 originChainId, uint256 originTxHash, uint256 originLogIndex, uint256 reserved)",
   "event ChallengeCreated(address indexed challenge, address indexed sponsor, ChallengeConfig config)",
   "event ChallengeUnlocked(uint256 raised, uint256 giftCount, uint256 grant, bytes32 lastGiftKey)",
+  "event ChallengeExpired(uint256 refundedWei)",
   "event Transfer(address indexed from, address indexed to, uint256 value)",
   "function balanceOf(address) view returns (uint256)",
 ]);
@@ -340,7 +341,7 @@ async function blockAt(client: PublicClient, time: number): Promise<bigint> {
   return lo;
 }
 
-/** Challenges of a version, with their unlock transaction and an independent recount of the goal (I-15…I-17). */
+/** Challenges of a version, with their unlock transaction and an independent recount of the goal (I-15…I-18). */
 async function collectChallenges(v: Version): Promise<(ChallengeRec & { createdTx: Hex })[]> {
   if (!v.challengeFactory || v.challengeFactoryBlock === undefined) return [];
   console.error(`[${v.label}] reading challenges…`);
@@ -362,6 +363,8 @@ async function collectChallenges(v: Version): Promise<(ChallengeRec & { createdT
         goal: cfg.goal,
         grant: cfg.grant,
         unlocks: [],
+        deadline: Number(cfg.deadline),
+        expiries: [],
         createdTx: l.transactionHash,
       },
       block: l.blockNumber,
@@ -382,6 +385,10 @@ async function collectChallenges(v: Version): Promise<(ChallengeRec & { createdT
       const ev = decode(l);
       if (ev?.eventName === "ChallengeUnlocked" && l.transactionHash)
         ch.unlocks.push({ tx: l.transactionHash, raised: ev.args.raised });
+      if (ev?.eventName === "ChallengeExpired" && l.transactionHash) {
+        const t = await baseTx(l.transactionHash);
+        ch.expiries?.push({ tx: l.transactionHash, time: t.time, matchTx: t.matchTx });
+      }
     }
     const u = ch.unlocks[0];
     if (u) {
@@ -520,13 +527,19 @@ if (allChallenges.length) {
   const failures = challengeChecks.flatMap((k) => k.failures.map((f) => `- ${k.id}: ${f}`));
   if (failures.length) lines.push("### Failures", "", ...failures, "");
   lines.push(
-    "| Challenge | Goal / grant | Unlock (Base Sepolia) | Raised (Lasna) | Recounted from origin chains |",
+    "| Challenge | Goal / grant | Outcome (Base Sepolia) | Raised (Lasna) | Recounted from origin chains |",
     "|---|---|---|---|---|",
   );
   for (const ch of allChallenges) {
     const u = ch.unlocks[0];
+    const ex = ch.expiries?.[0];
+    const outcome = u
+      ? `unlocked ${link(o.baseSepolia.explorer, u.tx)}`
+      : ex
+        ? `expired by Cron ${link(o.baseSepolia.explorer, ex.tx)}`
+        : "open";
     lines.push(
-      `| \`${ch.address}\` | ${usdc(ch.goal)} / ${usdc(ch.grant)} USDC | ${u ? link(o.baseSepolia.explorer, u.tx) : "not unlocked"} | ${u ? `${usdc(u.raised)} USDC` : "—"} | ${ch.recount === undefined ? "—" : `${usdc(ch.recount)} USDC`} |`,
+      `| \`${ch.address}\` | ${usdc(ch.goal)} / ${usdc(ch.grant)} USDC | ${outcome} | ${u ? `${usdc(u.raised)} USDC` : "—"} | ${ch.recount === undefined ? "—" : `${usdc(ch.recount)} USDC`} |`,
     );
   }
   lines.push("");

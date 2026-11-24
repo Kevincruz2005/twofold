@@ -297,9 +297,16 @@ export interface ChallengeRec {
    * logs, independently of the reactive contract (I-17).
    */
   recount?: bigint;
+  /** The challenge's deadline (unix seconds) and the reactive contract's grace after it (I-18). */
+  deadline?: number;
+  /** ChallengeExpired events with their Base Sepolia transaction and block time (I-18: at most one, never early). */
+  expiries?: { tx: Hex; time: number; matchTx?: MatchTx }[];
 }
 
-/** Checks I-15…I-17 over challenge grants. Pure, like `verify`. */
+/** Seconds after the deadline before a challenge may expire (TwofoldChallenge.LATE_GRACE). */
+export const LATE_GRACE = 3600;
+
+/** Checks I-15…I-18 over challenge grants. Pure, like `verify`. */
 export function verifyChallenges(challenges: ChallengeRec[], callbackProxy: Address): Check[] {
   const c = (id: string, title: string): Check => ({ id, title, checked: 0, failures: [] });
   const I15 = c("I-15", "a challenge grant is paid at most once, through the callback proxy");
@@ -308,8 +315,30 @@ export function verifyChallenges(challenges: ChallengeRec[], callbackProxy: Addr
     "I-17",
     "an unlocked challenge's goal is met by gifts recounted from origin chains, independently of Lasna",
   );
+  const I18 = c(
+    "I-18",
+    "a challenge expires at most once, only after its deadline and grace, through the proxy, and moves no USDC",
+  );
   for (const ch of challenges) {
     const tag = `challenge ${ch.address}`;
+    const ex = ch.expiries ?? [];
+    if (ex.length > 0) {
+      I18.checked++;
+      if (ex.length > 1) I18.failures.push(`${tag}: expired ${ex.length} times`);
+      if (ch.unlocks.length > 0) I18.failures.push(`${tag}: both unlocked and expired`);
+      for (const e of ex) {
+        if (ch.deadline === undefined) I18.failures.push(`${tag}: deadline unknown`);
+        else if (e.time <= ch.deadline + LATE_GRACE)
+          I18.failures.push(`${tag}: expired at ${e.time}, before deadline ${ch.deadline} + grace`);
+        if (!e.matchTx) I18.failures.push(`${tag}: expiry transaction ${e.tx} not found`);
+        else {
+          if (!same(e.matchTx.to, callbackProxy))
+            I18.failures.push(`${tag}: expiry sent to ${e.matchTx.to}, not the proxy`);
+          if (e.matchTx.usdcTransfers.length > 0)
+            I18.failures.push(`${tag}: ${e.matchTx.usdcTransfers.length} USDC transfers in the expiry`);
+        }
+      }
+    }
     I15.checked++;
     if (ch.unlocks.length > 1) I15.failures.push(`${tag}: unlocked ${ch.unlocks.length} times`);
     const u = ch.unlocks[0];
@@ -333,5 +362,5 @@ export function verifyChallenges(challenges: ChallengeRec[], callbackProxy: Addr
     if (ch.recount === undefined) I17.failures.push(`${tag}: origin recount unavailable`);
     else if (ch.recount < ch.goal) I17.failures.push(`${tag}: origin recount ${ch.recount} < goal ${ch.goal}`);
   }
-  return [I15, I16, I17];
+  return [I15, I16, I17, I18];
 }

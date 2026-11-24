@@ -4,6 +4,7 @@ import {
   originId,
   verify,
   verifyChallenges,
+  LATE_GRACE,
   type ChallengeRec,
   type MatchTx,
   type OriginLog,
@@ -243,5 +244,30 @@ describe("verifyChallenges", () => {
   it("I-17: the goal must be met by the independent origin recount", () => {
     expect(fails({ ...good, recount: 2_000_000n })).toHaveLength(1);
     expect(fails({ ...good, recount: undefined })).toHaveLength(1);
+  });
+
+  it("I-18: an expiry must be late, single, through the proxy, with no USDC and no unlock", () => {
+    const deadline = 1_000_000;
+    const expired: ChallengeRec = {
+      ...good,
+      unlocks: [],
+      unlockTx: undefined,
+      recount: undefined,
+      deadline,
+      expiries: [{ tx: TX, time: deadline + LATE_GRACE + 1, matchTx: { to: PROXY, usdcTransfers: [] } }],
+    };
+    expect(fails(expired)).toEqual([]);
+    const e = expired.expiries![0]!;
+    expect(fails({ ...expired, expiries: [{ ...e, time: deadline + LATE_GRACE }] })).toHaveLength(1);
+    expect(fails({ ...expired, expiries: [e, e] })).toHaveLength(1);
+    expect(fails({ ...expired, expiries: [{ ...e, matchTx: { to: SPONSOR, usdcTransfers: [] } }] })).toHaveLength(1);
+    expect(
+      fails({
+        ...expired,
+        expiries: [{ ...e, matchTx: { to: PROXY, usdcTransfers: [{ from: SPONSOR, to: CAUSE, value: 1n }] } }],
+      }),
+    ).toHaveLength(1);
+    expect(fails({ ...expired, deadline: undefined })).toHaveLength(1);
+    expect(fails({ ...good, deadline, expiries: expired.expiries })).toHaveLength(1);
   });
 });
