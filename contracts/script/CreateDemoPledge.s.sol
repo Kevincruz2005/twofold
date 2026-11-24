@@ -11,6 +11,7 @@ import {PledgeConfig, WatchTarget} from "src/lib/TwofoldTypes.sol";
 ///         lifetime budget. Run with the matcher's key. Sized for faucet USDC: 1:1, $5 per gift, $20 per 30 days.
 /// @dev TWOFOLD_FACTORY=<f> DEMO_CAUSE=<cause> [DEMO_TANK_WEI=2000000000000000] [DEMO_APPROVE=20000000]
 ///      [DEMO_TOTAL_CAP=0] [DEMO_CHAIN=0 (all three) | 11155111 | 84532 | 1301] [DEMO_NAME="Open Lantern Fund (testnet)"]
+///      [DEMO_RATIO_BPS=10000] [DEMO_PER_GIFT=5000000] [DEMO_MONTHLY=20000000] [DEMO_PER_DONOR=0] (v2 options)
 ///      forge script script/CreateDemoPledge.s.sol --rpc-url base_sepolia --private-key $MATCHER_PRIVATE_KEY --broadcast
 ///      A total cap turns the standing pledge into a campaign; names must stay fictional (PRD §8).
 contract CreateDemoPledge is Script {
@@ -28,6 +29,10 @@ contract CreateDemoPledge is Script {
             vm.envOr("DEMO_NAME", string("Open Lantern Fund (testnet)"))
         );
 
+        cfg.ratioBps = uint16(vm.envOr("DEMO_RATIO_BPS", uint256(10_000)));
+        cfg.perGiftCap = vm.envOr("DEMO_PER_GIFT", uint256(5e6));
+        cfg.periodCap = vm.envOr("DEMO_MONTHLY", uint256(20e6));
+        cfg.perDonorCap = vm.envOr("DEMO_PER_DONOR", uint256(0));
         vm.startBroadcast();
         pledge = factory.createPledge{value: tank}(cfg);
         IERC20(Constants.USDC_BASE_SEPOLIA).approve(pledge, allowance);
