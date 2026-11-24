@@ -135,6 +135,24 @@ flowchart LR
    **owed for 14 days**; Lasna holds it and sends it again when funds return.
 5. **Everyone can see it:** the pledge card shows each gift next to its twin match with all three transaction links.
 
+## The app
+
+No wallet is needed to look around; a wallet is needed only to pledge, give or manage.
+
+| Page | What it is for |
+|---|---|
+| `/tour` | the 60-second check: every claim with its live run, step by step |
+| `/proof` | the soak (rounds every 6 hours, latency per chain) and the on-chain verification verdict |
+| `/c/<cause>` | a cause's sponsors and challenge grants, and what a gift there unlocks right now |
+| `/p/<pledge>` | a pledge card: the promise, monthly progress, each gift next to its twin match (or why not, or "owed") |
+| `/challenge/<address>` | a challenge grant: progress summed across chains, every gift counted on Lasna, the unlock |
+| `/g` and `/g/<chain>/<tx>` | "was my gift matched?" by transaction or by donor address |
+| `/new`, `/new/challenge` | create a pledge (with presets) or a challenge grant, without writing a contract |
+| `/me` | a sponsor's dashboard: pause, resume, edit caps, circle, re-approve, top up, forgive, close |
+
+Lighthouse accessibility: **100** on `/`, `/tour`, `/proof`, `/new`, `/new/challenge`, `/g` and a cause page (measured
+2026-11-24 on the production build). Every chip and outcome is written in words; colour only reinforces it.
+
 ## Deployments (v2, testnets)
 
 | Contract | Chain | Address | Source |
