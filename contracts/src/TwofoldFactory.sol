@@ -38,6 +38,8 @@ contract TwofoldFactory is Ownable2Step, ITwofoldRegistry, ITwofoldEvents {
     mapping(address pledge => bool) public released;
     /// @notice Every pledge, in creation order.
     address[] public allPledges;
+    /// @notice TwofoldChallengeFactory, the only caller of `registerSponsor` (set once).
+    address public challengeFactory;
 
     /// @notice `token` is not the registered USDC for `chainId`.
     error UnknownToken(uint256 chainId, address token);
@@ -51,6 +53,14 @@ contract TwofoldFactory is Ownable2Step, ITwofoldRegistry, ITwofoldEvents {
     error ZeroAddress();
     /// @notice `release` was called for an address that is not an ended, unreleased pledge.
     error NotReleasable(address pledge);
+    /// @notice The challenge factory is already set.
+    error ChallengeFactoryAlreadySet();
+    /// @notice Caller is not the challenge factory.
+    error NotChallengeFactory();
+
+    /// @notice The challenge factory was set.
+    /// @param challengeFactory TwofoldChallengeFactory on this chain.
+    event ChallengeFactorySet(address indexed challengeFactory);
 
     /// @param proxy_ Callback proxy on this chain.
     /// @param reactive_ `TwofoldReactive` address on Lasna.
@@ -73,6 +83,24 @@ contract TwofoldFactory is Ownable2Step, ITwofoldRegistry, ITwofoldEvents {
         if (usdcOf[chainId] != address(0)) revert AlreadyRegistered(chainId);
         usdcOf[chainId] = usdc;
         emit UsdcRegistered(chainId, usdc);
+    }
+
+    /// @notice Sets the challenge factory once.
+    /// @param challengeFactory_ TwofoldChallengeFactory on this chain.
+    function setChallengeFactory(address challengeFactory_) external onlyOwner {
+        if (challengeFactory != address(0)) revert ChallengeFactoryAlreadySet();
+        if (challengeFactory_ == address(0)) revert ZeroAddress();
+        challengeFactory = challengeFactory_;
+        emit ChallengeFactorySet(challengeFactory_);
+    }
+
+    /// @notice Records a challenge sponsor as a matcher, so pledges never match their grant payout (ADR-006).
+    /// @param sponsor The sponsor.
+    /// @param challenge Their challenge.
+    function registerSponsor(address sponsor, address challenge) external {
+        if (msg.sender != challengeFactory) revert NotChallengeFactory();
+        isMatcher[sponsor] = true;
+        emit SponsorRegistered(sponsor, challenge);
     }
 
     /// @notice Creates a pledge for `msg.sender`. `msg.value` becomes the pledge's gas tank (it pays its callbacks).

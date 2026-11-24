@@ -236,7 +236,13 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         _sendsLeft = MAX_SENDS_PER_REACT;
         _holdsLeft = MAX_HOLDS_PER_REACT;
         if (log_.chainId == destChainId && log_.contractAddress == factory && factory != address(0)) {
-            if (log_.topic0 == uint256(PledgeCreated.selector)) _onPledgeCreated(log_);
+            if (log_.topic0 == uint256(PledgeCreated.selector)) {
+                _onPledgeCreated(log_);
+            }
+            // A challenge sponsor's grant payout is never a gift (ADR-006).
+            else if (log_.topic0 == uint256(SponsorRegistered.selector) && log_.opCode == 3) {
+                isMatcher[_addr(log_.topic1)] = true;
+            }
             return;
         }
         if (log_.chainId == destChainId && isPledge[log_.contractAddress]) {
@@ -791,16 +797,9 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
 
     // ---- Subscription tuples (the only places they are built) ---------------------------------------------------
 
+    /// @dev Every factory event (PledgeCreated, SponsorRegistered; the rest are ignored) in one subscription.
     function _factorySub(address factory_) internal view returns (Sub memory) {
-        return
-            Sub(
-                destChainId,
-                factory_,
-                uint256(PledgeCreated.selector),
-                REACTIVE_IGNORE,
-                REACTIVE_IGNORE,
-                REACTIVE_IGNORE
-            );
+        return Sub(destChainId, factory_, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
     }
 
     function _giftSub(CauseInfo storage c) internal view returns (Sub memory) {

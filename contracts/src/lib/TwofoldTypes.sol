@@ -39,6 +39,32 @@ struct PledgeConfig {
     string metadataURI;
 }
 
+/// @notice A challenge grant: "I give `grant` to the cause once donors raise `goal` on any watched chain by `deadline`" (v2).
+struct ChallengeConfig {
+    /// @dev Cause's address on Base Sepolia. The grant goes here. Immutable.
+    address payoutCause;
+    /// @dev What donors must raise (USDC, 6 decimals), summed across every watched chain by the reactive contract.
+    uint256 goal;
+    /// @dev Paid once from the sponsor's wallet to `payoutCause` when the goal is reached.
+    uint256 grant;
+    /// @dev Unix seconds. Gifts after it don't count; the challenge expires after it if the goal was not reached.
+    uint64 deadline;
+    /// @dev Gifts below this don't count (dust filter). >= 1e4.
+    uint256 minGift;
+    /// @dev 1..6 targets, one per chain, official USDC only (same rules as pledges).
+    WatchTarget[] watch;
+    /// @dev Cause name and sources (JSON). Display only. <= 512 bytes.
+    string metadataURI;
+}
+
+/// @notice Lifecycle of a challenge grant.
+enum ChallengeStatus {
+    Active,
+    Unlocked,
+    Expired,
+    Closed
+}
+
 /// @notice Lifecycle of a pledge. `needsFunds` and expiry are tracked separately.
 enum Status {
     Active,
@@ -86,6 +112,17 @@ interface ITwofoldEvents {
     /// @param matcher Its matcher (the creator).
     /// @param config Its full configuration. The only non-indexed field, so `abi.decode(data, (PledgeConfig))` reads it.
     event PledgeCreated(address indexed pledge, address indexed matcher, PledgeConfig config);
+
+    /// @notice A challenge grant was created (TwofoldChallengeFactory).
+    /// @param challenge The new TwofoldChallenge.
+    /// @param sponsor Its sponsor (the creator).
+    /// @param config Its full configuration (the only non-indexed field).
+    event ChallengeCreated(address indexed challenge, address indexed sponsor, ChallengeConfig config);
+
+    /// @notice A challenge sponsor was registered with the pledge factory, so no pledge ever matches the grant payout.
+    /// @param sponsor The sponsor.
+    /// @param challenge Their challenge.
+    event SponsorRegistered(address indexed sponsor, address indexed challenge);
 
     /// @notice The factory owner registered the official USDC for a chain.
     /// @param chainId Chain the token lives on.
@@ -175,6 +212,27 @@ interface ITwofoldEvents {
     /// @param tankWei Tank balance after the top-up.
     event TankToppedUp(uint256 tankWei);
 
+    /// @notice A challenge's goal was reached and the grant was paid to the payout cause.
+    /// @param raised Total raised across chains when the reactive contract saw the goal reached.
+    /// @param giftCount Number of gifts counted.
+    /// @param grant Amount paid.
+    /// @param lastGiftKey Origin key of the gift that reached the goal.
+    event ChallengeUnlocked(uint256 raised, uint256 giftCount, uint256 grant, bytes32 lastGiftKey);
+
+    /// @notice The goal was reached but the sponsor's allowance or balance was short; the grant stays owed until
+    ///         `owedUntil` and the reactive contract retries.
+    /// @param raised Total raised.
+    /// @param owedUntil Last moment the grant can still be paid.
+    event ChallengeOwed(uint256 raised, uint64 owedUntil);
+
+    /// @notice An unlock request was not honoured. 1 = not active, 2 = too late, 3 = goal not reached.
+    /// @param reason Why.
+    event UnlockSkipped(uint8 reason);
+
+    /// @notice The deadline (or the owed window) passed without an unlock; the gas tank was refunded.
+    /// @param refundedWei ETH returned to the sponsor.
+    event ChallengeExpired(uint256 refundedWei);
+
     /// @notice The matcher paused the pledge.
     event Paused();
 
@@ -199,6 +257,16 @@ interface ITwofoldEvents {
     event Closed(uint256 refundedWei);
 
     // ---- reactive (ADR-016) ----------------------------------------------------------------------
+
+    /// @notice The challenge reactive contract counted a gift toward a challenge's goal.
+    /// @param challenge The challenge.
+    /// @param originKey The gift's origin key.
+    /// @param amount Gift amount.
+    /// @param raised Total raised so far, across chains.
+    /// @param giftCount Gifts counted so far.
+    event ChallengeProgress(
+        address indexed challenge, bytes32 indexed originKey, uint256 amount, uint256 raised, uint256 giftCount
+    );
 
     /// @notice The reactive contract is holding a gift for a pledge that can't pay right now (funds or gas) and will
     ///         send it again when the pledge recovers (ADR-022).

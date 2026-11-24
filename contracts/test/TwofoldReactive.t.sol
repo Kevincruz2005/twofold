@@ -19,7 +19,7 @@ contract TwofoldReactiveCreationTest is ReactiveFixture {
         assertEq(rc.factory(), factory);
         assertEq(rc.callbackGasLimit(), 480_000);
         assertEq(sys.subCount(), 1);
-        _assertSub(sys.subAt(0), BASE_SEPOLIA, factory, uint256(PledgeCreated.selector), IGNORE, IGNORE, IGNORE);
+        _assertSub(sys.subAt(0), BASE_SEPOLIA, factory, IGNORE, IGNORE, IGNORE, IGNORE);
     }
 
     function test_topicConstantsMatchErc20() public view {
