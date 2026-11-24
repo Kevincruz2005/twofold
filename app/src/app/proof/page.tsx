@@ -116,9 +116,9 @@ export default function ProofPage() {
         <p>{verdict ?? "Not generated yet."}</p>
         <p className="text-sm text-neutral-700">
           <code>pnpm verify</code> rebuilds every pledge and challenge from events only, fetches each gift&apos;s origin
-          log and each match&apos;s transaction, and checks 15 invariants: caps, the fixed payee, one match per gift, no
-          self-matching, owed gifts paid inside their window, per-donor caps, and challenge goals recounted from the
-          origin chains without trusting Lasna.
+          log and each match&apos;s transaction, and checks 16 invariants: caps, the fixed payee, one match per gift, no
+          self-matching, owed gifts paid inside their window, per-donor caps, challenges expired only after their
+          deadline, and challenge goals recounted from the origin chains without trusting Lasna.
         </p>
         <p className="text-sm">
           See also the{" "}

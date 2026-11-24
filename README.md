@@ -85,7 +85,7 @@ gift on its origin chain, the reactive transaction on Lasna, and one callback pe
 3. the challenge RC scans live challenges, finds this one overdue and requests expire(); activeCount 1 -> 0, so it unsubscribes from Cron · [`0x2d9766c9…b920`](https://lasna.reactscan.net/tx/0x2d9766c93a458c7884c38b462359e2bfdaca3529db3e8334cde3fce29192b920)
 4. the challenge expires and refunds 0.000999 ETH of gas tank to the sponsor: ChallengeExpired · [`0xf8f793e2…cf86`](https://sepolia.basescan.org/tx/0xf8f793e27c59cbd541d11d11eb477aa9936695739f4350bc6fd4a49e42bfcf86)
 
-**Checked on chain:** [`deployments/verification-report.md`](deployments/verification-report.md) — all 15 invariants hold over
+**Checked on chain:** [`deployments/verification-report.md`](deployments/verification-report.md) — all 16 invariants hold over
 every pledge and challenge, v1 and v2 (caps, fixed payee, one match per gift, no self-matching, owed gifts paid inside their
 window, per-donor caps, and challenge goals **recounted from the origin chains** without trusting Lasna). Median gift → match
 latency: **1 s** from block timestamps.
