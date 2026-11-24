@@ -59,6 +59,7 @@ abstract contract ReactiveFixture is Test, ITwofoldEvents {
             endTime: 0,
             minGift: 1e6,
             circleOnly: false,
+            perDonorCap: 0,
             watch: w,
             metadataURI: "{}"
         });

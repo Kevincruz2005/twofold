@@ -69,6 +69,7 @@ contract CreateDemoPledge is Script {
             endTime: 0,
             minGift: 1e6,
             circleOnly: false,
+            perDonorCap: 0,
             watch: w,
             metadataURI: string.concat('{"name":"', name, '","fictional":true}')
         });

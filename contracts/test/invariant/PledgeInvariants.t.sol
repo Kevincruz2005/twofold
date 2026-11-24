@@ -43,6 +43,7 @@ abstract contract PledgeSetup is StdInvariant, Test {
             endTime: 0,
             minGift: 1e6,
             circleOnly: false,
+            perDonorCap: 0,
             watch: w,
             metadataURI: "{}"
         });
@@ -129,6 +130,14 @@ contract PledgeInvariants is PledgeSetup {
     }
 
     /// matchGift never reverts for business reasons (only auth reverts), so the mirror always gets feedback.
+    function invariant_perDonorCapHolds() public view {
+        assertEq(h.violationDonorCap(), 0);
+    }
+
+    function invariant_owedGiftsOnlyPaidInWindow() public view {
+        assertEq(h.violationOwedLate(), 0);
+    }
+
     function invariant_callbackNeverReverts() public view {
         assertEq(h.violationRevert(), 0);
     }

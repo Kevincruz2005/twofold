@@ -27,6 +27,8 @@ library TwofoldConfig {
     uint8 internal constant METADATA_TOO_LONG = 9;
     /// @notice updateConfig: a total cap at or below what is already matched.
     uint8 internal constant TOTAL_CAP_SPENT = 10;
+    /// @notice perDonorCap set without a periodLength (v2).
+    uint8 internal constant DONOR_CAP_NO_PERIOD = 11;
 
     uint16 internal constant MAX_RATIO_BPS = 30_000;
     uint256 internal constant MIN_GIFT_FLOOR = 1e4;
@@ -40,6 +42,7 @@ library TwofoldConfig {
         if (cfg.ratioBps == 0 || cfg.ratioBps > MAX_RATIO_BPS) return BAD_RATIO;
         if (cfg.perGiftCap == 0) return ZERO_PER_GIFT_CAP;
         if (cfg.periodCap != 0 && cfg.periodLength == 0) return NO_PERIOD_LENGTH;
+        if (cfg.perDonorCap != 0 && cfg.periodLength == 0) return DONOR_CAP_NO_PERIOD;
         if (cfg.minGift < MIN_GIFT_FLOOR) return MIN_GIFT_TOO_LOW;
         if (cfg.endTime != 0 && cfg.endTime <= nowTs) return END_NOT_FUTURE;
         if (bytes(cfg.metadataURI).length > MAX_METADATA_BYTES) return METADATA_TOO_LONG;

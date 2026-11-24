@@ -36,8 +36,12 @@ contract PledgeHandler is Test {
     uint256 public violationExcluded; // I-6
     uint256 public violationNotActive; // I-7
     uint256 public violationRevert; // matchGift must never revert for business reasons
-    uint256[12] public skipReasons;
+    uint256 public violationDonorCap; // I-14: a donor's matches in a period never pass perDonorCap
+    uint256 public violationOwedLate; // I-11: an owed gift is never paid after its owedUntil
+    uint256 public owedMatches; // owed gifts that were later paid (so I-11 is not vacuous)
+    uint256[16] public skipReasons;
     mapping(bytes32 => bool) public matchedKey;
+    mapping(bytes32 => uint64) public owedSeen;
 
     /// @dev One delivered gift, kept so it can be re-delivered as is.
     struct Sent {
@@ -206,6 +210,8 @@ contract PledgeHandler is Test {
         cfg.totalCap = totalCap % 8 == 0 ? spent + bound(totalCap, 1, 200e6) : 0;
         cfg.minGift = bound(minGift, 1e4, 2e6);
         cfg.circleOnly = circleSeed % 4 == 0;
+        // sometimes a per-donor cap (it needs a period)
+        cfg.perDonorCap = cfg.periodLength != 0 && ratio % 3 == 0 ? bound(perGift >> 8, 1e6, 30e6) : 0;
         cfg.endTime = 0;
         vm.prank(matcher);
         pledge.updateConfig(cfg);
@@ -246,6 +252,8 @@ contract PledgeHandler is Test {
 
         uint256 paid = usdc.balanceOf(payoutCause) - payoutBefore;
         uint256 debited = matcherBefore - usdc.balanceOf(matcher);
+        uint64 owed = pledge.owedUntil(g.key);
+        if (owed != 0) owedSeen[g.key] = owed;
         if (pledge.matchCount() == matchesBefore) {
             skips++;
             if (paid != 0 || debited != 0) violationPayee++;
@@ -266,5 +274,12 @@ contract PledgeHandler is Test {
         if (_excluded(g.donor, chainCause) || g.cause != chainCause) violationExcluded++;
         // I-7
         if (before != Status.Active) violationNotActive++;
+        // I-14
+        if (cfg.perDonorCap > 0 && pledge.donorSpent(g.donor) > cfg.perDonorCap) violationDonorCap++;
+        // I-11
+        if (owedSeen[g.key] != 0) {
+            owedMatches++;
+            if (block.timestamp > owedSeen[g.key]) violationOwedLate++;
+        }
     }
 }

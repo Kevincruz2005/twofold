@@ -45,6 +45,8 @@ contract PledgeSequenceFuzz is PledgeSetup {
         assertEq(h.violationExcluded(), 0, "I-6");
         assertEq(h.violationNotActive(), 0, "I-7");
         assertEq(h.violationRevert(), 0, "no business reverts");
+        assertEq(h.violationDonorCap(), 0, "I-14");
+        assertEq(h.violationOwedLate(), 0, "I-11");
         assertEq(usdc.balanceOf(address(pledge)), 0, "I-9");
         uint256 cap = pledge.config().totalCap;
         if (cap > 0) assertLe(pledge.totalSpent(), cap, "I-1");

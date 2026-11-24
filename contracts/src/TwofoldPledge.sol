@@ -37,6 +37,13 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
     uint256 public constant MAX_CIRCLE_BATCH = 20;
     /// @dev Basis points denominator for `ratioBps`.
     uint256 internal constant BPS = 10_000;
+    /// @notice How long a gift skipped for short funds stays payable (ADR-022).
+    uint256 public constant OWE_WINDOW = 14 days;
+    /// @notice `GasLow` fires when the gas tank covers fewer callbacks than this.
+    uint256 public constant LOW_TANK_CALLBACKS = 5;
+    /// @dev Gas a callback costs beyond what `gasleft()` sees inside `matchGift`: intrinsic gas, calldata and the
+    ///      proxy's own work (T-20 measured ~30k of the 247k live total outside the pledge; doubled for margin).
+    uint256 internal constant CALLBACK_OVERHEAD_GAS = 60_000;
 
     /// @notice The account whose USDC allowance funds the matches.
     address public immutable matcher;
@@ -60,8 +67,19 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
     uint256 public totalSpent;
     /// @notice Number of matches paid.
     uint256 public matchCount;
-    /// @notice Origin keys already processed (matched or skipped).
+    /// @notice Origin keys already settled: matched, or skipped for a reason that is final. An owed gift is not
+    ///         consumed until it is matched, expires or is forgiven (ADR-022).
     mapping(bytes32 key => bool) public consumed;
+    /// @notice For a gift skipped only for short funds: the last moment it can still be matched (0 = not owed).
+    mapping(bytes32 key => uint64) public owedUntil;
+    /// @notice Gifts currently owed (skipped for short funds, not yet matched, expired or forgiven).
+    uint256 public owedCount;
+    /// @notice Set when the gas tank covers fewer than `LOW_TANK_CALLBACKS` callbacks; cleared by a top-up or `refresh`.
+    bool public gasLow;
+    /// @notice Matched for a donor in the period that started at `donorPeriodStart[donor]` (tracked when `perDonorCap` > 0).
+    mapping(address donor => uint256) public donorSpent;
+    /// @notice Period start that `donorSpent[donor]` belongs to.
+    mapping(address donor => uint256) public donorPeriodStart;
     /// @notice The watched cause for an origin (chain, token); zero if not watched.
     mapping(uint256 chainId => mapping(address token => address cause)) public causeOf;
     /// @notice Circle allowlist (used when `circleOnly`).
@@ -87,6 +105,9 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
     /// @param chainId Repeated chain.
     /// @param token Repeated token.
     error DuplicateTarget(uint256 chainId, address token);
+    /// @notice `forgive` was called for a gift that is not owed.
+    /// @param key The origin key.
+    error NotOwed(bytes32 key);
 
     /// @param proxy_ Callback proxy on this chain (the only caller of `matchGift` and `pay`).
     /// @param reactive_ `TwofoldReactive` on Lasna (the only accepted injected callback sender).
@@ -127,7 +148,8 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
     /// @notice Matches one gift. Called only through the callback proxy, on behalf of `TwofoldReactive`.
     /// @dev Implements TECH_SPEC §5.1 in order. Never reverts for business reasons: every outcome emits `Matched` or
     ///      `MatchSkipped`, because reverts are still billed and would give the reactive mirror no feedback.
-    ///      Only the two auth checks revert.
+    ///      Only the two auth checks revert. A gift skipped only for short funds is owed, not consumed: the reactive
+    ///      contract may deliver it again until `owedUntil`, and the rules are re-checked in full at that time (ADR-022).
     /// @param rvm_ Overwritten by Reactive with the requesting RC's address; must equal `_CALLBACK_SENDER`.
     /// @param originChainId Chain of the gift.
     /// @param token Token that emitted the gift's `Transfer`.
@@ -146,6 +168,7 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
         uint256 originTxHash,
         uint256 originLogIndex
     ) external nonReentrant onlyServiceProvider onlyCallbackSender(rvm_) {
+        uint256 gasStart = gasleft();
         Gift memory g = Gift({
             key: keccak256(abi.encode(originChainId, originTxHash, originLogIndex)),
             originChainId: originChainId,
@@ -156,20 +179,8 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
             originTxHash: originTxHash,
             originLogIndex: originLogIndex
         });
-        // 1. idempotency: consumed on first delivery, whether it matches or skips (ADR-007)
-        if (consumed[g.key]) {
-            _skip(g, SkipReason.Duplicate);
-            return;
-        }
-        consumed[g.key] = true;
-        // 2-10. rules
-        (uint256 m, SkipReason reason) = _evaluate(g);
-        if (m == 0) {
-            _skip(g, reason);
-            return;
-        }
-        // 11-14. pay
-        _payMatch(g, m);
+        _settle(g);
+        _checkTank(gasStart);
     }
 
     // ---- Matcher controls ------------------------------------------------------------------------------
@@ -189,12 +200,22 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
         emit Resumed();
     }
 
-    /// @notice Clears `needsFunds` after the matcher re-approved or topped up, so the reactive mirror resumes sending
-    ///         gifts. Emits `Resumed`. (An `Approval` from the matcher also clears the mirror's flag on its own.)
+    /// @notice Clears `needsFunds` and `gasLow` so the reactive mirror resumes sending gifts and held gifts. Emits
+    ///         `Resumed`. Rarely needed: a re-approval, incoming USDC or a tank top-up already resume it (ADR-022).
     function refresh() external onlyMatcher {
         if (status != Status.Active) revert BadStatus();
         needsFunds = false;
+        gasLow = false;
         emit Resumed();
+    }
+
+    /// @notice Releases an owed gift: it will never be matched. The reactive contract drops it from its queue.
+    /// @param key The owed gift's origin key.
+    function forgive(bytes32 key) external onlyMatcher {
+        if (owedUntil[key] == 0) revert NotOwed(key);
+        _clearOwed(key);
+        consumed[key] = true;
+        emit OwedForgiven(key);
     }
 
     /// @notice Edits caps, ratio, period, end time, min gift, circle flag and metadata (US-05). The watch list and
@@ -251,6 +272,16 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
 
     // ---- Billing -----------------------------------------------------------------------------------
 
+    /// @notice Accepts gas-tank top-ups. After `GasLow`, a top-up from anyone but the proxy clears the flag and emits
+    ///         `TankToppedUp`, which tells the reactive contract to send the gifts it held. Send with enough gas for
+    ///         one storage write (wallets do; a 2,300-gas `transfer` would revert while `gasLow` is set).
+    receive() external payable override {
+        if (gasLow && msg.sender != address(_SERVICE_PROVIDER)) {
+            gasLow = false;
+            emit TankToppedUp(address(this).balance);
+        }
+    }
+
     /// @notice Pays any outstanding callback-proxy debt from the gas tank, so callbacks resume.
     function coverDebt() external {
         _coverDebt();
@@ -296,6 +327,81 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
 
     // ---- Internals -------------------------------------------------------------------------------------
 
+    /// @dev Decides one delivery: duplicate, expired debt, match, owed or final skip.
+    function _settle(Gift memory g) internal {
+        // 1. idempotency (ADR-007): a settled key is never matched again
+        if (consumed[g.key]) {
+            _skip(g, SkipReason.Duplicate);
+            return;
+        }
+        uint64 owed = owedUntil[g.key];
+        // Owed windows are days long; validator skew is irrelevant.
+        // forge-lint: disable-next-line(block-timestamp)
+        if (owed != 0 && block.timestamp > owed) {
+            _clearOwed(g.key);
+            consumed[g.key] = true;
+            _skip(g, SkipReason.OwedExpired);
+            return;
+        }
+        // 2-10. rules, re-checked in full on every delivery (caps apply at payout)
+        (uint256 m, SkipReason reason) = _evaluate(g);
+        if (m == 0) {
+            if (_staysOwed(reason, owed != 0)) {
+                _owe(g, owed);
+            } else {
+                if (owed != 0) _clearOwed(g.key);
+                consumed[g.key] = true;
+            }
+            _skip(g, reason);
+            return;
+        }
+        consumed[g.key] = true;
+        if (owed != 0) _clearOwed(g.key);
+        // 11-14. pay
+        _payMatch(g, m);
+    }
+
+    /// @dev Short funds always make a gift owed. A pause keeps an already-owed gift owed (it was promised before the
+    ///      pause); a fresh gift during a pause is final (US-04). Every other reason is final.
+    function _staysOwed(SkipReason reason, bool alreadyOwed) internal view returns (bool) {
+        if (reason == SkipReason.InsufficientAllowance || reason == SkipReason.InsufficientBalance) return true;
+        return alreadyOwed && reason == SkipReason.NotActive && status == Status.Paused;
+    }
+
+    /// @dev Marks `g` owed (first time only) and emits `MatchOwed` so the reactive contract holds it.
+    function _owe(Gift memory g, uint64 owed) internal {
+        if (owed == 0) {
+            owed = uint64(block.timestamp + OWE_WINDOW);
+            owedUntil[g.key] = owed;
+            owedCount += 1;
+        }
+        emit MatchOwed(
+            g.key, g.originChainId, g.donor, g.token, g.cause, g.originTxHash, g.originLogIndex, g.amount, owed
+        );
+    }
+
+    /// @dev Removes an owed entry.
+    function _clearOwed(bytes32 key) internal {
+        delete owedUntil[key];
+        owedCount -= 1;
+    }
+
+    /// @dev Emits `GasLow` once when the tank covers fewer than `LOW_TANK_CALLBACKS` callbacks like this one.
+    function _checkTank(uint256 gasStart) internal {
+        if (gasLow) return;
+        uint256 cost = (gasStart - gasleft() + CALLBACK_OVERHEAD_GAS) * tx.gasprice;
+        uint256 tank = address(this).balance;
+        if (tank < cost * LOW_TANK_CALLBACKS) {
+            gasLow = true;
+            emit GasLow(tank, cost);
+        }
+    }
+
+    /// @dev Matched for `donor` so far in the current period.
+    function _donorSpentNow(address donor) internal view returns (uint256) {
+        return donorPeriodStart[donor] == periodStart ? donorSpent[donor] : 0;
+    }
+
     /// @dev Steps 2-10 of §5.1. Returns the match, or 0 and the skip reason. Rolls the period; sets `needsFunds`
     ///      on an allowance or balance shortfall.
     function _evaluate(Gift memory g) internal returns (uint256 m, SkipReason reason) {
@@ -309,6 +415,12 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
         _rollPeriod();
         (m, reason) = _clip(g.amount, periodSpent);
         if (m == 0) return (0, reason);
+        uint256 donorCap = _cfg.perDonorCap;
+        if (donorCap != 0) {
+            uint256 left = _remaining(donorCap, _donorSpentNow(g.donor));
+            if (left == 0) return (0, SkipReason.DonorCapReached);
+            m = Math.min(m, left);
+        }
         if (usdc.allowance(matcher, address(this)) < m) {
             needsFunds = true;
             return (0, SkipReason.InsufficientAllowance);
@@ -322,10 +434,17 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
     /// @dev Steps 11-14 of §5.1: effects, the single USDC movement, then events. Rolls back on a failed transfer.
     function _payMatch(Gift memory g, uint256 m) internal {
         bool neededFunds = needsFunds;
+        bool perDonor = _cfg.perDonorCap != 0;
+        uint256 donorSpentBefore = donorSpent[g.donor];
+        uint256 donorStartBefore = donorPeriodStart[g.donor];
         periodSpent += m;
         totalSpent += m;
         matchCount += 1;
         needsFunds = false;
+        if (perDonor) {
+            donorSpent[g.donor] = _donorSpentNow(g.donor) + m;
+            donorPeriodStart[g.donor] = periodStart;
+        }
 
         // The only USDC movement this contract ever initiates (I-10). trySafe: a false return or revert is a skip.
         if (!usdc.trySafeTransferFrom(matcher, payoutCause, m)) {
@@ -333,6 +452,10 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
             totalSpent -= m;
             matchCount -= 1;
             needsFunds = neededFunds;
+            if (perDonor) {
+                donorSpent[g.donor] = donorSpentBefore;
+                donorPeriodStart[g.donor] = donorStartBefore;
+            }
             _skip(g, SkipReason.TransferFailed);
             return;
         }
@@ -392,6 +515,7 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
         _cfg.endTime = cfg_.endTime;
         _cfg.minGift = cfg_.minGift;
         _cfg.circleOnly = cfg_.circleOnly;
+        _cfg.perDonorCap = cfg_.perDonorCap;
         _cfg.metadataURI = cfg_.metadataURI;
     }
 

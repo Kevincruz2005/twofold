@@ -396,7 +396,14 @@ contract TwofoldPledgeSkipTest is PledgeFixture {
         emit MatchSkipped(_key(chainId, txHash, 0), chainId, from, txHash, 0, amount, reason);
         assertTrue(_gift(chainId, token, cause, from, amount), "callback must not revert");
         assertEq(usdc.balanceOf(causeBase), paidBefore, "nothing paid");
-        assertTrue(pledge.consumed(_key(chainId, txHash, 0)), "key consumed on skip");
+        bytes32 key = _key(chainId, txHash, 0);
+        if (reason == SkipReason.InsufficientAllowance || reason == SkipReason.InsufficientBalance) {
+            assertFalse(pledge.consumed(key), "a funds skip is owed, not consumed (ADR-022)");
+            assertEq(pledge.owedUntil(key), block.timestamp + pledge.OWE_WINDOW(), "owed for 14 days");
+        } else {
+            assertTrue(pledge.consumed(key), "key consumed on a final skip");
+            assertEq(pledge.owedUntil(key), 0);
+        }
     }
 
     function _expectSkipUni(address from, uint256 amount, SkipReason reason) internal {

@@ -31,6 +31,8 @@ struct PledgeConfig {
     uint256 minGift;
     /// @dev Match only gifts from the circle allowlist.
     bool circleOnly;
+    /// @dev Max matched per donor per period, counted across every chain. 0 = none. Needs a periodLength.
+    uint256 perDonorCap;
     /// @dev 1..6 targets. Immutable after creation (ADR-011).
     WatchTarget[] watch;
     /// @dev Cause name and per-chain address sources (JSON). Display only. <= 512 bytes.
@@ -66,7 +68,11 @@ enum SkipReason {
     /// @dev Sets needsFunds.
     InsufficientBalance,
     /// @dev transferFrom returned false or reverted; counters rolled back.
-    TransferFailed
+    TransferFailed,
+    /// @dev This donor already reached `perDonorCap` in the current period (v2).
+    DonorCapReached,
+    /// @dev An owed gift was delivered after its `owedUntil` (v2, ADR-022).
+    OwedExpired
 }
 
 /// @title Twofold events
@@ -132,6 +138,43 @@ interface ITwofoldEvents {
         SkipReason reason
     );
 
+    /// @notice A gift was skipped only because the matcher's allowance or balance was short. The pledge keeps it
+    ///         retryable until `owedUntil`; the reactive contract holds it and re-sends it when funds return (ADR-022).
+    ///         Carries the full gift so the reactive contract can rebuild the callback.
+    /// @param key keccak256(abi.encode(originChainId, originTxHash, originLogIndex)).
+    /// @param originChainId Chain of the gift.
+    /// @param donor Sender of the gift.
+    /// @param token Token of the gift.
+    /// @param cause Recipient of the gift on its chain.
+    /// @param originTxHash Origin transaction hash (uint256).
+    /// @param originLogIndex Log index of the gift's Transfer.
+    /// @param giftAmount Gift amount (6 decimals).
+    /// @param owedUntil Last moment (unix seconds) the gift can still be matched.
+    event MatchOwed(
+        bytes32 indexed key,
+        uint256 indexed originChainId,
+        address indexed donor,
+        address token,
+        address cause,
+        uint256 originTxHash,
+        uint256 originLogIndex,
+        uint256 giftAmount,
+        uint64 owedUntil
+    );
+
+    /// @notice The matcher released an owed gift; it will not be matched.
+    /// @param key The owed gift's origin key.
+    event OwedForgiven(bytes32 indexed key);
+
+    /// @notice The gas tank covers only a few more callbacks; the reactive contract holds new gifts until a top-up.
+    /// @param tankWei Tank balance after the callback that noticed it.
+    /// @param callbackCostWei Estimated cost of one callback at the current gas price.
+    event GasLow(uint256 tankWei, uint256 callbackCostWei);
+
+    /// @notice ETH was added to the gas tank after `GasLow`; held gifts can be sent again.
+    /// @param tankWei Tank balance after the top-up.
+    event TankToppedUp(uint256 tankWei);
+
     /// @notice The matcher paused the pledge.
     event Paused();
 
@@ -156,6 +199,19 @@ interface ITwofoldEvents {
     event Closed(uint256 refundedWei);
 
     // ---- reactive (ADR-016) ----------------------------------------------------------------------
+
+    /// @notice The reactive contract is holding a gift for a pledge that can't pay right now (funds or gas) and will
+    ///         send it again when the pledge recovers (ADR-022).
+    /// @param pledge The pledge.
+    /// @param originKey The gift's origin key.
+    /// @param expiresAt When the reactive contract drops it if still unsent.
+    event GiftHeld(address indexed pledge, bytes32 indexed originKey, uint64 expiresAt);
+
+    /// @notice A held gift left the queue without being sent.
+    /// @param pledge The pledge.
+    /// @param originKey The gift's origin key.
+    /// @param reason 0 = expired, 1 = queue full, 2 = forgiven, 3 = pledge ended.
+    event HeldGiftDropped(address indexed pledge, bytes32 indexed originKey, uint8 reason);
 
     /// @notice The reactive contract requested a `matchGift` callback for a gift (one event per pledge).
     ///         Lets scripts find the Lasna transaction for an origin log with `eth_getLogs`.

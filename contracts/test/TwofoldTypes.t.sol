@@ -20,7 +20,7 @@ contract EventEmitter is ITwofoldEvents {
 contract TwofoldTypesTest is Test {
     string constant WATCH = "(uint256,address,address)";
     string constant CFG =
-        "(address,uint16,uint256,uint256,uint32,uint256,uint64,uint256,bool,(uint256,address,address)[],string)";
+        "(address,uint16,uint256,uint256,uint32,uint256,uint64,uint256,bool,uint256,(uint256,address,address)[],string)";
 
     function test_eventSelectorsAreStable() public pure {
         assertEq(
@@ -48,6 +48,16 @@ contract TwofoldTypesTest is Test {
             ITwofoldEvents.GiftForwarded.selector,
             keccak256("GiftForwarded(address,bytes32,uint256,uint256,uint256,uint256)")
         );
+        // v2 (ADR-022)
+        assertEq(
+            ITwofoldEvents.MatchOwed.selector,
+            keccak256("MatchOwed(bytes32,uint256,address,address,address,uint256,uint256,uint256,uint64)")
+        );
+        assertEq(ITwofoldEvents.OwedForgiven.selector, keccak256("OwedForgiven(bytes32)"));
+        assertEq(ITwofoldEvents.GasLow.selector, keccak256("GasLow(uint256,uint256)"));
+        assertEq(ITwofoldEvents.TankToppedUp.selector, keccak256("TankToppedUp(uint256)"));
+        assertEq(ITwofoldEvents.GiftHeld.selector, keccak256("GiftHeld(address,bytes32,uint64)"));
+        assertEq(ITwofoldEvents.HeldGiftDropped.selector, keccak256("HeldGiftDropped(address,bytes32,uint8)"));
     }
 
     /// @dev Literal topic0 values, so a change in the signature strings above is also caught.
@@ -77,7 +87,9 @@ contract TwofoldTypesTest is Test {
         assertEq(uint8(SkipReason.InsufficientAllowance), 9);
         assertEq(uint8(SkipReason.InsufficientBalance), 10);
         assertEq(uint8(SkipReason.TransferFailed), 11);
-        assertEq(uint8(type(SkipReason).max), 11);
+        assertEq(uint8(SkipReason.DonorCapReached), 12);
+        assertEq(uint8(SkipReason.OwedExpired), 13);
+        assertEq(uint8(type(SkipReason).max), 13);
     }
 
     function _config() internal pure returns (PledgeConfig memory cfg) {
@@ -95,6 +107,7 @@ contract TwofoldTypesTest is Test {
             endTime: 0,
             minGift: 1e6,
             circleOnly: true,
+            perDonorCap: 0,
             watch: w,
             metadataURI: '{"name":"Open Lantern Fund (testnet)"}'
         });
