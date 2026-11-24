@@ -102,6 +102,17 @@
         84532,
         1301
       ]
+    },
+    {
+      "name": "Soak Test Fund (testnet)",
+      "fictional": true,
+      "address": "0x021537951BCcA194251F50aCCf832a55dFfec95E",
+      "chains": [
+        11155111,
+        84532,
+        1301
+      ],
+      "note": "soak runs only (.github/workflows/soak.yml)"
     }
   ],
   "pledges": [
@@ -171,6 +182,32 @@
         "chains": [
           1301
         ]
+      }
+    },
+    {
+      "label": "soak",
+      "address": "0x00bcDFEfCe988E2562BbBC331A36153ecB0E4169",
+      "chain": "baseSepolia",
+      "matcher": "0x0e8d763492072d7E12Cb8B02A297D94AD3A599Cb",
+      "createTx": "0xa59dd31a42245eb14467e38db2629145bc4f9929c21c6af0581003286317bf89",
+      "approveTx": "0xd9c7e6a040a2d7b297595e049f14af2b17e1c3fc1e49c56399bff81207927600",
+      "gasTankWei": "10000000000000000",
+      "approvedUsdc": "1000",
+      "cause": "Soak Test Fund (testnet)",
+      "rules": {
+        "ratioBps": 10000,
+        "perGiftCap": "2",
+        "periodCap": "1000",
+        "periodDays": 30,
+        "totalCap": "0",
+        "minGift": "1",
+        "circleOnly": false,
+        "perDonorCap": "0"
+      },
+      "soakWallets": {
+        "donor": "0x339CE69477343634817dC0791eC843739dE4A070",
+        "sponsor": "0x0e8d763492072d7E12Cb8B02A297D94AD3A599Cb",
+        "cause": "0x021537951BCcA194251F50aCCf832a55dFfec95E"
       }
     }
   ],

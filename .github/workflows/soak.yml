@@ -1,0 +1,89 @@
+name: soak
+
+# Proves Twofold keeps its promises with nobody watching: every 6 hours one round gifts to a fictional soak cause on all
+# three origin chains and follows each gift through Lasna to its match (scripts/soak.ts). Each round is appended to
+# soak.jsonl on the `soak-log` branch, so main stays clean. Once a day the report job copies the log into main,
+# regenerates the soak report and the full on-chain verification report, and commits them. Testnet wallets only.
+
+on:
+  schedule:
+    - cron: "23 */6 * * *" # soak round
+    - cron: "47 0 * * *" # daily report
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "round or report"
+        default: round
+
+permissions:
+  contents: write
+
+concurrency:
+  group: soak
+  cancel-in-progress: false
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  round:
+    if: github.event.schedule == '23 */6 * * *' || (github.event_name == 'workflow_dispatch' && inputs.job == 'round')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Read the soak log
+        run: git show origin/soak-log:soak.jsonl > "$RUNNER_TEMP/soak.jsonl" 2>/dev/null || touch "$RUNNER_TEMP/soak.jsonl"
+      - name: One round
+        env:
+          SOAK_DONOR_PRIVATE_KEY: ${{ secrets.SOAK_DONOR_PRIVATE_KEY }}
+          SOAK_CAUSE_PRIVATE_KEY: ${{ secrets.SOAK_CAUSE_PRIVATE_KEY }}
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+        # a round that misses a match is recorded, flagged, and does not stop the next one
+        run: pnpm --filter @twofold/scripts exec tsx soak.ts --out "$RUNNER_TEMP/soak.jsonl" || echo "::warning::a soak gift was not as expected"
+      - name: Append the round to the soak-log branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c soak-log origin/soak-log
+          cp "$RUNNER_TEMP/soak.jsonl" soak.jsonl
+          git add soak.jsonl
+          git commit -qm "chore(soak): round $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin soak-log
+
+  report:
+    if: github.event.schedule == '47 0 * * *' || (github.event_name == 'workflow_dispatch' && inputs.job == 'report')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Copy the soak log and regenerate the reports
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+        run: |
+          git show origin/soak-log:soak.jsonl > deployments/soak.jsonl
+          pnpm --filter @twofold/scripts exec tsx soak-summary.ts --in ../deployments/soak.jsonl --out ../deployments/soak-report.md
+          pnpm verify || echo "::warning::verification report has failures"
+      - name: Commit the daily report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deployments/soak.jsonl deployments/soak-report.md deployments/verification-report.md
+          git diff --cached --quiet || git commit -qm "chore(soak): daily report $(date -u +%Y-%m-%d)"
+          git push -q origin HEAD:main
