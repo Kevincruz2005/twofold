@@ -164,4 +164,96 @@ contract ReactGasTest is ReactiveFixture {
             _log(BASE_SEPOLIA, pledge, uint256(Matched.selector), uint256(key), 0, 0, 4, data);
         assertLt(_measureLog(l, "Matched feedback gas ="), BUDGET);
     }
+
+    // ---- v2 held-gift paths (ADR-022) -------------------------------------------------------------------------
+
+    /// @dev Marks pledge `p` short on gas (so new gifts are held instead of sent).
+    function _gasLow(address p) internal {
+        _react(_log(BASE_SEPOLIA, p, uint256(GasLow.selector), 0, 0, 0, 1, abi.encode(uint256(1), uint256(1))));
+    }
+
+    /// @dev Worst gift: 8 pledges on the cause, all low on gas, so the gift is held 8 times (payload stored once).
+    function test_giftHeldByEightPledgesGas() public {
+        for (uint256 i = 0; i < 8; i++) {
+            address p = address(uint160(0x10000 + i));
+            _createPledge(p, address(uint160(0x20000 + i)), _config());
+            _gasLow(p);
+        }
+        sys.setLight(true);
+        IReactive.LogRecord memory l = _transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 3e6);
+        assertLt(_measureLog(l, "gift held by 8 pledges ="), BUDGET);
+    }
+
+    /// @dev A top-up flushes MAX_FLUSH held gifts.
+    function test_topUpFlushGas() public {
+        _createPledge(pledge, matcher, _config());
+        _gasLow(pledge);
+        for (uint256 i = 0; i < 16; i++) {
+            _react(_transfer(UNI_SEPOLIA, USDC_UNI, address(uint160(0x60000 + i)), causeUni, 1e6));
+        }
+        sys.setLight(true);
+        IReactive.LogRecord memory l =
+            _log(BASE_SEPOLIA, pledge, uint256(TankToppedUp.selector), 0, 0, 0, 1, abi.encode(uint256(1 ether)));
+        assertLt(_measureLog(l, "TankToppedUp flush of 4 ="), BUDGET);
+    }
+
+    /// @dev A refill for a matcher with 8 live pledges, each holding 4 gifts after a balance skip: the per-react send
+    ///      budget (8) bounds it; the rest continues on later Matched events.
+    function test_refillAcrossEightPledgesGas() public {
+        address m = address(0xABCD);
+        for (uint256 i = 0; i < 8; i++) {
+            address p = address(uint160(0x10000 + i));
+            _createPledge(p, m, _config());
+            for (uint256 j = 0; j < 4; j++) {
+                bytes32 key = keccak256(abi.encode(i, j));
+                _react(
+                    _log(
+                        BASE_SEPOLIA,
+                        p,
+                        uint256(MatchOwed.selector),
+                        uint256(key),
+                        UNI_SEPOLIA,
+                        uint256(uint160(donor)),
+                        4,
+                        abi.encode(USDC_UNI, causeUni, uint256(key), uint256(0), uint256(1e6), uint64(T0 + 14 days))
+                    )
+                );
+            }
+            _react(
+                _log(
+                    BASE_SEPOLIA,
+                    p,
+                    uint256(MatchSkipped.selector),
+                    1,
+                    UNI_SEPOLIA,
+                    uint256(uint160(donor)),
+                    4,
+                    abi.encode(uint256(1), uint256(0), uint256(3e6), uint8(10))
+                )
+            );
+            assertEq(rc.heldOf(p).length, 4);
+        }
+        sys.setLight(true);
+        IReactive.LogRecord memory l = _transfer(BASE_SEPOLIA, USDC_BASE, address(0xE1), m, 100e6);
+        assertLt(_measureLog(l, "refill of 8 pledges x 4 held gifts ="), BUDGET);
+        uint256 stillHeld = 0;
+        for (uint256 i = 0; i < 8; i++) {
+            stillHeld += rc.heldOf(address(uint160(0x10000 + i))).length;
+        }
+        assertEq(stillHeld, 32 - 8, "exactly the per-react budget was sent");
+        assertTrue(rc.refillPending(m), "and the rest is remembered");
+    }
+
+    /// @dev Closing a pledge that holds 16 gifts (all dropped with events).
+    function test_closeWithFullQueueGas() public {
+        _createPledge(pledge, matcher, _config());
+        _gasLow(pledge);
+        for (uint256 i = 0; i < 16; i++) {
+            _react(_transfer(UNI_SEPOLIA, USDC_UNI, address(uint160(0x60000 + i)), causeUni, 1e6));
+        }
+        sys.setLight(true);
+        IReactive.LogRecord memory l =
+            _log(BASE_SEPOLIA, pledge, uint256(Closed.selector), 0, 0, 0, 1, abi.encode(uint256(0)));
+        assertLt(_measureLog(l, "Closed with 16 held gifts ="), BUDGET);
+    }
 }

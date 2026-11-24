@@ -22,6 +22,24 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
     uint256 internal constant BPS = 10_000;
     /// @notice Reactive ignores callback requests below this gas limit.
     uint64 public constant MIN_CALLBACK_GAS = 100_000;
+    /// @notice How long a held gift is kept (same window as `TwofoldPledge.OWE_WINDOW`, ADR-022).
+    uint256 public constant OWE_WINDOW = 14 days;
+    /// @notice Max gifts held per pledge; more are dropped with an event (bounds every flush loop).
+    uint64 public constant MAX_HELD = 16;
+    /// @notice Held gifts sent per trigger (re-approval, refill, top-up, resume); bounds `react` gas (ADR-015).
+    uint256 public constant MAX_FLUSH = 4;
+    /// @notice Held gifts sent after each `Matched`, so a backlog drains itself one match at a time.
+    uint256 public constant MAX_FLUSH_ON_MATCH = 2;
+    /// @notice Callback requests per `react` (8 measured at ~490k gas, ADR-015). Work beyond it continues later.
+    uint256 public constant MAX_SENDS_PER_REACT = 8;
+    /// @notice Gifts held per `react`: 5 keeps a gift to a cause whose 8 pledges are all low on gas inside the 700k
+    ///         budget (measured in test/gas/ReactGas.t.sol). A 6th pledge low on gas at that moment drops it with an event.
+    uint256 public constant MAX_HOLDS_PER_REACT = 5;
+    /// @notice `HeldGiftDropped` reasons.
+    uint8 public constant DROP_EXPIRED = 0;
+    uint8 public constant DROP_FULL = 1;
+    uint8 public constant DROP_FORGIVEN = 2;
+    uint8 public constant DROP_ENDED = 3;
 
     /// @notice Destination chain (Base Sepolia) where the factory and pledges live.
     uint256 public immutable destChainId;
@@ -37,7 +55,7 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
     ///         Sepolia transaction (calibrated against a live 239k first match); see test/gas/MatchGiftGas.t.sol.
     uint64 public callbackGasLimit = 400_000;
 
-    /// @notice Advisory copy of a pledge's rules and counters, packed into five slots.
+    /// @notice Advisory copy of a pledge's rules and counters, packed into six slots.
     struct Mirror {
         address matcher;
         bool paused;
@@ -56,6 +74,33 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         uint128 outstanding; // sum of reservations awaiting Matched / MatchSkipped
         uint64 endTime;
         uint64 periodStart;
+        uint128 perDonorCap;
+        bool lowGas; // GasLow seen; cleared by TankToppedUp or Resumed
+        bool shortBalance; // the last funds skip was the balance, not the allowance
+    }
+
+    /// @dev A gift held for later, stored once per origin key and shared by every pledge holding it (4 slots).
+    struct HeldGift {
+        uint256 txHash;
+        address token;
+        uint64 expiresAt;
+        uint32 chainId;
+        address cause;
+        uint32 logIndex;
+        address donor;
+        uint96 amount;
+    }
+
+    /// @dev Ring buffer bounds for a pledge's held queue: live entries are [head, tail), at most MAX_HELD.
+    struct Queue {
+        uint64 head;
+        uint64 tail;
+    }
+
+    /// @dev Per-donor spend in the mirror's period (for `perDonorCap`).
+    struct DonorUse {
+        uint64 periodStart;
+        uint128 spent;
     }
 
     /// @dev A gift log, unpacked once per `react` so the per-pledge loop stays within the stack limit.
@@ -104,6 +149,24 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
     mapping(address => bool) public isMatcher;
     /// @notice Every pledge seen in PledgeCreated (self-match exclusion and feedback dispatch).
     mapping(address => bool) public isPledge;
+    /// @notice Whether a pledge is holding a gift (by origin key).
+    mapping(address pledge => mapping(bytes32 originKey => bool)) public isHeld;
+    /// @dev Held gift payloads by origin key.
+    mapping(bytes32 originKey => HeldGift) internal _heldGift;
+    /// @dev Held queue bounds per pledge.
+    mapping(address pledge => Queue) internal _queue;
+    /// @dev Held queue slots per pledge (index = position % MAX_HELD).
+    mapping(address pledge => mapping(uint256 slot => bytes32)) internal _queueKeys;
+    /// @dev Per-donor spend mirror.
+    mapping(address pledge => mapping(address donor => DonorUse)) internal _donorUse;
+    /// @dev A matcher's live pledges (for refills) and their count; the refill subscription exists while count > 0.
+    mapping(address matcher => mapping(uint256 index => address)) internal _matcherPledges;
+    mapping(address matcher => uint32) public livePledgesOf;
+    /// @notice A refill ran out of per-react budget; the next `Matched` of this matcher's pledges continues it.
+    mapping(address matcher => bool) public refillPending;
+    /// @dev Per-react work budgets (transient: reset by every reactive transaction).
+    uint256 internal transient _sendsLeft;
+    uint256 internal transient _holdsLeft;
 
     /// @notice Caller is not the owner.
     error NotOwner();
@@ -169,6 +232,8 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
     /// @notice Dispatches one log from a subscription.
     /// @param log_ The log, delivered by the system contract.
     function react(LogRecord calldata log_) external onlySystem {
+        _sendsLeft = MAX_SENDS_PER_REACT;
+        _holdsLeft = MAX_HOLDS_PER_REACT;
         if (log_.chainId == destChainId && log_.contractAddress == factory && factory != address(0)) {
             if (log_.topic0 == uint256(PledgeCreated.selector)) _onPledgeCreated(log_);
             return;
@@ -181,7 +246,10 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
             _onApproval(log_);
             return;
         }
-        if (log_.topic0 == TRANSFER_TOPIC) _onTransfer(log_);
+        if (log_.topic0 == TRANSFER_TOPIC) {
+            if (log_.chainId == destChainId && log_.contractAddress == destUsdc) _onMatcherRefill(log_);
+            _onTransfer(log_);
+        }
     }
 
     // ---- Views -----------------------------------------------------------------------------------------------
@@ -228,6 +296,30 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         return _keysOf[pledge];
     }
 
+    /// @notice Gifts a pledge is holding, oldest first (forgiven or sent entries are left out).
+    /// @param pledge The pledge.
+    /// @return keys Origin keys of the held gifts.
+    function heldOf(address pledge) external view returns (bytes32[] memory keys) {
+        Queue memory q = _queue[pledge];
+        bytes32[] memory all = new bytes32[](q.tail - q.head);
+        uint256 n = 0;
+        for (uint64 i = q.head; i < q.tail; i++) {
+            bytes32 k = _queueKeys[pledge][i % MAX_HELD];
+            if (isHeld[pledge][k]) all[n++] = k;
+        }
+        keys = new bytes32[](n);
+        for (uint256 i = 0; i < n; i++) {
+            keys[i] = all[i];
+        }
+    }
+
+    /// @notice A held gift's payload.
+    /// @param originKey The gift's origin key.
+    /// @return The stored gift (zero values if never held).
+    function heldGift(bytes32 originKey) external view returns (HeldGift memory) {
+        return _heldGift[originKey];
+    }
+
     // ---- A. PledgeCreated ------------------------------------------------------------------------------------
 
     /// @dev Mirrors a new pledge and subscribes to its causes, its own events and its matcher's re-approvals.
@@ -247,7 +339,10 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         emit PledgeMirrored(pledge, matcher);
 
         // Effects first; the subscriptions (external calls to SYSTEM) go out after every state write.
-        Sub[] memory subs = new Sub[](cfg.watch.length + 2);
+        uint32 live = livePledgesOf[matcher];
+        _matcherPledges[matcher][live] = pledge;
+        livePledgesOf[matcher] = live + 1;
+        Sub[] memory subs = new Sub[](cfg.watch.length + 3);
         uint256 k = 0;
         for (uint256 i = 0; i < cfg.watch.length; i++) {
             WatchTarget memory t = cfg.watch[i];
@@ -265,6 +360,7 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         }
         subs[k++] = _feedbackSub(pledge);
         subs[k++] = _approvalSub(pledge, matcher);
+        if (live == 0) subs[k++] = _refillSub(matcher);
         for (uint256 i = 0; i < k; i++) {
             _subscribe(subs[i]);
         }
@@ -299,24 +395,37 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         }
     }
 
-    /// @dev Mirror checks for one pledge; on success reserves the expected match and requests the callback.
+    /// @dev Mirror checks for one pledge. An eligible gift is sent now, even while the pledge is short on funds: the
+    ///      pledge then records it as owed on-chain and reports `MatchOwed`, which this contract holds (ADR-022). Only a
+    ///      pledge low on gas has its gift held here, because a callback could push it into proxy debt.
     function _forward(address p, GiftLog memory g) internal {
         Mirror storage m = _mirror[p];
-        if (m.paused || m.ended || m.needsFunds) return;
+        if (m.paused || m.ended) return;
         if (_expired(m.endTime)) return;
         if (g.amount < m.minGift) return;
         if (m.circleOnly && !circle[p][g.from]) return;
-        if (reserved[p][g.originKey] != 0) return; // same log delivered twice
-        uint256 r = _headroom(m, g.amount);
+        if (reserved[p][g.originKey] != 0 || isHeld[p][g.originKey]) return; // same log delivered twice
+        uint256 r = _headroom(m, p, g.from, g.amount);
         if (r == 0) return; // saves a wasted, billed callback
+        if (m.lowGas || _sendsLeft == 0) {
+            _hold(p, g, _u64(block.timestamp + OWE_WINDOW));
+            return;
+        }
+        _send(p, g, r);
+    }
 
+    /// @dev Reserves `r` for the gift and requests its `matchGift` callback.
+    function _send(address p, GiftLog memory g, uint256 r) internal {
+        Mirror storage m = _mirror[p];
+        _sendsLeft -= 1;
         reserved[p][g.originKey] = r;
         m.outstanding = _u128(uint256(m.outstanding) + r);
         // Across loop iterations this follows the previous pledge's SYSTEM call; SYSTEM is the trusted system contract.
         // forge-lint: disable-next-line(reentrancy-events)
         emit GiftForwarded(p, g.originKey, g.chainId, g.txHash, g.logIndex, r);
         // One callback per eligible pledge is the design (<= MAX_PLEDGES_PER_CAUSE).
-        // forge-lint: disable-start(calls-loop)
+        // A flush loop updates the next held gift after this call; SYSTEM cannot re-enter (it only records requests).
+        // forge-lint: disable-start(calls-loop, reentrancy-no-eth)
         SYSTEM.requestCallbackV_1_0(
             ISystemContract.CallbackConfiguration_V_1_0({
                 chainId: destChainId,
@@ -328,17 +437,114 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
                 )
             })
         );
-        // forge-lint: disable-end(calls-loop)
+        // forge-lint: disable-end(calls-loop, reentrancy-no-eth)
     }
 
     /// @dev Expected match after ratio and caps, counting reservations still awaiting feedback. Rolls the period.
-    function _headroom(Mirror storage m, uint256 amount) internal returns (uint256 x) {
+    function _headroom(Mirror storage m, address p, address donor, uint256 amount) internal returns (uint256 x) {
         _rollMirrorPeriod(m);
         (bool ok, uint256 product) = Math.tryMul(amount, m.ratioBps);
         x = Math.min(ok ? product / BPS : type(uint256).max, m.perGiftCap);
         uint256 out = m.outstanding;
         if (m.periodCap != 0) x = Math.min(x, _left(m.periodCap, uint256(m.periodSpent) + out));
         if (m.totalCap != 0) x = Math.min(x, _left(m.totalCap, uint256(m.totalSpent) + out));
+        if (m.perDonorCap != 0) {
+            DonorUse memory d = _donorUse[p][donor];
+            x = Math.min(x, _left(m.perDonorCap, d.periodStart == m.periodStart ? d.spent : 0));
+        }
+    }
+
+    // ---- B2. Held gifts (ADR-022) --------------------------------------------------------------------------------
+
+    /// @dev Adds a gift to a pledge's held queue (once), keeping the latest expiry.
+    function _hold(address p, GiftLog memory g, uint64 expiresAt) internal {
+        if (isHeld[p][g.originKey]) return;
+        Queue storage q = _queue[p];
+        if (
+            q.tail - q.head >= MAX_HELD || _holdsLeft == 0 || g.amount > type(uint96).max
+                || g.chainId > type(uint32).max
+        ) {
+            // Holds run in the per-pledge gift loop after earlier SYSTEM requests; SYSTEM is trusted.
+            // forge-lint: disable-next-line(reentrancy-events)
+            emit HeldGiftDropped(p, g.originKey, DROP_FULL);
+            return;
+        }
+        _holdsLeft -= 1;
+        HeldGift storage h = _heldGift[g.originKey];
+        if (h.expiresAt == 0) {
+            // Bounds checked above; logIndex of a real log is far below 2^32.
+            // forge-lint: disable-start(unsafe-typecast)
+            (h.txHash, h.token, h.chainId) = (g.txHash, g.token, uint32(g.chainId));
+            (h.cause, h.logIndex) = (g.to, uint32(Math.min(g.logIndex, type(uint32).max)));
+            (h.donor, h.amount) = (g.from, uint96(g.amount));
+            // forge-lint: disable-end(unsafe-typecast)
+        }
+        if (expiresAt > h.expiresAt) h.expiresAt = expiresAt;
+        _queueKeys[p][q.tail % MAX_HELD] = g.originKey;
+        q.tail += 1;
+        isHeld[p][g.originKey] = true;
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit GiftHeld(p, g.originKey, h.expiresAt);
+    }
+
+    /// @dev Sends up to `max` held gifts, oldest first, while the pledge can pay. Drops expired ones; stops at the first
+    ///      gift the caps can't cover (later triggers retry). Loops at most MAX_HELD times.
+    function _flush(address p, uint256 max) internal {
+        Mirror storage m = _mirror[p];
+        if (m.paused || m.ended || m.needsFunds || m.lowGas) return;
+        Queue storage q = _queue[p];
+        uint64 head = q.head;
+        uint64 tail = q.tail;
+        uint256 sent = 0;
+        while (head < tail && sent < max && _sendsLeft > 0) {
+            bytes32 key = _queueKeys[p][head % MAX_HELD];
+            if (!isHeld[p][key]) {
+                head++; // forgiven: a tombstone
+                continue;
+            }
+            HeldGift storage h = _heldGift[key];
+            // Day-scale window; validator skew is irrelevant.
+            // forge-lint: disable-next-line(block-timestamp)
+            if (block.timestamp > h.expiresAt) {
+                isHeld[p][key] = false;
+                head++;
+                emit HeldGiftDropped(p, key, DROP_EXPIRED);
+                continue;
+            }
+            GiftLog memory g = GiftLog({
+                chainId: h.chainId,
+                token: h.token,
+                from: h.donor,
+                to: h.cause,
+                amount: h.amount,
+                txHash: h.txHash,
+                logIndex: h.logIndex,
+                originKey: key
+            });
+            uint256 r = _headroom(m, p, g.from, g.amount);
+            if (r == 0) break;
+            isHeld[p][key] = false;
+            head++;
+            q.head = head;
+            // SYSTEM is the trusted system contract; each iteration's state is written before its request.
+            // forge-lint: disable-next-line(reentrancy-events)
+            _send(p, g, r);
+            sent++;
+        }
+        q.head = head;
+    }
+
+    /// @dev Drops every held gift of an ended pledge.
+    function _dropHeld(address p) internal {
+        Queue storage q = _queue[p];
+        for (uint64 i = q.head; i < q.tail; i++) {
+            bytes32 key = _queueKeys[p][i % MAX_HELD];
+            if (isHeld[p][key]) {
+                isHeld[p][key] = false;
+                emit HeldGiftDropped(p, key, DROP_ENDED);
+            }
+        }
+        q.head = q.tail;
     }
 
     /// @dev Same period arithmetic as `TwofoldPledge._rolledPeriod`.
@@ -380,6 +586,10 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
             m.periodSpent = _u128(periodSpent);
             m.totalSpent = _u128(totalSpent);
             m.needsFunds = false;
+            m.shortBalance = false;
+            if (m.perDonorCap != 0) _noteDonor(p, m, _addr(log_.topic3), log_.data);
+            _flush(p, MAX_FLUSH_ON_MATCH);
+            if (refillPending[m.matcher]) _refill(m.matcher);
         } else if (t == uint256(MatchSkipped.selector)) {
             if (log_.opCode != 4) return;
             // Decoded as uint256 so an unexpected value can never make react revert.
@@ -389,16 +599,33 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
                 reason == uint256(SkipReason.InsufficientAllowance) || reason == uint256(SkipReason.InsufficientBalance)
             ) {
                 m.needsFunds = true;
+                m.shortBalance = reason == uint256(SkipReason.InsufficientBalance);
             } else if (reason == uint256(SkipReason.NotActive)) {
                 m.paused = true; // the mirror missed a pause; Resumed clears it
             }
+        } else if (t == uint256(MatchOwed.selector)) {
+            _onOwed(p, m, log_);
+        } else if (t == uint256(OwedForgiven.selector)) {
+            bytes32 key = bytes32(log_.topic1);
+            if (isHeld[p][key]) {
+                isHeld[p][key] = false;
+                emit HeldGiftDropped(p, key, DROP_FORGIVEN);
+            }
+        } else if (t == uint256(GasLow.selector)) {
+            m.lowGas = true;
+        } else if (t == uint256(TankToppedUp.selector)) {
+            m.lowGas = false;
+            _flush(p, MAX_FLUSH);
         } else if (t == uint256(Paused.selector)) {
             m.paused = true;
         } else if (t == uint256(Resumed.selector)) {
             // resume / refresh: also the recovery path for reservations whose callbacks never arrived (ADR-020).
             m.paused = false;
             m.needsFunds = false;
+            m.shortBalance = false;
+            m.lowGas = false;
             m.outstanding = 0;
+            _flush(p, MAX_FLUSH);
         } else if (t == uint256(ConfigUpdated.selector)) {
             _setRules(m, abi.decode(log_.data, (PledgeConfig)));
         } else if (t == uint256(Exhausted.selector)) {
@@ -422,16 +649,19 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         }
     }
 
-    /// @dev Removes an ended pledge from each of its causes; unsubscribes a cause's Transfer feed when its last
-    ///      pledge leaves, with the stored tuple so the arguments match the subscription exactly (FR-10).
+    /// @dev Removes an ended pledge from each of its causes and from its matcher's live list; unsubscribes a cause's
+    ///      Transfer feed (or the matcher's refill feed) when its last pledge leaves, with the stored tuple so the
+    ///      arguments match the subscription exactly (FR-10). Held gifts are dropped.
     function _end(address p, Mirror storage m) internal {
         if (m.ended) return;
         m.ended = true;
         m.outstanding = 0;
+        _dropHeld(p);
         bytes32[] storage keys = _keysOf[p];
         // Effects first; unsubscribes (external calls to SYSTEM) go out after every state write.
-        Sub[] memory unsubs = new Sub[](keys.length);
+        Sub[] memory unsubs = new Sub[](keys.length + 1);
         uint256 k = 0;
+        if (_removeFromMatcher(m.matcher, p)) unsubs[k++] = _refillSub(m.matcher);
         for (uint256 i = 0; i < keys.length; i++) {
             bytes32 key = keys[i];
             CauseInfo storage c = _causes[key];
@@ -460,15 +690,89 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         m.outstanding = _u128(out > r ? out - r : 0);
     }
 
-    // ---- D. Re-approval -------------------------------------------------------------------------------------------
+    /// @dev Holds a gift the pledge reported as owed (short funds), until `owedUntil`.
+    function _onOwed(address p, Mirror storage m, LogRecord calldata log_) internal {
+        if (log_.opCode != 4) return;
+        (address token, address cause, uint256 txHash, uint256 logIndex, uint256 amount, uint64 owedUntil) =
+            abi.decode(log_.data, (address, address, uint256, uint256, uint256, uint64));
+        bytes32 key = bytes32(log_.topic1);
+        _release(p, m, key);
+        GiftLog memory g = GiftLog({
+            chainId: log_.topic2,
+            token: token,
+            from: _addr(log_.topic3),
+            to: cause,
+            amount: amount,
+            txHash: txHash,
+            logIndex: logIndex,
+            originKey: key
+        });
+        _hold(p, g, owedUntil);
+    }
 
-    /// @dev A matcher's non-zero USDC approval to its pledge clears `needsFunds`, so matching resumes (FR-09).
+    /// @dev Adds a match to the donor's spend in the mirror's period.
+    function _noteDonor(address p, Mirror storage m, address donor, bytes calldata data) internal {
+        (,,,, uint256 matchAmount,,,) =
+            abi.decode(data, (address, uint256, uint256, uint256, uint256, uint256, uint256, uint256));
+        DonorUse storage d = _donorUse[p][donor];
+        uint256 prev = d.periodStart == m.periodStart ? d.spent : 0;
+        d.periodStart = m.periodStart;
+        d.spent = _u128(prev + matchAmount);
+    }
+
+    /// @dev Removes `p` from its matcher's live list; true if it was the last one (drop the refill subscription).
+    function _removeFromMatcher(address matcher, address p) internal returns (bool last) {
+        uint32 n = livePledgesOf[matcher];
+        for (uint32 i = 0; i < n; i++) {
+            if (_matcherPledges[matcher][i] == p) {
+                _matcherPledges[matcher][i] = _matcherPledges[matcher][n - 1];
+                delete _matcherPledges[matcher][n - 1];
+                livePledgesOf[matcher] = n - 1;
+                return n == 1;
+            }
+        }
+    }
+
+    // ---- D. Re-approval and refills -------------------------------------------------------------------------------
+
+    /// @dev A matcher's non-zero USDC approval to its pledge clears an allowance shortfall and sends held gifts (FR-09).
     function _onApproval(LogRecord calldata log_) internal {
         if (log_.opCode != 3 || log_.data.length != 32) return;
         address spender = _addr(log_.topic2);
         if (!isPledge[spender]) return;
         Mirror storage m = _mirror[spender];
-        if (m.matcher == _addr(log_.topic1) && abi.decode(log_.data, (uint256)) > 0) m.needsFunds = false;
+        if (m.matcher != _addr(log_.topic1) || abi.decode(log_.data, (uint256)) == 0) return;
+        if (m.shortBalance) return; // an approval does not fix a balance shortfall
+        m.needsFunds = false;
+        _flush(spender, MAX_FLUSH);
+    }
+
+    /// @dev USDC arriving in a matcher's wallet on the destination chain clears a balance shortfall on each of its live
+    ///      pledges and sends their held gifts. No button, no keeper (ADR-022).
+    function _onMatcherRefill(LogRecord calldata log_) internal {
+        if (log_.opCode != 3 || log_.data.length != 32) return;
+        address matcher = _addr(log_.topic2);
+        if (livePledgesOf[matcher] == 0 || abi.decode(log_.data, (uint256)) == 0) return;
+        _refill(matcher);
+    }
+
+    /// @dev Clears the balance shortfall of each of the matcher's live pledges and sends their held gifts, within the
+    ///      per-react budget. If the budget runs out, the rest continues on the next `Matched` (`refillPending`).
+    function _refill(address matcher) internal {
+        uint32 n = livePledgesOf[matcher];
+        for (uint32 i = 0; i < n; i++) {
+            address p = _matcherPledges[matcher][i];
+            Mirror storage m = _mirror[p];
+            if (!m.needsFunds || !m.shortBalance) continue;
+            if (_sendsLeft == 0) {
+                refillPending[matcher] = true;
+                return;
+            }
+            m.needsFunds = false;
+            m.shortBalance = false;
+            _flush(p, MAX_FLUSH);
+        }
+        refillPending[matcher] = false;
     }
 
     /// @dev Copies the editable rule fields into the mirror (amounts saturate at uint128).
@@ -481,6 +785,7 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
         m.totalCap = _u128(cfg.totalCap);
         m.minGift = _u128(cfg.minGift);
         m.endTime = cfg.endTime;
+        m.perDonorCap = _u128(cfg.perDonorCap);
     }
 
     // ---- Subscription tuples (the only places they are built) ---------------------------------------------------
@@ -503,6 +808,10 @@ contract TwofoldReactive is AbstractReactive, ITwofoldEvents {
 
     function _feedbackSub(address pledge) internal view returns (Sub memory) {
         return Sub(destChainId, pledge, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
+    }
+
+    function _refillSub(address matcher) internal view returns (Sub memory) {
+        return Sub(destChainId, destUsdc, TRANSFER_TOPIC, REACTIVE_IGNORE, uint256(uint160(matcher)), REACTIVE_IGNORE);
     }
 
     function _approvalSub(address pledge, address matcher) internal view returns (Sub memory) {

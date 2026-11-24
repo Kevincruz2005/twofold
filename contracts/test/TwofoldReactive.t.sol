@@ -101,8 +101,8 @@ contract TwofoldReactiveCreationTest is ReactiveFixture {
 
     function test_pledgeCreatedSubscribesExactTuples() public {
         _createPledge(pledge, matcher, _config());
-        // 1 factory + 3 gift + feedback + approval
-        assertEq(sys.subCount(), 6);
+        // 1 factory + 3 gift + feedback + approval + the matcher's refill feed (v2)
+        assertEq(sys.subCount(), 7);
         _assertSub(sys.subAt(1), ETH_SEPOLIA, USDC_ETH, TRANSFER, IGNORE, uint256(uint160(causeEth)), IGNORE);
         _assertSub(sys.subAt(2), BASE_SEPOLIA, USDC_BASE, TRANSFER, IGNORE, uint256(uint160(causeBase)), IGNORE);
         _assertSub(sys.subAt(3), UNI_SEPOLIA, USDC_UNI, TRANSFER, IGNORE, uint256(uint160(causeUni)), IGNORE);
@@ -110,6 +110,7 @@ contract TwofoldReactiveCreationTest is ReactiveFixture {
         _assertSub(
             sys.subAt(5), BASE_SEPOLIA, USDC_BASE, APPROVAL, uint256(uint160(matcher)), uint256(uint160(pledge)), IGNORE
         );
+        _assertSub(sys.subAt(6), BASE_SEPOLIA, USDC_BASE, TRANSFER, IGNORE, uint256(uint160(matcher)), IGNORE);
     }
 
     function test_pledgeCreatedRecordsCauseIndex() public {
@@ -134,9 +135,9 @@ contract TwofoldReactiveCreationTest is ReactiveFixture {
         address pledge2 = makeAddr("pledge2");
         address matcher2 = makeAddr("matcher2");
         _createPledge(pledge2, matcher2, _config());
-        // only feedback + approval for the second pledge
-        assertEq(sys.subCount(), 8);
-        _assertSub(sys.subAt(6), BASE_SEPOLIA, pledge2, IGNORE, IGNORE, IGNORE, IGNORE);
+        // only feedback + approval (+ matcher2's refill feed) for the second pledge
+        assertEq(sys.subCount(), 10);
+        _assertSub(sys.subAt(7), BASE_SEPOLIA, pledge2, IGNORE, IGNORE, IGNORE, IGNORE);
         bytes32 key = _causeKey(ETH_SEPOLIA, USDC_ETH, causeEth);
         assertEq(rc.subRefs(key), 2);
         assertEq(rc.pledgesByCause(key).length, 2);
@@ -146,7 +147,7 @@ contract TwofoldReactiveCreationTest is ReactiveFixture {
         IReactive.LogRecord memory l = _created(pledge, matcher, _config());
         _react(l);
         _react(l); // same log again
-        assertEq(sys.subCount(), 6);
+        assertEq(sys.subCount(), 7);
 
         // wrong emitter, wrong chain, wrong topic, wrong opCode: nothing happens
         address other = makeAddr("other");
@@ -163,7 +164,7 @@ contract TwofoldReactiveCreationTest is ReactiveFixture {
         l.opCode = 2;
         _react(l);
         assertFalse(rc.isPledge(other));
-        assertEq(sys.subCount(), 6);
+        assertEq(sys.subCount(), 7);
     }
 
     function test_hugeCapsSaturateInMirror() public {
@@ -467,12 +468,12 @@ contract TwofoldReactiveFeedbackTest is ReactiveFixture {
 
     // ---- needsFunds and re-approval (FR-09) ------------------------------------------------------------------------
 
-    function test_insufficientFundsStopsForwardingUntilApproval() public {
+    function test_insufficientFundsFlagFollowsSkipsAndApprovals() public {
         bytes32 key = _gift(3e6);
         _skipped(key, SkipReason.InsufficientAllowance);
         assertTrue(rc.getMirror(pledge).needsFunds);
         _gift(3e6);
-        assertEq(sys.callbackCount(), 1, "nothing sent while needsFunds");
+        assertEq(sys.callbackCount(), 2, "v2: still sent, so the pledge records it as owed on-chain (ADR-022)");
 
         _approval(matcher, pledge, 0);
         assertTrue(rc.getMirror(pledge).needsFunds, "zero approval is not a re-approval");
@@ -484,7 +485,7 @@ contract TwofoldReactiveFeedbackTest is ReactiveFixture {
         _approval(matcher, pledge, 50e6);
         assertFalse(rc.getMirror(pledge).needsFunds);
         _gift(3e6);
-        assertEq(sys.callbackCount(), 2);
+        assertEq(sys.callbackCount(), 3);
     }
 
     function test_insufficientBalanceSetsNeedsFunds() public {
@@ -619,15 +620,16 @@ contract TwofoldReactiveEndTest is ReactiveFixture {
     }
 
     function test_exhaustedLeavesCausesAndUnsubscribesGifts() public {
-        _createPledge(pledge, matcher, _config()); // subs 1..3 gifts, 4 feedback, 5 approval
+        _createPledge(pledge, matcher, _config()); // subs 1..3 gifts, 4 feedback, 5 approval, 6 refill
         _exhaust(pledge);
         TwofoldReactive.Mirror memory m = rc.getMirror(pledge);
         assertTrue(m.ended);
         assertFalse(m.closed);
-        assertEq(sys.unsubCount(), 3);
-        _assertSameTuple(0, 1);
-        _assertSameTuple(1, 2);
-        _assertSameTuple(2, 3);
+        assertEq(sys.unsubCount(), 4);
+        _assertSameTuple(0, 6); // the matcher's last live pledge: refill feed dropped
+        _assertSameTuple(1, 1);
+        _assertSameTuple(2, 2);
+        _assertSameTuple(3, 3);
         assertEq(rc.subRefs(_causeKey(UNI_SEPOLIA, USDC_UNI, causeUni)), 0);
         assertEq(rc.pledgesByCause(_causeKey(UNI_SEPOLIA, USDC_UNI, causeUni)).length, 0);
 
@@ -639,9 +641,9 @@ contract TwofoldReactiveEndTest is ReactiveFixture {
         _createPledge(pledge, matcher, _config());
         _close(pledge);
         assertTrue(rc.getMirror(pledge).closed);
-        assertEq(sys.unsubCount(), 5);
-        _assertSameTuple(3, 4); // feedback
-        _assertSameTuple(4, 5); // approval
+        assertEq(sys.unsubCount(), 6);
+        _assertSameTuple(4, 4); // feedback
+        _assertSameTuple(5, 5); // approval
     }
 
     function test_exhaustedThenClosedUnsubscribesEachTupleOnce() public {
@@ -649,7 +651,7 @@ contract TwofoldReactiveEndTest is ReactiveFixture {
         _exhaust(pledge);
         _close(pledge);
         _close(pledge); // delivered twice
-        assertEq(sys.unsubCount(), 5);
+        assertEq(sys.unsubCount(), 6);
     }
 
     function test_sharedCauseKeepsSubscriptionUntilLastPledgeEnds() public {
@@ -661,17 +663,17 @@ contract TwofoldReactiveEndTest is ReactiveFixture {
 
         _close(pledge);
         assertEq(rc.subRefs(key), 1);
-        assertEq(sys.unsubCount(), 2, "only pledge 1's feedback + approval");
+        assertEq(sys.unsubCount(), 3, "only pledge 1's refill + feedback + approval");
         _react(_transfer(UNI_SEPOLIA, USDC_UNI, donor, causeUni, 2e6));
         assertEq(sys.callbackCount(), 1);
         assertEq(sys.callbackAt(0).config.recipient, p2);
 
         _close(p2);
         assertEq(rc.subRefs(key), 0);
-        assertEq(sys.unsubCount(), 7, "now the 3 gift tuples + pledge 2's two");
-        _assertSameTuple(2, 1);
-        _assertSameTuple(3, 2);
-        _assertSameTuple(4, 3);
+        assertEq(sys.unsubCount(), 9, "now matcher2's refill, the 3 gift tuples and pledge 2's two");
+        _assertSameTuple(4, 1);
+        _assertSameTuple(5, 2);
+        _assertSameTuple(6, 3);
     }
 
     function test_removingAMiddlePledgeKeepsTheOthers() public {
@@ -693,8 +695,8 @@ contract TwofoldReactiveEndTest is ReactiveFixture {
         _close(pledge);
         address p2 = makeAddr("pledge2");
         _createPledge(p2, makeAddr("matcher2"), _config());
-        // subs: 0 factory, 1-5 first pledge, 6-8 gifts again, 9-10 feedback/approval of p2
-        assertEq(abi.encode(sys.subAt(6)), abi.encode(sys.subAt(1)));
+        // subs: 0 factory, 1-6 first pledge, 7-9 gifts again, 10-12 feedback/approval/refill of p2
+        assertEq(abi.encode(sys.subAt(7)), abi.encode(sys.subAt(1)));
         assertEq(rc.subRefs(_causeKey(ETH_SEPOLIA, USDC_ETH, causeEth)), 1);
     }
 

@@ -174,7 +174,7 @@ contract LocalLoopTest is LoopFixture {
         assertTrue(rc.isMatcher(matcher));
         assertEq(rc.getMirror(address(pledge)).perGiftCap, 5e6);
         assertEq(rc.pledgesByCause(factory.causeKey(_config().watch[2]))[0], address(pledge));
-        assertEq(sys.subCount(), 6); // factory + 3 causes + feedback + approval
+        assertEq(sys.subCount(), 7); // factory + 3 causes + feedback + approval + matcher refill
     }
 
     function test_unichainGiftIsMatchedOnBase() public {
@@ -275,21 +275,29 @@ contract LocalLoopFeedbackTest is LoopFixture {
         assertEq(m.periodSpent, 3e6);
     }
 
-    function test_revokedAllowanceThenReapprovalResumesAutomatically() public {
+    function test_revokedAllowanceThenReapprovalPaysEveryHeldGift() public {
         _approve(0);
         _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
         _settle(); // MatchSkipped(InsufficientAllowance)
         assertTrue(pledge.needsFunds());
         assertTrue(rc.getMirror(address(pledge)).needsFunds);
 
-        _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
-        assertEq(sys.callbackCount(), 1, "no callback while the mirror says needs funds");
+        assertEq(pledge.owedCount(), 1, "the first gift is owed, not lost");
 
-        _approve(50e6); // Approval(matcher, pledge, 50e6) on Base Sepolia
+        _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
+        _settle(); // still sent: the pledge records it as owed too
+        assertEq(pledge.owedCount(), 2);
+        assertEq(rc.heldOf(address(pledge)).length, 2);
+
+        _approve(50e6); // Approval(matcher, pledge, 50e6) on Base Sepolia: both held gifts go out
         assertFalse(rc.getMirror(address(pledge)).needsFunds);
+        assertEq(sys.callbackCount(), 4);
+        _settle();
         _remoteGift(UNI_SEPOLIA, USDC_UNI, 2e6);
         _settle();
-        assertEq(usdc.balanceOf(cause), 2e6, "only the gift after re-approval is matched (ADR-009)");
+        assertEq(usdc.balanceOf(cause), 6e6, "every gift is matched once funds return (ADR-022)");
+        assertEq(pledge.owedCount(), 0);
+        assertEq(rc.heldOf(address(pledge)).length, 0);
     }
 
     function test_pauseAndResumeFollowThePledge() public {
@@ -348,9 +356,10 @@ contract LocalLoopFeedbackTest is LoopFixture {
         uint256 before = matcher.balance;
         _matcherDoes(abi.encodeCall(TwofoldPledge.close, ()));
         assertEq(matcher.balance, before + 0.01 ether);
-        assertEq(sys.unsubCount(), 5); // 3 causes + feedback + approval
-        for (uint256 i = 0; i < 5; i++) {
-            assertEq(abi.encode(sys.unsubAt(i)), abi.encode(sys.subAt(i + 1)));
+        assertEq(sys.unsubCount(), 6); // matcher refill + 3 causes + feedback + approval
+        assertEq(abi.encode(sys.unsubAt(0)), abi.encode(sys.subAt(6)));
+        for (uint256 i = 1; i < 6; i++) {
+            assertEq(abi.encode(sys.unsubAt(i)), abi.encode(sys.subAt(i)));
         }
     }
 
