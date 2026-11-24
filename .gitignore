@@ -25,3 +25,7 @@ deployments/*.local.env
 /CLAUDE.md
 /docs/
 deployments/*.local.jsonl
+
+# research data and local notes (never committed)
+*.csv
+*.local.md
