@@ -11,9 +11,20 @@ const las = createPublicClient({ chain: lasna, transport: http(LOGS.lasna.url) }
 const PLEDGE_EVENTS = twofoldPledgeAbi.filter(
   (x) =>
     x.type === "event" &&
-    ["Matched", "MatchSkipped", "Paused", "Resumed", "ConfigUpdated", "CircleUpdated", "Exhausted", "Closed"].includes(
-      x.name,
-    ),
+    [
+      "Matched",
+      "MatchSkipped",
+      "MatchOwed",
+      "OwedForgiven",
+      "GasLow",
+      "TankToppedUp",
+      "Paused",
+      "Resumed",
+      "ConfigUpdated",
+      "CircleUpdated",
+      "Exhausted",
+      "Closed",
+    ].includes(x.name),
 );
 const CREATED = twofoldPledgeAbi.filter((x) => x.type === "event" && x.name === "PledgeCreated");
 const FORWARDED = twofoldReactiveAbi.filter((x) => x.type === "event" && x.name === "GiftForwarded");

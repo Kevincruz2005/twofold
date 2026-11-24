@@ -104,6 +104,25 @@ export const skipped = (key: Hex, reason: number, block: bigint) =>
     PLEDGE,
   );
 
+export const owed = (key: Hex, owedUntil: bigint, block: bigint) =>
+  log(
+    twofoldPledgeAbi,
+    "MatchOwed",
+    {
+      key,
+      originChainId: 1301n,
+      donor: DONOR,
+      token: USDC_UNI,
+      cause: CAUSE,
+      originTxHash: 0xabcn,
+      originLogIndex: 0n,
+      giftAmount: 2_000_000n,
+      owedUntil,
+    },
+    block,
+    PLEDGE,
+  );
+
 export const simple = (name: string, args: Record<string, unknown>, block: bigint) =>
   log(twofoldPledgeAbi, name, args, block, PLEDGE);
 

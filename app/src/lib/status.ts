@@ -45,7 +45,7 @@ export function statusChip(p: PledgeState, now: number, h: Health = {}): StatusL
   if (p.status === "Exhausted") return "Exhausted";
   if (p.rules.endTime > 0 && now > p.rules.endTime + LATE_GRACE) return "Ended";
   if (p.status === "Paused") return "Paused by you";
-  if (needsGas(h)) return "Paused: needs gas";
+  if (p.gasLow || needsGas(h)) return "Paused: needs gas";
   if (needsFunds(p, now, h)) return "Paused: needs funds";
   if (p.rules.periodCap > 0n && spentThisPeriod(p, now) >= p.rules.periodCap) return "Monthly cap reached";
   return "Matching";

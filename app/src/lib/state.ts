@@ -15,6 +15,8 @@ export const SKIP_REASONS = [
   "InsufficientAllowance",
   "InsufficientBalance",
   "TransferFailed",
+  "DonorCapReached",
+  "OwedExpired",
 ] as const;
 export type SkipReasonName = (typeof SKIP_REASONS)[number];
 
@@ -51,7 +53,10 @@ export interface Twin {
   originLogIndex: number;
   /** Lasna tx that forwarded the gift (GiftForwarded), when known. */
   forwardedTx?: Hex;
-  outcome: { kind: "matched"; amount: bigint } | { kind: "skipped"; reason: SkipReasonName };
+  outcome:
+    | { kind: "matched"; amount: bigint; late?: boolean }
+    | { kind: "skipped"; reason: SkipReasonName | "Forgiven" }
+    | { kind: "owed"; owedUntil: number; short: "allowance" | "balance" };
   /** Base Sepolia tx of Matched / MatchSkipped. */
   tx: Hex;
   block: bigint;
@@ -71,6 +76,8 @@ export interface PledgeState {
   needsFunds: boolean;
   /** What the last funds skip was short of, while `needsFunds` is set. */
   fundsShortfall: "allowance" | "balance" | null;
+  /** v2: the gas tank covers fewer than 5 callbacks; new gifts are held on Lasna until a top-up. */
+  gasLow: boolean;
   periodStart: bigint;
   periodSpent: bigint;
   totalSpent: bigint;
@@ -156,6 +163,7 @@ export function reduce(
       status: "Active",
       needsFunds: false,
       fundsShortfall: null,
+      gasLow: false,
       periodStart: 0n,
       periodSpent: 0n,
       totalSpent: 0n,
@@ -193,6 +201,14 @@ export function reduce(
         p.matchCount += 1;
         p.needsFunds = false;
         p.fundsShortfall = null;
+        // an owed gift paid late keeps its place in the feed (ADR-022)
+        const owed = p.twins.find((t) => t.key === a.key && t.outcome.kind === "owed");
+        if (owed) {
+          owed.outcome = { kind: "matched", amount: a.matchAmount, late: true };
+          owed.tx = tx;
+          owed.block = block;
+          break;
+        }
         p.twins.unshift({
           key: a.key,
           originChainId: Number(a.originChainId),
@@ -213,8 +229,26 @@ export function reduce(
         if (reason === "InsufficientAllowance" || reason === "InsufficientBalance") {
           p.needsFunds = true;
           p.fundsShortfall = reason === "InsufficientAllowance" ? "allowance" : "balance";
+          // MatchOwed comes first in the same delivery: label it with this shortfall
+          const owedNow = p.twins.find((t) => t.key === a.key && t.outcome.kind === "owed");
+          if (owedNow && owedNow.outcome.kind === "owed") owedNow.outcome.short = p.fundsShortfall;
         }
         if (reason === "Duplicate") break; // a repeat delivery: not a new twin
+        const earlier = p.twins.find((t) => t.key === a.key && t.outcome.kind === "owed");
+        if (earlier) {
+          // a retry of an owed gift: still short (stays owed) or now final (expired, capped, ...)
+          if (reason !== "InsufficientAllowance" && reason !== "InsufficientBalance") {
+            earlier.outcome = { kind: "skipped", reason };
+            earlier.tx = tx;
+            earlier.block = block;
+          }
+          break;
+        }
+        if (
+          (reason === "InsufficientAllowance" || reason === "InsufficientBalance") &&
+          p.twins.some((t) => t.key === a.key)
+        )
+          break; // the MatchOwed of the same delivery already added it
         p.twins.unshift({
           key: a.key,
           originChainId: Number(a.originChainId),
@@ -229,6 +263,43 @@ export function reduce(
         });
         break;
       }
+      case "MatchOwed": {
+        const a = ev.args;
+        const outcome = {
+          kind: "owed" as const,
+          owedUntil: Number(a.owedUntil),
+          short: p.fundsShortfall ?? ("allowance" as const),
+        };
+        const existing = p.twins.find((t) => t.key === a.key);
+        if (existing) {
+          existing.outcome = outcome;
+          break;
+        }
+        p.twins.unshift({
+          key: a.key,
+          originChainId: Number(a.originChainId),
+          donor: a.donor,
+          giftAmount: a.giftAmount,
+          giftTx: hex32(a.originTxHash),
+          originLogIndex: Number(a.originLogIndex),
+          forwardedTx: forwardedTx.get(`${p.address.toLowerCase()}:${a.key}`),
+          outcome,
+          tx,
+          block,
+        });
+        break;
+      }
+      case "OwedForgiven": {
+        const t = p.twins.find((x) => x.key === ev.args.key);
+        if (t) t.outcome = { kind: "skipped", reason: "Forgiven" };
+        break;
+      }
+      case "GasLow":
+        p.gasLow = true;
+        break;
+      case "TankToppedUp":
+        p.gasLow = false;
+        break;
       case "Paused":
         p.status = "Paused";
         break;
@@ -236,6 +307,7 @@ export function reduce(
         if (p.status === "Paused") p.status = "Active";
         p.needsFunds = false;
         p.fundsShortfall = null;
+        p.gasLow = false;
         break;
       case "ConfigUpdated":
         p.rules = rulesOf(ev.args.config);

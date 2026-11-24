@@ -3,7 +3,7 @@ import { baseTxUrl, lasnaTxUrl, originTxUrl, short, usdc } from "@/lib/format";
 import type { SkipReasonName, Twin } from "@/lib/state";
 
 /** Plain-language skip reasons for the feed. */
-export const SKIP_TEXT: Record<SkipReasonName, string> = {
+export const SKIP_TEXT: Record<SkipReasonName | "Forgiven", string> = {
   Duplicate: "already handled",
   NotActive: "pledge was paused or ended",
   Expired: "after the end date",
@@ -16,6 +16,9 @@ export const SKIP_TEXT: Record<SkipReasonName, string> = {
   InsufficientAllowance: "matcher's allowance too low",
   InsufficientBalance: "matcher's balance too low",
   TransferFailed: "the USDC transfer failed",
+  DonorCapReached: "this donor reached the per-donor cap",
+  OwedExpired: "owed, but not refilled within 14 days",
+  Forgiven: "owed, then released by the matcher",
 };
 
 export function TwinFeed({ twins, limit }: { twins: Twin[]; limit?: number }) {
@@ -51,7 +54,15 @@ export function TwinFeed({ twins, limit }: { twins: Twin[]; limit?: number }) {
             </span>
             <span>
               {t.outcome.kind === "matched" ? (
-                <span className="font-medium">match {usdc(t.outcome.amount)}</span>
+                <span className="font-medium">
+                  match {usdc(t.outcome.amount)}
+                  {t.outcome.late && <span className="font-normal text-neutral-600"> · paid when funds returned</span>}
+                </span>
+              ) : t.outcome.kind === "owed" ? (
+                <span className="font-medium text-amber-900">
+                  owed: the {t.outcome.short === "balance" ? "matcher's USDC balance" : "allowance"} ran short. Paid
+                  automatically on a refill, until {new Date(t.outcome.owedUntil * 1000).toISOString().slice(0, 10)}
+                </span>
               ) : (
                 <span className="font-medium text-amber-900">skipped: {SKIP_TEXT[t.outcome.reason]}</span>
               )}{" "}
