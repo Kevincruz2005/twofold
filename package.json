@@ -9,7 +9,9 @@
     "lint": "pnpm -r --parallel lint",
     "typecheck": "pnpm -r --parallel typecheck",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "verify": "pnpm --filter @twofold/scripts exec tsx verify.ts --out ../deployments/verification-report.md",
+    "status": "pnpm --filter @twofold/scripts exec tsx status.ts"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "8.73.0",
