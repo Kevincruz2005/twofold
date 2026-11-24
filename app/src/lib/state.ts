@@ -37,6 +37,8 @@ export interface RulesView {
   endTime: number;
   minGift: bigint;
   circleOnly: boolean;
+  /** Max matched per donor per period, across chains (v2). 0 = none. */
+  perDonorCap: bigint;
   chainIds: number[];
 }
 
@@ -97,6 +99,7 @@ function rulesOf(cfg: {
   endTime: bigint;
   minGift: bigint;
   circleOnly: boolean;
+  perDonorCap: bigint;
   watch: readonly { chainId: bigint }[];
 }): RulesView {
   return {
@@ -108,6 +111,7 @@ function rulesOf(cfg: {
     endTime: Number(cfg.endTime),
     minGift: cfg.minGift,
     circleOnly: cfg.circleOnly,
+    perDonorCap: cfg.perDonorCap,
     chainIds: cfg.watch.map((w) => Number(w.chainId)),
   };
 }

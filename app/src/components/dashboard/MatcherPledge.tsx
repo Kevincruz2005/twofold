@@ -208,6 +208,14 @@ export function MatcherPledge({
               onChange={(v) => setEdit({ ...edit, minGift: v })}
               error={editErrors.minGift}
             />
+            <TextField
+              id={`donor-${p.address}`}
+              label="Per-donor cap per month (empty = none)"
+              prefix="$"
+              value={edit.perDonor}
+              onChange={(v) => setEdit({ ...edit, perDonor: v })}
+              error={editErrors.perDonor}
+            />
           </div>
           <Checkbox
             id={`co-${p.address}`}

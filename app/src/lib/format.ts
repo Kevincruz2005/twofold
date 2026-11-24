@@ -78,6 +78,7 @@ export function ruleSentence(r: RulesView): string {
   const limits = [`up to ${usd(r.perGiftCap)} per gift`];
   if (r.periodCap > 0n) limits.push(`${usd(r.periodCap)} ${period(r.periodLength)}`);
   if (r.totalCap > 0n) limits.push(`${usd(r.totalCap)} in total`);
+  if (r.perDonorCap > 0n) limits.push(`${usd(r.perDonorCap)} per donor ${period(r.periodLength)}`);
   const chains = ORIGINS.filter((o) => r.chainIds.includes(o.chain.id)).map((o) => o.short);
   const until = r.endTime > 0 ? `, until ${date(r.endTime)}` : "";
   const who = r.circleOnly ? "from your circle" : "from anyone";

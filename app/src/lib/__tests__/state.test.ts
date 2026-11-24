@@ -61,6 +61,7 @@ describe("reduce", () => {
       endTime: 0n,
       minGift: 10_000n,
       circleOnly: true,
+      perDonorCap: 0n,
       watch: [],
       metadataURI: '{"name":"Renamed (testnet)"}',
     };

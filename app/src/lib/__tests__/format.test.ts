@@ -11,6 +11,7 @@ const demo: RulesView = {
   endTime: 0,
   minGift: 1_000_000n,
   circleOnly: false,
+  perDonorCap: 0n,
   chainIds: [11155111, 84532, 1301],
 };
 
@@ -20,6 +21,12 @@ describe("format", () => {
     expect(usd(2_500_000n)).toBe("$2.5");
     expect(usd(10_000n)).toBe("$0.01");
     expect(usdc(20_000_000n)).toBe("20 USDC");
+  });
+
+  it("states a per-donor cap in the promise (v2)", () => {
+    expect(ruleSentence({ ...demo, perDonorCap: 10_000_000n })).toBe(
+      "Matches 1:1, up to $5 per gift, $20 a month and $10 per donor a month, from anyone, on Ethereum, Base and Unichain (testnets).",
+    );
   });
 
   it("formats ratios", () => {

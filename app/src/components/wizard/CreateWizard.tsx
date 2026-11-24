@@ -296,6 +296,16 @@ export function CreateWizard() {
               error={shown("minGift")}
               hint="Smaller gifts are ignored, so dust can't drain the gas tank."
             />
+            <TextField
+              id="perDonor"
+              label="Per-donor cap per month (empty = none)"
+              prefix="$"
+              inputMode="decimal"
+              value={form.perDonor}
+              onChange={(v) => set("perDonor", v)}
+              error={shown("perDonor")}
+              hint="Counted across every chain, so one donor can't take the whole budget by splitting a gift."
+            />
           </div>
           <Checkbox
             id="circleOnly"

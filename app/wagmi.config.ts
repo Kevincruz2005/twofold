@@ -11,7 +11,14 @@ export default defineConfig({
     foundry({
       project: "../contracts",
       forge: { build: false },
-      include: ["TwofoldFactory.sol/**", "TwofoldPledge.sol/**", "TwofoldReactive.sol/**"],
+      include: [
+        "TwofoldFactory.sol/**",
+        "TwofoldPledge.sol/**",
+        "TwofoldReactive.sol/**",
+        "TwofoldChallenge.sol/**",
+        "TwofoldChallengeFactory.sol/**",
+        "TwofoldChallengeReactive.sol/**",
+      ],
     }),
   ],
 });

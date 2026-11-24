@@ -29,6 +29,8 @@ export interface PledgeForm {
   total: string;
   endDate: string; // YYYY-MM-DD, campaign only
   minGift: string;
+  /** Per-donor cap per 30 days, across chains ("" = none). */
+  perDonor: string;
   circleOnly: boolean;
   circle: string;
   approve: string;
@@ -48,6 +50,7 @@ export const DEMO_FORM: PledgeForm = {
   total: "",
   endDate: "",
   minGift: "1",
+  perDonor: "",
   circleOnly: false,
   circle: "",
   approve: "60",
@@ -123,6 +126,8 @@ export function validate(f: PledgeForm, now: number, account?: Address): Errors 
   const monthly = f.monthly.trim() === "" ? 0n : toUsdc(f.monthly);
   if (monthly === undefined) e.monthly = "Enter an amount, or leave empty for no monthly cap.";
 
+  if (f.perDonor.trim() !== "" && !toUsdc(f.perDonor))
+    e.perDonor = "Enter an amount above $0, or leave empty for no per-donor cap.";
   const minGift = toUsdc(f.minGift);
   if (minGift === undefined || minGift < 10_000n)
     e.minGift = "The smallest gift to match must be at least $0.01. (code 5)";
@@ -162,7 +167,7 @@ export function validate(f: PledgeForm, now: number, account?: Address): Errors 
 /** Errors that belong to one wizard step. */
 export const STEP_FIELDS: Record<"cause" | "rules" | "chains" | "confirm", (field: string) => boolean> = {
   cause: (k) => k === "name" || k === "payoutCause",
-  rules: (k) => ["ratioBps", "perGift", "monthly", "total", "endDate", "minGift", "circle"].includes(k),
+  rules: (k) => ["ratioBps", "perGift", "monthly", "total", "endDate", "minGift", "perDonor", "circle"].includes(k),
   chains: (k) => k === "chains" || k.startsWith("cause."),
   confirm: (k) => k === "approve" || k === "gasTankEth",
 };
@@ -170,16 +175,19 @@ export const STEP_FIELDS: Record<"cause" | "rules" | "chains" | "confirm", (fiel
 /** The on-chain struct for `TwofoldFactory.createPledge`. Call only after `validate` returns no errors. */
 export function toPledgeConfig(f: PledgeForm) {
   const monthly = f.monthly.trim() === "" ? 0n : (toUsdc(f.monthly) ?? 0n);
+  const perDonor = capOf(f.perDonor);
   return {
     payoutCause: getAddress(f.payoutCause.trim()),
     ratioBps: f.ratioBps,
     perGiftCap: toUsdc(f.perGift) ?? 0n,
     periodCap: monthly,
-    periodLength: monthly > 0n ? PERIOD_30_DAYS : 0,
+    // a per-donor cap is per period too, so it also needs the 30-day period (contract code 11)
+    periodLength: monthly > 0n || perDonor > 0n ? PERIOD_30_DAYS : 0,
     totalCap: f.total.trim() === "" ? 0n : (toUsdc(f.total) ?? 0n),
     endTime: BigInt(f.mode === "campaign" ? endTimeOf(f.endDate) : 0),
     minGift: toUsdc(f.minGift) ?? 0n,
     circleOnly: f.circleOnly,
+    perDonorCap: perDonor,
     watch: enabledChains(f).map((id) => ({
       chainId: BigInt(id),
       token: deployments.usdc[id] as Address,
@@ -201,6 +209,7 @@ export function rulesOfForm(f: PledgeForm): RulesView {
     endTime: f.mode === "campaign" ? endTimeOf(f.endDate) : 0,
     minGift: toUsdc(f.minGift) ?? 0n,
     circleOnly: f.circleOnly,
+    perDonorCap: capOf(f.perDonor),
     chainIds: enabledChains(f),
   };
 }
@@ -222,7 +231,13 @@ export interface EditForm {
   total: string;
   endDate: string;
   minGift: string;
+  perDonor: string;
   circleOnly: boolean;
+}
+
+/** An optional cap field: empty or invalid means none (0). */
+function capOf(v: string): bigint {
+  return v.trim() === "" ? 0n : (toUsdc(v) ?? 0n);
 }
 
 function usdString(v: bigint): string {
@@ -238,6 +253,7 @@ export function editFormOf(r: RulesView): EditForm {
     total: r.totalCap > 0n ? usdString(r.totalCap) : "",
     endDate: r.endTime > 0 ? new Date(r.endTime * 1000).toISOString().slice(0, 10) : "",
     minGift: usdString(r.minGift),
+    perDonor: r.perDonorCap > 0n ? usdString(r.perDonorCap) : "",
     circleOnly: r.circleOnly,
   };
 }
@@ -257,6 +273,7 @@ export function validateEdit(e: EditForm, now: number, totalSpent: bigint): Part
     else if (t <= totalSpent) out.total = "The total cap must be above what is already matched. (code 10)";
   }
   if (e.endDate && endTimeOf(e.endDate) <= now) out.endDate = "The end date must be in the future. (code 7)";
+  if (e.perDonor.trim() !== "" && !toUsdc(e.perDonor)) out.perDonor = "Enter an amount above $0 or leave empty.";
   return out;
 }
 
@@ -266,16 +283,18 @@ export function toUpdatedConfig(
   e: EditForm,
 ) {
   const monthly = e.monthly.trim() === "" ? 0n : (toUsdc(e.monthly) ?? 0n);
+  const perDonor = capOf(e.perDonor);
   return {
     payoutCause: p.payoutCause,
     ratioBps: e.ratioBps,
     perGiftCap: toUsdc(e.perGift) ?? 0n,
     periodCap: monthly,
-    periodLength: monthly > 0n ? PERIOD_30_DAYS : 0,
+    periodLength: monthly > 0n || perDonor > 0n ? PERIOD_30_DAYS : 0,
     totalCap: e.total.trim() === "" ? 0n : (toUsdc(e.total) ?? 0n),
     endTime: BigInt(endTimeOf(e.endDate)),
     minGift: toUsdc(e.minGift) ?? 0n,
     circleOnly: e.circleOnly,
+    perDonorCap: perDonor,
     watch: p.watch.map((w) => ({ chainId: BigInt(w.chainId), token: w.token, cause: w.cause })),
     metadataURI: p.metadataURI,
   };
