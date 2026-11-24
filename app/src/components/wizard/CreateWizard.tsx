@@ -12,6 +12,7 @@ import {
   circleOf,
   defaultApproval,
   DEMO_FORM,
+  PRESETS,
   EMPTY_FORM,
   RATIO_OPTIONS,
   rulesOfForm,
@@ -218,6 +219,28 @@ export function CreateWizard() {
           <h2 id="rules-h" className="text-xl font-semibold">
             Rules
           </h2>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium">Start from a preset (you can change everything)</legend>
+            <div className="flex flex-wrap gap-2">
+              {PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  title={p.hint}
+                  onClick={() => setForm(p.apply)}
+                  className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                >
+                  {p.label}
+                </button>
+              ))}
+              <a
+                href="/new/challenge"
+                className="rounded-full border border-dashed border-neutral-400 px-3 py-1 text-sm hover:bg-neutral-50"
+              >
+                A lump sum when a goal is met →
+              </a>
+            </div>
+          </fieldset>
           <fieldset className="flex gap-4 text-sm">
             <legend className="mb-1 text-sm font-medium">Kind of pledge</legend>
             {(["standing", "campaign"] as const).map((m) => (

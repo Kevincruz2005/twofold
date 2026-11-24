@@ -102,3 +102,13 @@ describe("wizard helpers", () => {
     expect(defaultApproval(f({ mode: "campaign", total: "100" }))).toBe("100");
   });
 });
+
+describe("presets", () => {
+  it("every preset yields a valid form with the demo cause", async () => {
+    const { PRESETS, DEMO_FORM, validate } = await import("../config");
+    for (const p of PRESETS) {
+      const f = { ...p.apply(DEMO_FORM), circle: p.id === "team" ? "0x00000000000000000000000000000000000000d0" : "" };
+      expect(validate(f, Math.floor(Date.now() / 1000)), p.id).toEqual({});
+    }
+  });
+});

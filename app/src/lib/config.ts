@@ -57,6 +57,74 @@ export const DEMO_FORM: PledgeForm = {
   gasTankEth: "0.005",
 };
 
+/** One-click rule presets for the most common promises; the sponsor can still edit every field after. */
+export const PRESETS: { id: string; label: string; hint: string; apply: (f: PledgeForm) => PledgeForm }[] = [
+  {
+    id: "monthly",
+    label: "Match up to $100 a month",
+    hint: "1:1, $25 per gift, $100 a month, no end date.",
+    apply: (f) => ({
+      ...f,
+      mode: "standing",
+      ratioBps: 10_000,
+      perGift: "25",
+      monthly: "100",
+      total: "",
+      endDate: "",
+      perDonor: "",
+      circleOnly: false,
+    }),
+  },
+  {
+    id: "campaign",
+    label: "Campaign: $500 until a date",
+    hint: "1:1, $50 per gift, $500 in total, ends in 30 days.",
+    apply: (f) => ({
+      ...f,
+      mode: "campaign",
+      ratioBps: 10_000,
+      perGift: "50",
+      monthly: "",
+      total: "500",
+      endDate: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+      perDonor: "",
+      circleOnly: false,
+    }),
+  },
+  {
+    id: "fair",
+    label: "Fair share: $10 per donor",
+    hint: "1:1, $10 per gift and per donor a month, $200 a month, so many donors share the match.",
+    apply: (f) => ({
+      ...f,
+      mode: "standing",
+      ratioBps: 10_000,
+      perGift: "10",
+      monthly: "200",
+      total: "",
+      endDate: "",
+      perDonor: "10",
+      circleOnly: false,
+    }),
+  },
+  {
+    id: "team",
+    label: "Match my team's gifts",
+    hint: "Employer match: 1:1 for addresses in your circle only, $50 per gift, $500 a month.",
+    apply: (f) => ({
+      ...f,
+      mode: "standing",
+      ratioBps: 10_000,
+      perGift: "50",
+      monthly: "500",
+      total: "",
+      endDate: "",
+      perDonor: "",
+      circleOnly: true,
+    }),
+  },
+];
+
 export const EMPTY_FORM: PledgeForm = {
   ...DEMO_FORM,
   name: "",
