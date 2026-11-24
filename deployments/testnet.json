@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-23T03:46:45Z",
+  "updatedAt": "2026-11-24T06:28:28Z",
   "lasna": {
     "chainId": 5318007,
     "TwofoldReactive": {
@@ -269,6 +269,12 @@
         "totalCap": "0",
         "minGift": "1",
         "circleOnly": false
+      },
+      "closed": {
+        "closeTx": "0xb78c2887b86a2f53a9a2e094e376e7b89424882ee863dfca5e84a8e247106a0c",
+        "refundedEth": "0.000995705281",
+        "via": "app /me as donor2",
+        "reason": "retired before the demo recording (T-22)"
       }
     },
     {
@@ -312,6 +318,50 @@
         "totalCap": "0",
         "minGift": "1",
         "circleOnly": true
+      }
+    },
+    {
+      "label": "ui-wizard-pledge",
+      "address": "0x454E392ba2e80b0911D6725277fcac392B6Ec57A",
+      "chain": "baseSepolia",
+      "createTx": "0x15f2717f7df7d7a2a72ca2e9832f8d1eeb91edf1bb05c04ce76348f8eb4d90e3",
+      "approveTx": "0x7924660c0dd406083b6d124c79dc65df96d2825a97b1c79509797cc1c17dbfcf",
+      "block": 62800984,
+      "gasTankWei": "5000000000000000",
+      "approvedUsdc": "60",
+      "rules": {
+        "ratioBps": 10000,
+        "perGiftCap": "5",
+        "periodCap": "20",
+        "periodDays": 30,
+        "totalCap": "0",
+        "minGift": "1",
+        "circleOnly": false
+      },
+      "createdWith": "app /new wizard (matcher wallet in the browser), T-13",
+      "dashboardControls": {
+        "pauseTx": "0x57b750aec196b693dc930c2f7ebfd5e0cd1e7005773c0e52ae76f1f8d786db48",
+        "resumeTx": "0x38dfdca031232027785f4bc690fcc87046d0b79f0869be71277fd1211ae34509",
+        "approveZeroTx": "0xf8aae654b799c4f7d4c728dd00829dcb6b30038c27442c22e01a4a4056856ffb",
+        "reapprove40Tx": "0x56f80eecf2e68078fb36a8fc92cfdbf916d6dde5602d2873e1552ff7cb2f9e93",
+        "editRulesCap4Tx": "0xc6e637f4fbdbf903e58e75bf24a84a930d326105a4f345440f7823bf99019820",
+        "editRulesCap5Tx": "0x4bdc55d95bb20e04e493011c02fd47e5aef81d8c9d078114cc8cd4d54d9a4b5f",
+        "gasTopUp": {
+          "ethAdded": "0.002",
+          "observed": "tank 0.004997 -> 0.006993 ETH between blocks 62897142 and 62897689; tx not indexed by the explorer"
+        }
+      }
+    },
+    {
+      "label": "ui-wizard-rehearsal",
+      "address": "0x58768581d68879D3EeE1e8984c8386F9cCe4e64f",
+      "chain": "baseSepolia",
+      "createdWith": "app /new wizard, first rehearsal",
+      "closed": {
+        "closeTx": "0x6f8db60dd54c9abc8b269f56a8d13b5cc8bde700c159bff1d6d1647f9411c3c4",
+        "refundedEth": "0.005",
+        "via": "app /me Close and refund gas",
+        "reason": "superseded by ui-wizard-pledge"
       }
     }
   ],
@@ -975,6 +1025,282 @@
       "task": "T-22",
       "pledge": "0xD215549E328c6584AF1Da4e83Cd2bE6Fd548f4eb",
       "expected": "sender not in the circle: no GiftForwarded, no callback"
+    },
+    {
+      "label": "ui-pledge-first-match",
+      "task": "T-13",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0xab5f0c6099644c739541c51847dc4699b97e56fe89494c8a5cced650eb49810f",
+        "block": 68630235,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795482663
+      },
+      "key": "0x29c65027d5b495a8d779bbe332b832c2ccb99bdea05d4432d822249c9bee900f",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x273f0750f1a1f5ba7c19ca7a773f9a38fa1e67f670dc6bea670c528b6047e4f3",
+        "block": 9098612,
+        "timestamp": 1795482662,
+        "pledges": [
+          "0x454E392ba2e80b0911D6725277fcac392B6Ec57A"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+          "tx": "0x90dbf390469d479944a9721c564f86469e1246b47038f13e177fdd8aa96ee9dc",
+          "block": 62803978,
+          "event": "Matched",
+          "timestamp": 1795482664,
+          "matchUsdc": "2"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+        "tx": "0x90dbf390469d479944a9721c564f86469e1246b47038f13e177fdd8aa96ee9dc",
+        "block": 62803978,
+        "event": "Matched",
+        "timestamp": 1795482664,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 1,
+      "pledge": "0x454E392ba2e80b0911D6725277fcac392B6Ec57A",
+      "expected": "first gift to the wizard-created pledge is matched",
+      "observed": {
+        "result": "Matched 2"
+      }
+    },
+    {
+      "label": "ui-give-per-gift-cap",
+      "task": "T-13",
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0xf5d6ee6df2fee0bc4db29c9b98b8a0111b25fcb0619718b6f893608f4b573dfc",
+        "block": 12199378,
+        "logIndex": 0,
+        "amountUsdc": "8",
+        "timestamp": 1795483020
+      },
+      "key": "0x2107de785007d0bc1e8d720f558be5f06c237b2b87013263a73f8d6ee8f066e5",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x1194d1c5c26a469fc03485d0358212c16238a37807f16b72716eed6f8cc4f089",
+        "block": 9098949,
+        "timestamp": 1795483023,
+        "pledges": [
+          "0x454E392ba2e80b0911D6725277fcac392B6Ec57A"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+          "tx": "0x5211f540df827dcb65fb7fda4a9e0ce2d3d93ae570b44289052930689cf7d4ae",
+          "block": 62805780,
+          "event": "Matched",
+          "timestamp": 1795483024,
+          "matchUsdc": "5"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+        "tx": "0x5211f540df827dcb65fb7fda4a9e0ce2d3d93ae570b44289052930689cf7d4ae",
+        "block": 62805780,
+        "event": "Matched",
+        "timestamp": 1795483024,
+        "matchUsdc": "5"
+      },
+      "latencySeconds": 4,
+      "pledge": "0x454E392ba2e80b0911D6725277fcac392B6Ec57A",
+      "expected": "8 USDC sent with the card's Give button is matched at the $5 per-gift cap",
+      "observed": {
+        "result": "Matched 5"
+      }
+    },
+    {
+      "label": "dashboard-resume-matched",
+      "task": "T-15",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0xf382a9d26bfabf80e1f55d35ea9e5874eabfb8030e951316ff796bd488855603",
+        "block": 68647176,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795499604
+      },
+      "key": "0x764b9b8afe99baf64ccce30033ac6cd7e6d789c9920f9956634d1ea1b53b9c30",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0xe87e67056c93890eac90cde9f9bb2c1f344e01612bfa9f605a4820b9598d63ef",
+        "block": 9114599,
+        "timestamp": 1795499603,
+        "pledges": [
+          "0x454E392ba2e80b0911D6725277fcac392B6Ec57A"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+          "tx": "0xe479a2555fea3b1ff94de7f005c693d92a8f42f745347d03c081e7ab18f25f10",
+          "block": 62888681,
+          "event": "Matched",
+          "timestamp": 1795499605,
+          "matchUsdc": "2"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+        "tx": "0xe479a2555fea3b1ff94de7f005c693d92a8f42f745347d03c081e7ab18f25f10",
+        "block": 62888681,
+        "event": "Matched",
+        "timestamp": 1795499605,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 1,
+      "pledge": "0x454E392ba2e80b0911D6725277fcac392B6Ec57A",
+      "expected": "after Resume on /me, matching continues",
+      "observed": {
+        "result": "Matched 2"
+      },
+      "setup": {
+        "resumeTx": "0x38dfdca031232027785f4bc690fcc87046d0b79f0869be71277fd1211ae34509"
+      }
+    },
+    {
+      "label": "dashboard-allowance-zero-skipped",
+      "task": "T-15",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0xe1db64e6d66dff4d302851a013744f82492625036e94806942a5acc535542ac1",
+        "block": 68647818,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795500246
+      },
+      "key": "0x934e12026a57dd2e99a9204d7e23ef1dd6379c0ebc71026a43754c556970e2dc",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x23726a3901c43075e408694969fa7e38aff05a8be7e17d33d97517f1b2d8154a",
+        "block": 9115204,
+        "timestamp": 1795500245,
+        "pledges": [
+          "0x454E392ba2e80b0911D6725277fcac392B6Ec57A"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+          "tx": "0x0637641390ace6c0b10f2258fa34a563777842014d26673368e3ee03be8b47d9",
+          "block": 62891894,
+          "event": "MatchSkipped",
+          "timestamp": 1795500247,
+          "reason": "InsufficientAllowance"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+        "tx": "0x0637641390ace6c0b10f2258fa34a563777842014d26673368e3ee03be8b47d9",
+        "block": 62891894,
+        "event": "MatchSkipped",
+        "timestamp": 1795500247,
+        "reason": "InsufficientAllowance"
+      },
+      "latencySeconds": 1,
+      "pledge": "0x454E392ba2e80b0911D6725277fcac392B6Ec57A",
+      "expected": "allowance re-approved to 0 on /me: skipped InsufficientAllowance",
+      "observed": {
+        "result": "MatchSkipped reason 9"
+      },
+      "setup": {
+        "approveZeroTx": "0xf8aae654b799c4f7d4c728dd00829dcb6b30038c27442c22e01a4a4056856ffb"
+      }
+    },
+    {
+      "label": "dashboard-reapprove-auto-resumed",
+      "task": "T-15",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0xecebe13c86a335e66914c711f9d502f13c9c8810c63a295070a14d908cd61c7a",
+        "block": 68648868,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795501296
+      },
+      "key": "0xbe5245671ccddaa4c6e1d2004659b659db88034e5e21f5098f0a612be8ea0f71",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x45b2613a96eee1dbcaaf4a7adccc4aea83d2dd653e6fbeb7c3838000df7ef728",
+        "block": 9116194,
+        "timestamp": 1795501295,
+        "pledges": [
+          "0x454E392ba2e80b0911D6725277fcac392B6Ec57A"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+          "tx": "0x8ff10eee4002a52459ec86d41c944128f8895f0b28439d8d79612da79c7a51dd",
+          "block": 62897142,
+          "event": "Matched",
+          "timestamp": 1795501297,
+          "matchUsdc": "2"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x454e392ba2e80b0911d6725277fcac392b6ec57a",
+        "tx": "0x8ff10eee4002a52459ec86d41c944128f8895f0b28439d8d79612da79c7a51dd",
+        "block": 62897142,
+        "event": "Matched",
+        "timestamp": 1795501297,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 1,
+      "pledge": "0x454E392ba2e80b0911D6725277fcac392B6Ec57A",
+      "expected": "re-approving 40 on /me resumes matching with no refresh() (ADR-021)",
+      "observed": {
+        "result": "Matched 2; no Resumed event between the skip and this match"
+      },
+      "setup": {
+        "reapprove40Tx": "0x56f80eecf2e68078fb36a8fc92cfdbf916d6dde5602d2873e1552ff7cb2f9e93"
+      }
+    },
+    {
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0xd4dd8cb750f1a46fc5d225d50a3ea7e85722ae6392edb0d6faa577dcd7d4d548",
+        "block": 68630838,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795483266
+      },
+      "key": "0xae99c3a861756eab7009f97a8991e6d76b0d0fa1400b87a6af0d1dfff18a4879",
+      "label": "dashboard-paused-not-forwarded",
+      "task": "T-15",
+      "pledge": "0x454E392ba2e80b0911D6725277fcac392B6Ec57A",
+      "expected": "while paused from /me the reactive mirror forwards nothing: no GiftForwarded, no callback, no gas spent",
+      "observed": {
+        "result": "no GiftForwarded and no Matched/MatchSkipped for this key (donate.ts --wait timed out after 180 s)"
+      },
+      "setup": {
+        "pauseTx": "0x57b750aec196b693dc930c2f7ebfd5e0cd1e7005773c0e52ae76f1f8d786db48"
+      }
     }
   ]
 }
