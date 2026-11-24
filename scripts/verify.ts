@@ -198,10 +198,13 @@ for (const p of pledges) {
     const id = originId(e.originChainId, e.originTxHash, e.originLogIndex);
     const oc = chainById.get(e.originChainId);
     if (oc && !origin.has(id)) {
-      const client = createPublicClient({ chain: oc.chain, transport: http(oc.logsRpc) }) as PublicClient;
+      // Point lookups go to the send RPC first: public endpoints may prune old receipts (Sepolia publicnode, 2026-11-24).
+      const clients = [...new Set([oc.rpc, oc.logsRpc])].map(
+        (url) => createPublicClient({ chain: oc.chain, transport: http(url) }) as PublicClient,
+      );
       const hash = `0x${e.originTxHash.toString(16).padStart(64, "0")}` as Hex;
       try {
-        const r = await client.getTransactionReceipt({ hash });
+        const { client, r } = await receiptFrom(clients, hash);
         const l = r.logs.find((x) => x.logIndex === e.originLogIndex);
         const b = await client.getBlock({ blockNumber: r.blockNumber });
         giftTime.set(id, Number(b.timestamp));
@@ -310,3 +313,16 @@ if (latencies.length) {
 writeFileSync(outPath, lines.join("\n"));
 console.error(`wrote ${outPath}: ${report.passed ? "PASS" : "FAIL"}`);
 process.exit(report.passed ? 0 : 1);
+
+/** The receipt from the first client that has it, with that client (for the matching block lookup). */
+async function receiptFrom(clients: PublicClient[], hash: Hex) {
+  let last: unknown;
+  for (const client of clients) {
+    try {
+      return { client, r: await client.getTransactionReceipt({ hash }) };
+    } catch (err) {
+      last = err;
+    }
+  }
+  throw last;
+}
