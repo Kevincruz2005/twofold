@@ -78,6 +78,13 @@ gift on its origin chain, the reactive transaction on Lasna, and one callback pe
 6. Lasna counts gift #3: raised 3 of 3 USDC · [`0xdd5a15c8…1677`](https://lasna.reactscan.net/tx/0xdd5a15c89284998e97958e220a4de2876066b565676df6b7f32206d01c8e1677)
 7. challenge pays the 3 USDC grant (ChallengeUnlocked) · [`0x831c33cb…6cdd`](https://sepolia.basescan.org/tx/0x831c33cb91a8a8ccb503188a973408497a79b9f5fe0d7df5576f6e2b34766cdd)
 
+**A missed deadline expires by itself** (Lasna Cron, nobody calls anything):
+
+1. a sponsor offers 1 USDC if donors raise 100 USDC by 09:50 UTC (it won't be reached) · [`0x42b9a0bc…d0a6`](https://sepolia.basescan.org/tx/0x42b9a0bc1d95a4a0f51919a69dc20d96bc7b0b8bccc9905bec0efd5443d7d0a6)
+2. Lasna's Cron emitter ticks (Cron10000, block 9,140,000, 13:23:26 UTC), past the deadline and its 1 h grace · [`0xf880a2c8…b599`](https://lasna.reactscan.net/tx/0xf880a2c88d52984fba31a84b7c60f2d50dadebd4a7234bb71cf4f3a18d4db599)
+3. the challenge RC scans live challenges, finds this one overdue and requests expire(); activeCount 1 -> 0, so it unsubscribes from Cron · [`0x2d9766c9…b920`](https://lasna.reactscan.net/tx/0x2d9766c93a458c7884c38b462359e2bfdaca3529db3e8334cde3fce29192b920)
+4. the challenge expires and refunds 0.000999 ETH of gas tank to the sponsor: ChallengeExpired · [`0xf8f793e2…cf86`](https://sepolia.basescan.org/tx/0xf8f793e27c59cbd541d11d11eb477aa9936695739f4350bc6fd4a49e42bfcf86)
+
 **Checked on chain:** [`deployments/verification-report.md`](deployments/verification-report.md) — all 15 invariants hold over
 every pledge and challenge, v1 and v2 (caps, fixed payee, one match per gift, no self-matching, owed gifts paid inside their
 window, per-donor caps, and challenge goals **recounted from the origin chains** without trusting Lasna). Median gift → match
@@ -97,7 +104,7 @@ three chains, which could also fake gifts.
 | Proves where a gift came from: the pledge only accepts callbacks from the proxy carrying this RC's address | Without it, anyone could call `matchGift` with a made-up gift | `test/TwofoldPledge.t.sol` (auth), `verify.ts` I-8 | every match tx above was sent by the proxy |
 | Holds gifts a sponsor can't fund, and re-sends them on a re-approval, on **USDC arriving in the sponsor's wallet**, on a tank top-up, or after each match | Nothing on Base knows a promise is pending *and* that the wallet was just refilled | `test/e2e/Simulator.t.sol`, `test/TwofoldReactiveV2.t.sol` | refill / re-approval / gas runs above |
 | Sums a challenge's gifts across chains and asks for the grant the moment the goal is reached | No chain sees the other chains' gifts | `test/e2e/ChallengeLoop.t.sol` | challenge run above |
-| Keeps a **Cron** heartbeat only while a challenge is live: expires missed deadlines, retries owed grants | Contracts can't wake themselves up | `test/TwofoldChallengeReactive.t.sol` | Cron emitter and topic verified on Lasna |
+| Keeps a **Cron** heartbeat only while a challenge is live: expires missed deadlines, retries owed grants | Contracts can't wake themselves up | `test/TwofoldChallengeReactive.t.sol` | missed-deadline run below: expired 4 s after a Cron tick, RC unsubscribed |
 | Subscribes and unsubscribes per cause and per sponsor as pledges start and end (exact tuples) | — | the simulator only delivers logs to active subscriptions | |
 | Mirrors caps, pauses and per-donor totals so it never pays for a callback that would be skipped | — | `test/gas/ReactGas.t.sol` (every path < 900k gas) | dust and capped gifts never reach Base |
 

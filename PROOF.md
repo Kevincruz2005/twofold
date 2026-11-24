@@ -284,6 +284,13 @@ Result: raised 1 -> 2 -> 3 USDC across Unichain, Ethereum and Base Sepolia; gran
 
 Result: gift 2 held (no callback) while gasLow; 0.001 ETH top-up -> TankToppedUp -> released and matched ~3 s later; gasLow cleared.
 
+**A missed deadline expires by itself** (Lasna Cron, nobody calls anything):
+
+1. a sponsor offers 1 USDC if donors raise 100 USDC by 09:50 UTC (it won't be reached) · [`0x42b9a0bc…d0a6`](https://sepolia.basescan.org/tx/0x42b9a0bc1d95a4a0f51919a69dc20d96bc7b0b8bccc9905bec0efd5443d7d0a6)
+2. Lasna's Cron emitter ticks (Cron10000, block 9,140,000, 13:23:26 UTC), past the deadline and its 1 h grace · [`0xf880a2c8…b599`](https://lasna.reactscan.net/tx/0xf880a2c88d52984fba31a84b7c60f2d50dadebd4a7234bb71cf4f3a18d4db599)
+3. the challenge RC scans live challenges, finds this one overdue and requests expire(); activeCount 1 -> 0, so it unsubscribes from Cron · [`0x2d9766c9…b920`](https://lasna.reactscan.net/tx/0x2d9766c93a458c7884c38b462359e2bfdaca3529db3e8334cde3fce29192b920)
+4. the challenge expires and refunds 0.000999 ETH of gas tank to the sponsor: ChallengeExpired · [`0xf8f793e2…cf86`](https://sepolia.basescan.org/tx/0xf8f793e27c59cbd541d11d11eb477aa9936695739f4350bc6fd4a49e42bfcf86)
+
 ### Soak and verification
 
 A soak round runs every 6 hours (`.github/workflows/soak.yml`); rounds are on the `soak-log` branch and summarised daily in

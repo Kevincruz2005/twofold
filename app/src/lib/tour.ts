@@ -139,6 +139,16 @@ export function tourChapters(): TourChapter[] {
       ],
       result: ch.observed?.result,
     });
+  const cron = byLabel("v2-cron-expires-missed-challenge");
+  if (cron)
+    out.push({
+      id: "cron",
+      title: "A missed deadline expires by itself",
+      claim: "A challenge that misses its goal closes on time and refunds its gas tank, with nobody calling anything.",
+      why: "Contracts can't wake themselves up. While a challenge is live, the challenge RC subscribes to Lasna's Cron stream; a tick past the deadline requests expire(), and with no challenge left live it unsubscribes, so idle ticks cost nothing.",
+      steps: stored(cron),
+      result: cron.observed?.result,
+    });
   if (cap)
     out.push({
       id: "donor-cap",
