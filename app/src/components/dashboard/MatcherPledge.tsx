@@ -17,7 +17,7 @@ import {
   type EditForm,
 } from "@/lib/config";
 import { deployments } from "@/lib/deployments";
-import { ruleSentence } from "@/lib/format";
+import { ruleSentence, usdc } from "@/lib/format";
 import type { PledgeState } from "@/lib/state";
 import { needsManualResume, statusChip, type Health } from "@/lib/status";
 import { wagmiConfig } from "@/lib/wagmi";
@@ -45,6 +45,7 @@ export function MatcherPledge({
   const [editing, setEditing] = useState(false);
   const [circleText, setCircleText] = useState(p.circle.join("\n"));
   const ended = p.status === "Closed" || p.status === "Exhausted";
+  const owedNow = p.twins.filter((t) => t.outcome.kind === "owed" && t.outcome.owedUntil >= now);
   const status = statusChip(p, now, health);
   const editErrors = validateEdit(edit, now, p.totalSpent);
   const diff = circleDiff(p.circle, circleText);
@@ -67,6 +68,46 @@ export function MatcherPledge({
       </header>
       <p className="text-sm text-neutral-700">{ruleSentence(p.rules)}</p>
       {healthPanel}
+
+      {owedNow.length > 0 && (
+        <section
+          aria-label="Owed gifts"
+          className="flex flex-col gap-2 rounded border border-amber-200 bg-amber-50 p-3 text-sm"
+        >
+          <p className="font-medium text-amber-950">
+            You owe {owedNow.length} {owedNow.length === 1 ? "gift" : "gifts"}. They are paid automatically as soon as
+            you re-approve or add USDC; or release one so it is never matched.
+          </p>
+          <ul className="flex flex-col gap-1">
+            {owedNow.map((t) => (
+              <li key={t.key} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {usdc(t.giftAmount)} gift · owed until{" "}
+                  {t.outcome.kind === "owed" ? new Date(t.outcome.owedUntil * 1000).toISOString().slice(0, 10) : ""}
+                </span>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm("Release this gift? It will never be matched."))
+                      run("Forgive owed gift", () =>
+                        writeContract(wagmiConfig, {
+                          ...chain,
+                          address: p.address,
+                          abi: twofoldPledgeAbi,
+                          functionName: "forgive",
+                          args: [t.key],
+                        }),
+                      );
+                  }}
+                >
+                  Release
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {!ended && (
         <div className="flex flex-wrap gap-2">
