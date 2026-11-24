@@ -53,7 +53,37 @@ contract MatchGiftGasTest is PledgeFixture {
         assertEq(pledge.matchCount(), 1);
         assertLt(worst, 250_000);
         // with ~30k of transaction + proxy overhead (live first match: 239k tx vs 209k here), 1.5x the worst
-        // transaction still fits the 400k callback gas limit set in TwofoldReactive
-        assertLe(((worst + 30_000) * 3) / 2, 400_000);
+        // transaction still fits the 480k callback gas limit set in TwofoldReactive
+        assertLe(((worst + 30_000) * 3) / 2, 480_000);
+    }
+
+    /// v2 worst case (ADR-022/023): the same as above, but the gift is an OWED gift being paid late (owedUntil and
+    /// owedCount cleared) under a per-donor cap (the donor's first match writes two new slots), plus the tank check.
+    function test_gasWorstCaseV2() public {
+        PledgeConfig memory cfg = _config();
+        cfg.totalCap = 5e6;
+        cfg.perDonorCap = 10e6;
+        pledge = _deploy(cfg);
+        _fund(100e6, 1e6);
+        vm.txGasPrice(1 gwei);
+        uint256 txHash = nextTx;
+        bytes memory p = _payload(UNI_SEPOLIA, USDC_UNI, causeUni, donor, 5e6, txHash);
+        (bool ok,) = proxy.deliver(address(pledge), rc, p); // owed: InsufficientAllowance
+        assertTrue(ok);
+        assertEq(pledge.owedCount(), 1);
+        vm.warp(T0 + 13 days);
+        vm.prank(matcher);
+        usdc.approve(address(pledge), 100e6);
+        vm.cool(address(pledge));
+        vm.cool(address(usdc));
+        vm.cool(address(registry));
+        uint256 before = gasleft();
+        (ok,) = proxy.deliver(address(pledge), rc, p);
+        uint256 worst = before - gasleft();
+        assertTrue(ok);
+        console2.log("matchGift, v2 WORST: owed paid late + per-donor first + needsFunds cleared + exhaust", worst);
+        assertEq(pledge.owedCount(), 0);
+        assertEq(uint8(pledge.status()), 2);
+        assertLe(((worst + 30_000) * 3) / 2, 480_000, "1.5x the worst still fits the 480k callback gas limit");
     }
 }

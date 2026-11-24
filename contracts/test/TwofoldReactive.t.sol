@@ -17,7 +17,7 @@ contract TwofoldReactiveCreationTest is ReactiveFixture {
         assertEq(rc.destUsdc(), USDC_BASE);
         assertEq(rc.owner(), owner);
         assertEq(rc.factory(), factory);
-        assertEq(rc.callbackGasLimit(), 400_000);
+        assertEq(rc.callbackGasLimit(), 480_000);
         assertEq(sys.subCount(), 1);
         _assertSub(sys.subAt(0), BASE_SEPOLIA, factory, uint256(PledgeCreated.selector), IGNORE, IGNORE, IGNORE);
     }
@@ -199,7 +199,7 @@ contract TwofoldReactiveGiftTest is ReactiveFixture {
         assertEq(cb.caller, address(rc));
         assertEq(cb.config.chainId, BASE_SEPOLIA);
         assertEq(cb.config.recipient, pledge);
-        assertEq(cb.config.gasLimit, 400_000);
+        assertEq(cb.config.gasLimit, 480_000);
         assertEq(
             cb.config.payload,
             abi.encodeCall(
