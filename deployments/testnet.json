@@ -22,6 +22,17 @@
             "faucetTx": "0x18c8f5efd8cb2908739c666310a8d9679ece7bb2076fa3626307fbcdccbb9636",
             "ethSent": "0.22"
           }
+        },
+        {
+          "method": "SYSTEM.depositTo",
+          "lReact": "8",
+          "tx": "0x08087628562e4d434a15a3fa4830ab325a5f63d405af2ed972e0c9b7c3e4832f",
+          "fundedBy": {
+            "chain": "sepolia",
+            "faucetTx": "0x662f4421046e6f15c08f36600a47d7986c20df122beeee53b02b965c6c66b5e0",
+            "ethSent": "0.08"
+          },
+          "reason": "headroom for the soak through Dec 5 (~0.15 lREACT per round)"
         }
       ],
       "sourcify": "https://sourcify.dev/server/repo-ui/5318007/0x155B215cB4d937757D136Eea25963F31702D5DDF"
