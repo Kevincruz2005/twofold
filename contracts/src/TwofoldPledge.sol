@@ -371,6 +371,8 @@ contract TwofoldPledge is AbstractCallback, ReentrancyGuardTransient, ITwofoldEv
     /// @dev Marks `g` owed (first time only) and emits `MatchOwed` so the reactive contract holds it.
     function _owe(Gift memory g, uint64 owed) internal {
         if (owed == 0) {
+            // A timestamp 14 days ahead fits in uint64 for the next ~500 billion years.
+            // forge-lint: disable-next-line(unsafe-typecast)
             owed = uint64(block.timestamp + OWE_WINDOW);
             owedUntil[g.key] = owed;
             owedCount += 1;
