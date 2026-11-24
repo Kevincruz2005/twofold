@@ -428,6 +428,64 @@
           "0xb24f7716aadf08fa36f57a93ae40b79cabf5217145fae63e7a68952806b5a5d0"
         ]
       }
+    },
+    {
+      "label": "v2-reapproval-pays-owed-gift",
+      "task": "V2",
+      "expected": "allowance revoked: the gift is owed; re-approving makes the reactive contract re-send it and it is matched (ADR-022)",
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0xdc26e6ef4a69c807ef4496ba46c2fd391868dd1be35e38e7b1c2081768151208",
+        "amountUsdc": "2"
+      },
+      "key": "0x08a7f584ae204d93dba59868cff21a0db2b4af0392f5a4042490c7ba8178a764",
+      "pledge": "0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9",
+      "setup": {
+        "revokeTx": "0x71367793efdafce52d5b10cac5c5e9c89d0638fec3f698cfefdfdec9f14fa9dc",
+        "reapproveTx": "0x5f89d295fe4c9f6733420ecc45ce531a6e49fd4e1ca6f6a0c7338172fb1f6600"
+      },
+      "steps": [
+        {
+          "what": "GiftForwarded",
+          "chain": "lasna",
+          "block": 9126002,
+          "tx": "0xdfa33c66060db3a77cf9649c0dcf57bc05058771c2ccb7fa6ecacb723445e744"
+        },
+        {
+          "what": "GiftHeld",
+          "chain": "lasna",
+          "block": 9126003,
+          "tx": "0x19c47d8ccbeea4f9a0a3ecd9110d7578a5350bc1a15d5172bf65bbcc94ed76a7"
+        },
+        {
+          "what": "GiftForwarded",
+          "chain": "lasna",
+          "block": 9126010,
+          "tx": "0x1f7cfc6ce7eeb2a53cb5f631647aae10c7414fe0f9070c7be78aa38a832b968e"
+        },
+        {
+          "what": "MatchOwed",
+          "chain": "baseSepolia",
+          "block": 62949228,
+          "tx": "0x9d3f1991cc2498dd8d426cb58088d3c5457b230b91d0ae95996758ced58bd9fe"
+        },
+        {
+          "what": "MatchSkipped",
+          "chain": "baseSepolia",
+          "block": 62949228,
+          "tx": "0x9d3f1991cc2498dd8d426cb58088d3c5457b230b91d0ae95996758ced58bd9fe"
+        },
+        {
+          "what": "Matched",
+          "chain": "baseSepolia",
+          "block": 62949270,
+          "tx": "0xb2a902c1f120c8f4a1044a3c2dbe3ee9136277ba4f5de1dd3d54078c97ae1e14"
+        }
+      ],
+      "observed": {
+        "result": "owedCount 1 -> 0 about 3 s after the re-approval; sponsor B sent no callback (donor at its per-donor cap in the Lasna mirror)"
+      }
     }
   ],
   "previous": [
