@@ -92,7 +92,7 @@ abstract contract LoopFixture is Test, ITwofoldEvents {
     }
 
     /// @dev Converts recorded logs to LogRecords (opCode = topic count) and delivers each to the RC.
-    function _feed(uint256 chainId, Vm.Log[] memory logs) internal {
+    function _feed(uint256 chainId, Vm.Log[] memory logs) internal virtual {
         for (uint256 i = 0; i < logs.length; i++) {
             vm.prank(SYSTEM);
             rc.react(_record(chainId, logs[i], i));
