@@ -38,8 +38,10 @@ export function TwinFeed({ twins, limit }: { twins: Twin[]; limit?: number }) {
             className="grid grid-cols-1 gap-1 p-3 text-sm sm:grid-cols-[1fr_auto_1fr] sm:items-center"
           >
             <span>
-              <span className="font-medium">gift {usdc(t.giftAmount)}</span> ·{" "}
-              {origin?.label ?? `chain ${t.originChainId}`} ·{" "}
+              <a className="font-medium underline-offset-4 hover:underline" href={`/g/${t.originChainId}/${t.giftTx}`}>
+                gift {usdc(t.giftAmount)}
+              </a>{" "}
+              · {origin?.label ?? `chain ${t.originChainId}`} ·{" "}
               <a
                 className="font-mono underline"
                 href={originTxUrl(t.originChainId, t.giftTx)}

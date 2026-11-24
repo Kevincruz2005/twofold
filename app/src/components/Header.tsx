@@ -17,6 +17,9 @@ export function Header() {
           <Link href="/proof" className="underline-offset-4 hover:underline">
             Proof
           </Link>
+          <Link href="/g" className="underline-offset-4 hover:underline">
+            My gift
+          </Link>
           <Link href="/new" className="underline-offset-4 hover:underline">
             New pledge
           </Link>
