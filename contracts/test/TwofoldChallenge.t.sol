@@ -253,4 +253,109 @@ contract TwofoldChallengeFactoryTest is ChallengeFixture {
         vm.expectRevert(TwofoldFactory.ChallengeFactoryAlreadySet.selector);
         pledgeFactory.setChallengeFactory(makeAddr("other"));
     }
+
+    function test_everyValidationCode() public {
+        ChallengeConfig memory cfg = _config();
+        cfg.payoutCause = address(0);
+        _expectCode(cfg, 1);
+        cfg = _config();
+        cfg.grant = 0;
+        _expectCode(cfg, 2);
+        cfg = _config();
+        cfg.minGift = 1;
+        _expectCode(cfg, 5);
+        cfg = _config();
+        cfg.metadataURI = string(new bytes(513));
+        _expectCode(cfg, 9);
+        cfg = _config();
+        cfg.watch = new WatchTarget[](0);
+        _expectCode(cfg, 6);
+        cfg = _config();
+        cfg.watch = new WatchTarget[](7);
+        _expectCode(cfg, 6);
+        cfg = _config();
+        cfg.watch[1] = WatchTarget(ETH_SEPOLIA, USDC_ETH, cause); // the same chain twice
+        _expectCode(cfg, 6);
+        cfg = _config();
+        cfg.watch[0].cause = address(0);
+        _expectCode(cfg, 6);
+        cfg = _config();
+        cfg.watch[0].cause = sponsor;
+        _expectCode(cfg, 6);
+    }
+
+    function test_constructorRejectsZeroAddresses() public {
+        vm.expectRevert(TwofoldChallengeFactory.ZeroAddress.selector);
+        new TwofoldChallengeFactory(IPayable(payable(address(0))), rc, IERC20(address(usdc)), pledgeFactory);
+        vm.expectRevert(TwofoldChallengeFactory.ZeroAddress.selector);
+        new TwofoldChallengeFactory(
+            IPayable(payable(address(proxy))), rc, IERC20(address(usdc)), TwofoldFactory(address(0))
+        );
+    }
+
+    function test_releaseOnlyOnce() public {
+        vm.prank(sponsor);
+        challenge.close();
+        factory.release(address(challenge));
+        vm.expectRevert(abi.encodeWithSelector(TwofoldChallengeFactory.NotReleasable.selector, address(challenge)));
+        factory.release(address(challenge));
+        vm.expectRevert(
+            abi.encodeWithSelector(TwofoldChallengeFactory.NotReleasable.selector, makeAddr("notAChallenge"))
+        );
+        factory.release(makeAddr("notAChallenge"));
+    }
+
+    function _expectCode(ChallengeConfig memory cfg, uint8 code) internal {
+        vm.prank(sponsor);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldChallengeFactory.InvalidConfig.selector, code));
+        factory.createChallenge(cfg);
+    }
+}
+
+contract TwofoldChallengeEdgeTest is ChallengeFixture {
+    function test_closedChallengeRefusesUnlockAndASecondClose() public {
+        vm.prank(sponsor);
+        challenge.close();
+        vm.expectEmit(address(challenge));
+        emit UnlockSkipped(1);
+        _unlock(100e6);
+        vm.prank(sponsor);
+        vm.expectRevert(TwofoldChallenge.BadStatus.selector);
+        challenge.close();
+    }
+
+    function test_expireDoesNothingOnceUnlocked() public {
+        _unlock(100e6);
+        vm.warp(T0 + 30 days);
+        _expire();
+        assertEq(uint8(challenge.status()), uint8(ChallengeStatus.Unlocked));
+    }
+
+    function test_coverDebtPaysTheProxyFromTheTank() public {
+        proxy.setDebt(address(challenge), 0.001 ether);
+        challenge.coverDebt();
+        assertEq(address(challenge).balance, 0.009 ether);
+        assertEq(proxy.debt(address(challenge)), 0);
+    }
+
+    function test_closePaysDebtBeforeRefunding() public {
+        proxy.setDebt(address(challenge), 0.002 ether);
+        uint256 before = sponsor.balance;
+        vm.prank(sponsor);
+        challenge.close();
+        assertEq(sponsor.balance - before, 0.008 ether);
+    }
+
+    function test_constructorRejectsZeroAddresses() public {
+        ChallengeConfig memory cfg = _config();
+        vm.expectRevert(TwofoldChallenge.ZeroAddress.selector);
+        new TwofoldChallenge(IPayable(payable(address(proxy))), address(0), sponsor, IERC20(address(usdc)), cfg);
+    }
+
+    function test_configRoundTrips() public view {
+        ChallengeConfig memory cfg = challenge.config();
+        assertEq(cfg.goal, 100e6);
+        assertEq(cfg.watch.length, 3);
+        assertEq(cfg.payoutCause, cause);
+    }
 }

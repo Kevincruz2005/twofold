@@ -278,6 +278,66 @@ contract TwofoldChallengeReactiveTest is Test, ITwofoldEvents {
         }
     }
 
+    function test_ownerControls() public {
+        vm.expectRevert(TwofoldChallengeReactive.NotOwner.selector);
+        crc.setCallbackGasLimit(200_000);
+        vm.startPrank(owner);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldChallengeReactive.GasLimitTooLow.selector, uint64(99_999)));
+        crc.setCallbackGasLimit(99_999);
+        crc.setCallbackGasLimit(350_000);
+        assertEq(crc.callbackGasLimit(), 350_000);
+        vm.expectRevert(TwofoldChallengeReactive.AlreadySet.selector);
+        crc.setFactories(cf, pf);
+        vm.stopPrank();
+    }
+
+    function test_setFactoriesRejectsZero() public {
+        vm.prank(owner);
+        TwofoldChallengeReactive fresh = new TwofoldChallengeReactive(BASE_SEPOLIA, USDC_BASE);
+        vm.prank(owner);
+        vm.expectRevert(TwofoldChallengeReactive.ZeroAddress.selector);
+        fresh.setFactories(address(0), pf);
+        vm.expectRevert(TwofoldChallengeReactive.ZeroAddress.selector);
+        new TwofoldChallengeReactive(BASE_SEPOLIA, address(0));
+    }
+
+    function test_duplicateCreationAndCauseIndex() public {
+        _create(challenge, sponsor, _cfg());
+        uint256 subs = sys.subCount();
+        _create(challenge, sponsor, _cfg()); // delivered twice
+        assertEq(sys.subCount(), subs);
+        address[] memory cs = crc.challengesByCause(keccak256(abi.encode(UNI_SEPOLIA, USDC_UNI, cause)));
+        assertEq(cs.length, 1);
+        assertEq(cs[0], challenge);
+    }
+
+    function test_ignoredApprovalsAndMalformedLogs() public {
+        _create(challenge, sponsor, _cfg());
+        _gift(UNI_SEPOLIA, USDC_UNI, donor, 10e6);
+        _event(ChallengeOwed.selector, 1, abi.encode(uint256(10e6), uint64(T0 + 14 days)));
+        uint256 calls = sys.callbackCount();
+        // a stranger's approval, a zero approval, and a malformed one change nothing
+        _react(
+            BASE_SEPOLIA, USDC_BASE, APPROVAL, uint256(uint160(donor)), uint256(uint160(challenge)), 3, abi.encode(1e6)
+        );
+        _react(
+            BASE_SEPOLIA, USDC_BASE, APPROVAL, uint256(uint160(sponsor)), uint256(uint160(challenge)), 3, abi.encode(0)
+        );
+        _react(BASE_SEPOLIA, USDC_BASE, APPROVAL, uint256(uint160(sponsor)), uint256(uint160(challenge)), 2, "");
+        // a gift with the wrong opCode, and a ChallengeOwed with the wrong opCode
+        _react(UNI_SEPOLIA, USDC_UNI, TRANSFER, uint256(uint160(donor)), uint256(uint160(cause)), 2, abi.encode(1e6));
+        _event(ChallengeOwed.selector, 2, abi.encode(uint256(10e6), uint64(T0 + 1)));
+        assertEq(sys.callbackCount(), calls);
+        assertEq(crc.getMirror(challenge).owedUntil, T0 + 14 days);
+    }
+
+    function test_pledgeFactoryEventsMarkSendersExcluded() public {
+        _react(BASE_SEPOLIA, pf, uint256(SponsorRegistered.selector), uint256(uint160(sponsor)), 0, 3, "");
+        assertTrue(crc.excluded(sponsor));
+        _react(BASE_SEPOLIA, pf, uint256(PledgeCreated.selector), 1, 2, 2, ""); // wrong opCode: ignored
+        assertFalse(crc.excluded(address(1)));
+    }
+
     function _pledgeCfg() internal pure returns (PledgeConfig memory cfg) {
         cfg.watch = new WatchTarget[](0);
     }
