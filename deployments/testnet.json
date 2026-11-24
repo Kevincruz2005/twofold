@@ -235,6 +235,20 @@
       "grantUsdc": "3",
       "deadlineDays": 7,
       "gasTankWei": "3000000000000000"
+    },
+    {
+      "label": "cron-expiry-challenge",
+      "address": "0xe7560a7316e35fd8F2c6D58708a3f21C412432c9",
+      "chain": "baseSepolia",
+      "sponsor": "0xd5352552e9E6e5834B80FA0B34403D0e6b9a6335",
+      "cause": "Harbor Seed Collective (testnet)",
+      "createTx": "0x42b9a0bc1d95a4a0f51919a69dc20d96bc7b0b8bccc9905bec0efd5443d7d0a6",
+      "approveTx": "0xfb1ee4c54c4d1daf939c21eb84704851a2bfd6798ec2b58099db63a0870c544a",
+      "goalUsdc": "100",
+      "grantUsdc": "1",
+      "deadline": "2026-11-24T09:50:53Z",
+      "gasTankWei": "1000000000000000",
+      "purpose": "a goal no one will reach, to prove that Lasna's Cron heartbeat expires a missed deadline by itself"
     }
   ],
   "runs": [
@@ -708,6 +722,38 @@
       ],
       "observed": {
         "result": "gift 2 held (no callback) while gasLow; 0.001 ETH top-up -> TankToppedUp -> released and matched ~3 s later; gasLow cleared"
+      }
+    },
+    {
+      "label": "v2-cron-expires-missed-challenge",
+      "task": "V2",
+      "expected": "a challenge whose deadline (+1 h grace) passes without reaching its goal is expired by a Cron10000 tick on Lasna: the challenge RC requests expire(), the challenge refunds its gas tank to the sponsor, and the RC unsubscribes from Cron once no challenge is live (ADR-024)",
+      "challenge": "0xe7560a7316e35fd8F2c6D58708a3f21C412432c9",
+      "steps": [
+        {
+          "what": "a sponsor offers 1 USDC if donors raise 100 USDC by 09:50 UTC (it won't be reached)",
+          "chain": "baseSepolia",
+          "tx": "0x42b9a0bc1d95a4a0f51919a69dc20d96bc7b0b8bccc9905bec0efd5443d7d0a6"
+        },
+        {
+          "what": "Lasna's Cron emitter ticks (Cron10000, block 9,140,000, 13:23:26 UTC), past the deadline and its 1 h grace",
+          "chain": "lasna",
+          "tx": "0xf880a2c88d52984fba31a84b7c60f2d50dadebd4a7234bb71cf4f3a18d4db599"
+        },
+        {
+          "what": "the challenge RC scans live challenges, finds this one overdue and requests expire(); activeCount 1 -> 0, so it unsubscribes from Cron",
+          "chain": "lasna",
+          "tx": "0x2d9766c93a458c7884c38b462359e2bfdaca3529db3e8334cde3fce29192b920"
+        },
+        {
+          "what": "the challenge expires and refunds 0.000999 ETH of gas tank to the sponsor: ChallengeExpired",
+          "chain": "baseSepolia",
+          "tx": "0xf8f793e27c59cbd541d11d11eb477aa9936695739f4350bc6fd4a49e42bfcf86"
+        }
+      ],
+      "observed": {
+        "result": "expired 4 s after the Cron tick with nobody calling anything; status Expired, 0.000999 ETH refunded; RC activeCount 1 -> 0 (Cron subscription dropped, so no idle ticks are billed)",
+        "latencySeconds": 4
       }
     }
   ],
