@@ -19,7 +19,7 @@ import {
 import { deployments } from "@/lib/deployments";
 import { ruleSentence } from "@/lib/format";
 import type { PledgeState } from "@/lib/state";
-import { statusChip, type Health } from "@/lib/status";
+import { needsManualResume, statusChip, type Health } from "@/lib/status";
 import { wagmiConfig } from "@/lib/wagmi";
 import { StatusChip } from "../StatusChip";
 import { Button, Checkbox, TextField } from "../wizard/fields";
@@ -79,13 +79,9 @@ export function MatcherPledge({
               Resume
             </Button>
           )}
-          {p.status === "Active" && p.needsFunds && (
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => pledgeCall("Resume after re-approving", "refresh")}
-            >
-              I&apos;ve re-approved: resume
+          {needsManualResume(p, now, health) && (
+            <Button variant="secondary" disabled={busy} onClick={() => pledgeCall("Resume matching", "refresh")}>
+              Resume matching
             </Button>
           )}
           {health.debtWei !== undefined && health.debtWei > 0n && (

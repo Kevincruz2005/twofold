@@ -57,14 +57,37 @@ export function needsGas(h: Health): boolean {
   return false;
 }
 
-/** The pledge reported a funds skip, or the matcher can't cover the next full match right now. */
+/** The pledge reported a funds skip that isn't cleared yet, or the matcher can't cover the next full match right now. */
 export function needsFunds(p: PledgeState, now: number, h: Health): boolean {
-  if (p.needsFunds) return true;
+  if (p.needsFunds && !fundsSkipCleared(p, now, h)) return true;
   const next = nextFullMatch(p, now);
   if (next === 0n) return false;
   if (h.allowance !== undefined && h.allowance < next) return true;
   if (h.balance !== undefined && h.balance < next) return true;
   return false;
+}
+
+/** Whether the live readings cover the next full match. Unknown readings count as not covered. */
+function covers(h: Health, next: bigint): boolean {
+  return h.allowance !== undefined && h.balance !== undefined && h.allowance >= next && h.balance >= next;
+}
+
+/**
+ * An allowance skip the matcher has since fixed by re-approving. Raising an allowance always emits `Approval`, and the
+ * reactive mirror resumes sending gifts on a non-zero `Approval` from the matcher, so no manual step is needed.
+ */
+export function fundsSkipCleared(p: PledgeState, now: number, h: Health): boolean {
+  return p.needsFunds && p.fundsShortfall === "allowance" && covers(h, nextFullMatch(p, now));
+}
+
+/**
+ * A balance skip the matcher has since covered. Receiving USDC emits no `Approval`, so the mirror keeps holding gifts
+ * until the matcher calls `refresh()`: the dashboard offers a Resume button for exactly this case.
+ */
+export function needsManualResume(p: PledgeState, now: number, h: Health): boolean {
+  return (
+    p.status === "Active" && p.needsFunds && p.fundsShortfall === "balance" && covers(h, nextFullMatch(p, now))
+  );
 }
 
 /** The largest single match the rules still allow (per-gift cap, period and total headroom). */

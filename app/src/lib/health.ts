@@ -1,7 +1,7 @@
 import { formatEther } from "viem";
 import { usd } from "./format";
 import type { PledgeState } from "./state";
-import { nextFullMatch, type Health } from "./status";
+import { fundsSkipCleared, needsManualResume, nextFullMatch, type Health } from "./status";
 
 export interface Warning {
   level: "stop" | "warn";
@@ -36,10 +36,18 @@ export function healthWarnings(p: PledgeState, now: number, h: Health): Warning[
   }
 
   const next = nextFullMatch(p, now);
-  if (p.needsFunds)
+  if (needsManualResume(p, now, h))
     out.push({
       level: "stop",
-      text: "A gift was skipped because funds were short. Re-approve or add USDC; the next gift is matched automatically.",
+      text: "A gift was skipped because your USDC balance was short. It's covered now: press Resume to restart matching.",
+    });
+  else if (p.needsFunds && !fundsSkipCleared(p, now, h))
+    out.push({
+      level: "stop",
+      text:
+        p.fundsShortfall === "balance"
+          ? "A gift was skipped because your USDC balance was short. Add USDC, then press Resume."
+          : "A gift was skipped because the allowance was short. Re-approve; matching resumes by itself.",
     });
   if (next > 0n && h.allowance !== undefined) {
     if (h.allowance < next)

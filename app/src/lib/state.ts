@@ -67,6 +67,8 @@ export interface PledgeState {
   rules: RulesView;
   status: PledgeStatus;
   needsFunds: boolean;
+  /** What the last funds skip was short of, while `needsFunds` is set. */
+  fundsShortfall: "allowance" | "balance" | null;
   periodStart: bigint;
   periodSpent: bigint;
   totalSpent: bigint;
@@ -149,6 +151,7 @@ export function reduce(
       rules: rulesOf(cfg),
       status: "Active",
       needsFunds: false,
+      fundsShortfall: null,
       periodStart: 0n,
       periodSpent: 0n,
       totalSpent: 0n,
@@ -185,6 +188,7 @@ export function reduce(
         p.totalSpent = a.totalSpent;
         p.matchCount += 1;
         p.needsFunds = false;
+        p.fundsShortfall = null;
         p.twins.unshift({
           key: a.key,
           originChainId: Number(a.originChainId),
@@ -202,7 +206,10 @@ export function reduce(
       case "MatchSkipped": {
         const a = ev.args;
         const reason = SKIP_REASONS[a.reason] ?? "Duplicate";
-        if (reason === "InsufficientAllowance" || reason === "InsufficientBalance") p.needsFunds = true;
+        if (reason === "InsufficientAllowance" || reason === "InsufficientBalance") {
+          p.needsFunds = true;
+          p.fundsShortfall = reason === "InsufficientAllowance" ? "allowance" : "balance";
+        }
         if (reason === "Duplicate") break; // a repeat delivery: not a new twin
         p.twins.unshift({
           key: a.key,
@@ -224,6 +231,7 @@ export function reduce(
       case "Resumed":
         if (p.status === "Paused") p.status = "Active";
         p.needsFunds = false;
+        p.fundsShortfall = null;
         break;
       case "ConfigUpdated":
         p.rules = rulesOf(ev.args.config);

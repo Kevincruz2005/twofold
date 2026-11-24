@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { callbacksLeft, healthWarnings } from "../health";
 import { reduce } from "../state";
-import { created, PLEDGE, simple } from "./fixtures";
+import { created, KEY_A, PLEDGE, simple, skipped } from "./fixtures";
 
 const NOW = 1_800_000_000;
 const p = () => reduce([created()], []).get(PLEDGE)!;
@@ -34,5 +34,19 @@ describe("healthWarnings", () => {
   it("estimates callbacks left", () => {
     expect(callbacksLeft({ tankWei: 1_000n, lastCallbackCostWei: 300n })).toBe(3n);
     expect(callbacksLeft({ tankWei: 1_000n })).toBeUndefined();
+  });
+});
+
+describe("funds skip warnings", () => {
+  const after = (reason: number) => reduce([created()], [skipped(KEY_A, reason, 110n)]).get(PLEDGE)!;
+
+  it("tells the matcher to re-approve, and goes quiet once they have", () => {
+    expect(healthWarnings(after(9), NOW, { ...healthy, allowance: 0n })[0]?.text).toContain("resumes by itself");
+    expect(healthWarnings(after(9), NOW, healthy)).toEqual([]);
+  });
+
+  it("asks for Resume after a balance skip", () => {
+    expect(healthWarnings(after(10), NOW, { ...healthy, balance: 1_000_000n })[0]?.text).toContain("Add USDC");
+    expect(healthWarnings(after(10), NOW, healthy)[0]?.text).toContain("press Resume");
   });
 });
