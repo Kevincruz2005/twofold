@@ -148,6 +148,30 @@
         "circleOnly": false,
         "perDonorCap": "4"
       }
+    },
+    {
+      "label": "gas-hold-demo",
+      "address": "0xFfD1fBEbe500569f3623e0701B0240B251A86B08",
+      "chain": "baseSepolia",
+      "matcher": "0xCA7328Bd3D937Ed8B4C2ef952b3AEF54045bF9A6",
+      "createTx": "0xb4fd7384ff1b49cd9d650645e78dc1e3028312b351ad3b75a5f52b084efcf19c",
+      "approveTx": "0x7a512ee481c81e36b714389f72d8f7972316b33d0b97064a8dd85d620a362a9e",
+      "gasTankWei": "5000000000000",
+      "approvedUsdc": "10",
+      "cause": "Lighthouse Reading Club (testnet)",
+      "rules": {
+        "ratioBps": 10000,
+        "perGiftCap": "5",
+        "periodCap": "20",
+        "periodDays": 30,
+        "totalCap": "0",
+        "minGift": "1",
+        "circleOnly": false,
+        "perDonorCap": "0",
+        "chains": [
+          1301
+        ]
+      }
     }
   ],
   "challenges": [
@@ -557,6 +581,84 @@
       ],
       "observed": {
         "result": "raised 1 -> 2 -> 3 USDC across Unichain, Ethereum and Base Sepolia; grant of 3 USDC paid once; the RC retired the challenge and dropped its subscriptions and cron feed"
+      }
+    },
+    {
+      "label": "v2-low-gas-holds-then-top-up-releases",
+      "task": "V2",
+      "expected": "when a pledge's gas tank covers < 5 callbacks it emits GasLow; the reactive contract holds new gifts on Lasna instead of sending callbacks that could put the pledge in debt, and a top-up (TankToppedUp) releases them (ADR-022)",
+      "pledge": "0xFfD1fBEbe500569f3623e0701B0240B251A86B08",
+      "gifts": [
+        {
+          "chain": "unichainSepolia",
+          "chainId": 1301,
+          "tx": "0x0b95284d2a828e64b8610165537c063b74dc62876885ec1a5733527ede33bd83",
+          "amountUsdc": "1",
+          "outcome": "matched; GasLow (tank 0.000005 ETH)"
+        },
+        {
+          "chain": "unichainSepolia",
+          "chainId": 1301,
+          "tx": "0xf152e4dd6db2ba4554561559487d7346979b80676c5019e41261bf63c80b26e7",
+          "amountUsdc": "1",
+          "outcome": "held on Lasna, then matched after the top-up"
+        }
+      ],
+      "setup": {
+        "topUpTx": "0x0bf69bd23a9d03e0453b0ae3f59a234f3c6815a916a590f9d4c9ce80da9b07c6"
+      },
+      "steps": [
+        {
+          "what": "Matched",
+          "chain": "baseSepolia",
+          "block": 62950117,
+          "tx": "0x7880813af4c47d409320b06aeaeba6119ade58b88861aaadece5098a14c79e65"
+        },
+        {
+          "what": "GasLow",
+          "chain": "baseSepolia",
+          "block": 62950117,
+          "tx": "0x7880813af4c47d409320b06aeaeba6119ade58b88861aaadece5098a14c79e65"
+        },
+        {
+          "what": "TankToppedUp",
+          "chain": "baseSepolia",
+          "block": 62950684,
+          "tx": "0x0bf69bd23a9d03e0453b0ae3f59a234f3c6815a916a590f9d4c9ce80da9b07c6"
+        },
+        {
+          "what": "Matched",
+          "chain": "baseSepolia",
+          "block": 62950691,
+          "tx": "0x29a2ad95ac5c672ab4ac9fbeeab61f79fa4d016456775ccb7555dbcaf6c9d285"
+        },
+        {
+          "what": "0xa7ffe864",
+          "chain": "lasna",
+          "block": 9126152,
+          "tx": "0x065125874f424e5557954825a9a64b6cbd5e76d9a82b0f3d73c6da77a7a3aaf2"
+        },
+        {
+          "what": "GiftForwarded",
+          "chain": "lasna",
+          "block": 9126168,
+          "tx": "0xbc986c4c9c70daa2e13e9bf02544874b19014099f1b1b00c4eedc6f49ac444de"
+        },
+        {
+          "what": "GiftHeld",
+          "chain": "lasna",
+          "block": 9126264,
+          "tx": "0x58c0c430a886c32b1a06572a0be7d61a83838090fc951856b2a580bb560efb9e"
+        },
+        {
+          "what": "GiftForwarded",
+          "chain": "lasna",
+          "block": 9126277,
+          "tx": "0x06b01813a850d5de444271e298d18d8f42faa24b746f3a69a851b2f25d6ad6d7"
+        }
+      ],
+      "observed": {
+        "result": "gift 2 held (no callback) while gasLow; 0.001 ETH top-up -> TankToppedUp -> released and matched ~3 s later; gasLow cleared"
       }
     }
   ],
