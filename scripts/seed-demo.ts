@@ -38,7 +38,7 @@ const abi = parseAbi([
   "function depositTo(address) payable",
   "function request(address) payable",
   "struct WatchTarget { uint256 chainId; address token; address cause; }",
-  "struct PledgeConfig { address payoutCause; uint16 ratioBps; uint256 perGiftCap; uint256 periodCap; uint32 periodLength; uint256 totalCap; uint64 endTime; uint256 minGift; bool circleOnly; WatchTarget[] watch; string metadataURI; }",
+  "struct PledgeConfig { address payoutCause; uint16 ratioBps; uint256 perGiftCap; uint256 periodCap; uint32 periodLength; uint256 totalCap; uint64 endTime; uint256 minGift; bool circleOnly; uint256 perDonorCap; WatchTarget[] watch; string metadataURI; }",
   "function createPledge(PledgeConfig cfg) payable returns (address)",
   "event PledgeCreated(address indexed pledge, address indexed matcher, PledgeConfig config)",
   "function setCircle(address[] add, address[] remove)",
@@ -220,6 +220,7 @@ if (flag("--circle")) {
     endTime: 0n,
     minGift: parseUnits("1", 6),
     circleOnly: true,
+    perDonorCap: 0n,
     watch: chains.map((c) => ({ chainId: BigInt(c.chain.id), token: c.usdc, cause: causeAddr })),
     metadataURI: '{"name":"Lighthouse Reading Club (testnet)"}',
   };
@@ -270,6 +271,7 @@ if (flag("--circle")) {
         totalCap: "0",
         minGift: "1",
         circleOnly: true,
+        perDonorCap: 0n,
       },
     });
     raw.updatedAt = new Date().toISOString();

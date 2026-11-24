@@ -32,10 +32,10 @@ const abi = parseAbi([
   "function matcher() view returns (address)",
   "function matchCount() view returns (uint256)",
   "function totalSpent() view returns (uint256)",
-  "function config() view returns ((address payoutCause, uint16 ratioBps, uint256 perGiftCap, uint256 periodCap, uint32 periodLength, uint256 totalCap, uint64 endTime, uint256 minGift, bool circleOnly, (uint256 chainId, address token, address cause)[] watch, string metadataURI))",
+  "function config() view returns ((address payoutCause, uint16 ratioBps, uint256 perGiftCap, uint256 periodCap, uint32 periodLength, uint256 totalCap, uint64 endTime, uint256 minGift, bool circleOnly, uint256 perDonorCap, (uint256 chainId, address token, address cause)[] watch, string metadataURI))",
   "function allowance(address, address) view returns (uint256)",
   "function balanceOf(address) view returns (uint256)",
-  "event PledgeCreated(address indexed pledge, address indexed matcher, (address payoutCause, uint16 ratioBps, uint256 perGiftCap, uint256 periodCap, uint32 periodLength, uint256 totalCap, uint64 endTime, uint256 minGift, bool circleOnly, (uint256 chainId, address token, address cause)[] watch, string metadataURI) config)",
+  "event PledgeCreated(address indexed pledge, address indexed matcher, (address payoutCause, uint16 ratioBps, uint256 perGiftCap, uint256 periodCap, uint32 periodLength, uint256 totalCap, uint64 endTime, uint256 minGift, bool circleOnly, uint256 perDonorCap, (uint256 chainId, address token, address cause)[] watch, string metadataURI) config)",
 ]);
 const STATUS = ["Active", "Paused", "Exhausted", "Closed"] as const;
 const SYSTEM: Address = "0x8888888888888888888888888888888888888888";
