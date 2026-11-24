@@ -39,7 +39,7 @@ export function PledgeCard({ address }: { address: string }) {
             {short(p.matcher)}
           </a>{" "}
           · pays{" "}
-          <a className="font-mono underline" href={baseAddressUrl(p.payoutCause)} target="_blank" rel="noreferrer">
+          <a className="font-mono underline" href={`/c/${p.payoutCause}`}>
             {short(p.payoutCause)}
           </a>{" "}
           on Base Sepolia · pledge{" "}
