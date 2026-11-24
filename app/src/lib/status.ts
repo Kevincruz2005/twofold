@@ -85,9 +85,7 @@ export function fundsSkipCleared(p: PledgeState, now: number, h: Health): boolea
  * until the matcher calls `refresh()`: the dashboard offers a Resume button for exactly this case.
  */
 export function needsManualResume(p: PledgeState, now: number, h: Health): boolean {
-  return (
-    p.status === "Active" && p.needsFunds && p.fundsShortfall === "balance" && covers(h, nextFullMatch(p, now))
-  );
+  return p.status === "Active" && p.needsFunds && p.fundsShortfall === "balance" && covers(h, nextFullMatch(p, now));
 }
 
 /** The largest single match the rules still allow (per-gift cap, period and total headroom). */
