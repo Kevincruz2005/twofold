@@ -10,7 +10,13 @@ export function Header() {
         <Link href="/" className="text-lg font-semibold">
           Twofold
         </Link>
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <Link href="/tour" className="underline-offset-4 hover:underline">
+            60-second check
+          </Link>
+          <Link href="/proof" className="underline-offset-4 hover:underline">
+            Proof
+          </Link>
           <Link href="/new" className="underline-offset-4 hover:underline">
             New pledge
           </Link>
