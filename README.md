@@ -226,6 +226,6 @@ Repository: `contracts/` (Foundry; `src/` six contracts, `test/`, `script/`), `a
 
 ## Built during the event
 
-Started on 2026-11-22; 96+ small commits, tests alongside the code, CI on every push. Milestone tags: `m1-loop`, `m2-multichain`, `m3-app`,
+Started on 2026-11-22; 106+ small commits, tests alongside the code, CI on every push. Milestone tags: `m1-loop`, `m2-multichain`, `m3-app`,
 `m4-hardened` (v1), `v0.9.0-v1-contracts` (v1 frozen before the v2 upgrade). Developed with AI assistance (Claude Code); commits
 carry its co-author trailer. MIT licensed.
