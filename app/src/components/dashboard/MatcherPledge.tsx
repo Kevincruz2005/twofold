@@ -112,7 +112,8 @@ export function MatcherPledge({
               hint="Sets the allowance the pledge may spend from your wallet."
             />
             <Button
-              disabled={busy || !toUsdc(approve)}
+              // 0 is a valid allowance (it revokes), so only an unparseable amount disables the button
+              disabled={busy || toUsdc(approve) === undefined}
               onClick={() =>
                 run(`Approve $${approve}`, () =>
                   writeContract(wagmiConfig, {
