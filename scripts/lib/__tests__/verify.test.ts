@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   originId,
   verify,
+  verifyChallenges,
+  type ChallengeRec,
   type MatchTx,
   type OriginLog,
   type PledgeEvent,
@@ -79,7 +81,8 @@ describe("verify", () => {
     const r = verify(input([matched()]));
     expect(r.passed).toBe(true);
     expect(r.matches).toBe(1);
-    expect(r.checks.every((c) => c.id === "I-1" || c.checked > 0)).toBe(true);
+    // I-1, I-11 and I-14 only apply to capped pledges, owed gifts and per-donor caps
+    expect(r.checks.every((c) => ["I-1", "I-11", "I-14"].includes(c.id) || c.checked > 0)).toBe(true);
   });
 
   it("I-1: total over the cap", () => {
@@ -178,5 +181,67 @@ describe("verify", () => {
     expect(failed(verify(input([matched()], { tx: two })))).toContain("I-10");
     const fromOther = { to: PROXY, usdcTransfers: [{ from: DONOR, to: CAUSE, value: 2_000_000n }] };
     expect(failed(verify(input([matched()], { tx: fromOther })))).toContain("I-10");
+  });
+
+  it("I-11: an owed gift paid inside its window passes, after it fails", () => {
+    const key: Hex = `0x${"a".repeat(64)}`;
+    const owed: PledgeEvent = { kind: "MatchOwed", tx: TX, block: 9n, logIndex: 0, key, owedUntil: 1_000n };
+    const check = (time: number) => verify(input([owed, matched({ time })])).checks.find((k) => k.id === "I-11")!;
+    expect(check(999).failures).toEqual([]);
+    expect(check(999).checked).toBe(1);
+    expect(check(1_001).failures.length).toBe(1);
+  });
+
+  it("I-14: a donor over the per-donor cap in one period fails, across periods passes", () => {
+    const withCap = (events: PledgeEvent[]) => {
+      const i = input(events);
+      i.pledges[0]!.rules.perDonorCap = 3_000_000n;
+      return verify(i).checks.find((k) => k.id === "I-14")!;
+    };
+    const a = matched({ key: `0x${"1".repeat(64)}`, matchAmount: 2_000_000n, giftAmount: 2_000_000n });
+    const b = matched({
+      key: `0x${"2".repeat(64)}`,
+      originTxHash: 0xabdn,
+      matchAmount: 2_000_000n,
+      giftAmount: 2_000_000n,
+    });
+    expect(withCap([a, b]).failures.length).toBe(1);
+    expect(withCap([a, { ...b, periodStart: 2n } as PledgeEvent]).failures).toEqual([]);
+  });
+});
+
+describe("verifyChallenges", () => {
+  const SPONSOR: Address = "0x00000000000000000000000000000000000000bb";
+  const good: ChallengeRec = {
+    address: "0x00000000000000000000000000000000000000cc",
+    sponsor: SPONSOR,
+    payoutCause: CAUSE,
+    goal: 3_000_000n,
+    grant: 3_000_000n,
+    unlocks: [{ tx: TX, raised: 3_000_000n }],
+    unlockTx: { to: PROXY, usdcTransfers: [{ from: SPONSOR, to: CAUSE, value: 3_000_000n }] },
+    recount: 3_000_000n,
+  };
+  const fails = (ch: ChallengeRec) => verifyChallenges([ch], PROXY).flatMap((k) => k.failures);
+
+  it("passes a correct unlock and an unlocked-free challenge", () => {
+    expect(fails(good)).toEqual([]);
+    expect(fails({ ...good, unlocks: [], unlockTx: undefined, recount: undefined })).toEqual([]);
+  });
+
+  it("I-15/16: a second unlock, a wrong payee, a wrong amount or a direct call fail", () => {
+    expect(fails({ ...good, unlocks: [...good.unlocks, ...good.unlocks] }).length).toBe(1);
+    expect(fails({ ...good, unlockTx: { ...good.unlockTx!, to: SPONSOR } }).length).toBe(1);
+    expect(
+      fails({ ...good, unlockTx: { to: PROXY, usdcTransfers: [{ from: SPONSOR, to: DONOR, value: 3_000_000n }] } }),
+    ).toHaveLength(1);
+    expect(
+      fails({ ...good, unlockTx: { to: PROXY, usdcTransfers: [{ from: SPONSOR, to: CAUSE, value: 4_000_000n }] } }),
+    ).toHaveLength(1);
+  });
+
+  it("I-17: the goal must be met by the independent origin recount", () => {
+    expect(fails({ ...good, recount: 2_000_000n })).toHaveLength(1);
+    expect(fails({ ...good, recount: undefined })).toHaveLength(1);
   });
 });
