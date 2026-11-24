@@ -1,7 +1,7 @@
 {
   "network": "testnet",
   "version": "v2",
-  "updatedAt": "2026-11-24T09:12:31.673Z",
+  "updatedAt": "2026-11-24T09:13:16.962Z",
   "note": "v2 (ADR-022..024): owed gifts, held gifts and refills, per-donor caps, challenge grants. The pledge factory on Base Sepolia and the challenge RC on Lasna share an address (same deployer nonce on both chains); every filter also checks the chain ID.",
   "lasna": {
     "chainId": 5318007,
@@ -316,6 +316,118 @@
       },
       "latencySeconds": 1,
       "expected": "one gift is matched independently by two sponsors: 2 (1:1) and 1 (0.5:1)"
+    },
+    {
+      "label": "v2-per-donor-cap-clips",
+      "task": "V2",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0x6b9681469573d63221c1ac880d9ffb327a97a02b88882ea209d0eeb2f2618766",
+        "block": 68659156,
+        "logIndex": 0,
+        "amountUsdc": "4",
+        "timestamp": 1795511584
+      },
+      "key": "0xec4802b6cf44835e761a4431c4f31ba0b1da8cf39501438079927ac5a550aef8",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x8560224728e373db51a547c68355bc980a8294c7674641547739c3af3cff5b97",
+        "block": 9125881,
+        "timestamp": 1795511584,
+        "pledges": [
+          "0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9",
+          "0xF37D9F4EE0b6D50e6f3dE68F83cdA7e4056917e2"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+          "tx": "0x46bdde2b1644da5837503e274e632818fb1b3baf28c9560a1c469dba7ed11cfd",
+          "block": 62948585,
+          "event": "MatchSkipped",
+          "timestamp": 1795511585,
+          "reason": "InsufficientBalance"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xf37d9f4ee0b6d50e6f3de68f83cda7e4056917e2",
+          "tx": "0xccf0a89029247bbda867084733db2ed11c40a74a52c0fd26dd5a2296efa82de7",
+          "block": 62948586,
+          "event": "Matched",
+          "timestamp": 1795511586,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+        "tx": "0x46bdde2b1644da5837503e274e632818fb1b3baf28c9560a1c469dba7ed11cfd",
+        "block": 62948585,
+        "event": "MatchSkipped",
+        "timestamp": 1795511585,
+        "reason": "InsufficientBalance"
+      },
+      "latencySeconds": 2
+    },
+    {
+      "label": "v2-wallet-refill-pays-owed-gift",
+      "task": "V2",
+      "expected": "a gift skipped because the matcher's wallet was short is owed; USDC arriving in the wallet makes the reactive contract send it again by itself, and it is matched (ADR-022)",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0x6b9681469573d63221c1ac880d9ffb327a97a02b88882ea209d0eeb2f2618766",
+        "amountUsdc": "4"
+      },
+      "key": "0xec4802b6cf44835e761a4431c4f31ba0b1da8cf39501438079927ac5a550aef8",
+      "pledge": "0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9",
+      "steps": [
+        {
+          "what": "Lasna forwards the gift to both sponsors",
+          "chain": "lasna",
+          "tx": "0x8560224728e373db51a547c68355bc980a8294c7674641547739c3af3cff5b97",
+          "block": 9125881
+        },
+        {
+          "what": "sponsor A: MatchSkipped(InsufficientBalance) + MatchOwed (owed 14 days)",
+          "chain": "baseSepolia",
+          "tx": "0x46bdde2b1644da5837503e274e632818fb1b3baf28c9560a1c469dba7ed11cfd",
+          "block": 62948585
+        },
+        {
+          "what": "Lasna holds the owed gift (GiftHeld)",
+          "chain": "lasna",
+          "tx": "0x89bfc1526c6e8e3398382be12e4f4ceedc22c36788937985b5842aba8ff637ea",
+          "block": 9125882
+        },
+        {
+          "what": "10 USDC arrives in the matcher's wallet (a plain transfer)",
+          "chain": "baseSepolia",
+          "tx": "0x9cfed55f7abe3bdabfccc6ecf0245a6027313dbc9bb48078f5a216d9a0031a91"
+        },
+        {
+          "what": "Lasna sees Transfer(-> matcher) and re-sends the held gift",
+          "chain": "lasna",
+          "tx": "0xb8dad194a4922227a8920774121efe3f6e3e22e240b0e116e295a9070627c6da",
+          "block": 9125930
+        },
+        {
+          "what": "sponsor A: Matched 4 USDC, late, same origin key",
+          "chain": "baseSepolia",
+          "tx": "0x3dada4f58a943df3edbe784dde57fc8abf717161ab010941006401682f565a59",
+          "block": 62948845
+        }
+      ],
+      "observed": {
+        "result": "owedCount 1 -> 0 and matchCount 3 -> 4 about 3 s after the refill; no click, no keeper",
+        "context": "the wallet was short because two v1 pledges were still matching from it; both were then closed (txs below)",
+        "v1Closes": [
+          "0xa9bc5b707e6ee00bb6834830c9f83e0d704e512e92c712ac4993789dd50989d7",
+          "0xb24f7716aadf08fa36f57a93ae40b79cabf5217145fae63e7a68952806b5a5d0"
+        ]
+      }
     }
   ],
   "previous": [
@@ -601,6 +713,10 @@
             "totalCap": "0",
             "minGift": "1",
             "circleOnly": true
+          },
+          "closed": {
+            "closeTx": "0xb24f7716aadf08fa36f57a93ae40b79cabf5217145fae63e7a68952806b5a5d0",
+            "reason": "retired after the v2 deployment"
           }
         },
         {
@@ -633,6 +749,10 @@
               "ethAdded": "0.002",
               "observed": "tank 0.004997 -> 0.006993 ETH between blocks 62897142 and 62897689; tx not indexed by the explorer"
             }
+          },
+          "closed": {
+            "closeTx": "0xa9bc5b707e6ee00bb6834830c9f83e0d704e512e92c712ac4993789dd50989d7",
+            "reason": "retired after the v2 deployment"
           }
         },
         {
