@@ -61,6 +61,10 @@ abstract contract ChallengeFixture is Test, ITwofoldEvents {
             grant: 100e6,
             deadline: uint64(T0 + 7 days),
             minGift: 1e6,
+            maxPerDonor: 0,
+            minDonors: 1,
+            circleOnly: false,
+            circle: new address[](0),
             watch: w,
             metadataURI: '{"name":"Harbor Seed Collective (testnet)"}'
         });
@@ -75,7 +79,7 @@ abstract contract ChallengeFixture is Test, ITwofoldEvents {
         (ok,) = proxy.deliver(
             address(challenge),
             rc,
-            abi.encodeCall(TwofoldChallenge.unlock, (address(0), raised, 7, bytes32(uint256(9))))
+            abi.encodeCall(TwofoldChallenge.unlock, (address(0), raised, 7, 5, bytes32(uint256(9))))
         );
     }
 
@@ -166,11 +170,11 @@ contract TwofoldChallengeTest is ChallengeFixture {
 
     function test_onlyTheReactiveContractThroughTheProxy() public {
         vm.expectRevert();
-        challenge.unlock(rc, 100e6, 1, 0);
+        challenge.unlock(rc, 100e6, 1, 1, 0);
         (bool ok,) = proxy.deliver(
             address(challenge),
             makeAddr("impostor"),
-            abi.encodeCall(TwofoldChallenge.unlock, (address(0), 100e6, 1, bytes32(0)))
+            abi.encodeCall(TwofoldChallenge.unlock, (address(0), 100e6, 1, 1, bytes32(0)))
         );
         assertFalse(ok);
     }

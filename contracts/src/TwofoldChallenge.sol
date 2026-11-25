@@ -25,6 +25,7 @@ contract TwofoldChallenge is AbstractCallback, ReentrancyGuardTransient, ITwofol
     uint8 internal constant NOT_ACTIVE = 1;
     uint8 internal constant TOO_LATE = 2;
     uint8 internal constant BELOW_GOAL = 3;
+    uint8 internal constant TOO_FEW_DONORS = 4;
 
     /// @notice The account whose USDC allowance funds the grant.
     address public immutable sponsor;
@@ -36,6 +37,8 @@ contract TwofoldChallenge is AbstractCallback, ReentrancyGuardTransient, ITwofol
     uint256 public immutable goal;
     /// @notice Paid once when the goal is reached.
     uint256 public immutable grant;
+    /// @notice Distinct donors with a counted gift required before the grant unlocks.
+    uint32 public immutable minDonors;
     /// @notice Gifts after this don't count; the challenge expires after it (plus grace) without an unlock.
     uint64 public immutable deadline;
 
@@ -75,11 +78,16 @@ contract TwofoldChallenge is AbstractCallback, ReentrancyGuardTransient, ITwofol
         goal = cfg_.goal;
         grant = cfg_.grant;
         deadline = cfg_.deadline;
+        minDonors = cfg_.minDonors;
         _cfg.payoutCause = cfg_.payoutCause;
         _cfg.goal = cfg_.goal;
         _cfg.grant = cfg_.grant;
         _cfg.deadline = cfg_.deadline;
         _cfg.minGift = cfg_.minGift;
+        _cfg.maxPerDonor = cfg_.maxPerDonor;
+        _cfg.minDonors = cfg_.minDonors;
+        _cfg.circleOnly = cfg_.circleOnly;
+        _cfg.circle = cfg_.circle;
         _cfg.metadataURI = cfg_.metadataURI;
         for (uint256 i = 0; i < cfg_.watch.length; i++) {
             _cfg.watch.push(cfg_.watch[i]);
@@ -98,8 +106,9 @@ contract TwofoldChallenge is AbstractCallback, ReentrancyGuardTransient, ITwofol
     /// @param rvm_ Overwritten by Reactive with the requesting RC's address; must equal `_CALLBACK_SENDER`.
     /// @param raised Total raised across chains, as the reactive contract counted it.
     /// @param giftCount Gifts counted.
+    /// @param donors Distinct donors counted; must be at least `minDonors`.
     /// @param lastGiftKey Origin key of the gift that reached the goal.
-    function unlock(address rvm_, uint256 raised, uint256 giftCount, bytes32 lastGiftKey)
+    function unlock(address rvm_, uint256 raised, uint256 giftCount, uint256 donors, bytes32 lastGiftKey)
         external
         nonReentrant
         onlyServiceProvider
@@ -107,6 +116,7 @@ contract TwofoldChallenge is AbstractCallback, ReentrancyGuardTransient, ITwofol
     {
         if (status != ChallengeStatus.Active) return _skipUnlock(NOT_ACTIVE);
         if (raised < goal) return _skipUnlock(BELOW_GOAL);
+        if (donors < minDonors) return _skipUnlock(TOO_FEW_DONORS);
         uint64 owed = owedUntil;
         // Deadlines and windows are day-scale; validator skew is irrelevant.
         // forge-lint: disable-next-line(block-timestamp)

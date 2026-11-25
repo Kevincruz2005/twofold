@@ -35,7 +35,8 @@ contract TwofoldChallengeFactory is ITwofoldEvents {
     /// @notice Every challenge, in creation order.
     address[] public allChallenges;
 
-    /// @notice A config field is invalid. 1 payout, 2 goal or grant zero, 5 min gift, 6 watch list, 7 deadline, 9 metadata.
+    /// @notice A config field is invalid. 1 payout, 2 goal or grant zero, 5 min gift, 6 watch list, 7 deadline, 9 metadata,
+    ///         12..17 donor rules (see `TwofoldConfig`).
     error InvalidConfig(uint8 code);
     /// @notice `token` is not the registered USDC for `chainId`.
     error UnknownToken(uint256 chainId, address token);
@@ -118,6 +119,7 @@ contract TwofoldChallengeFactory is ITwofoldEvents {
         if (bytes(cfg.metadataURI).length > TwofoldConfig.MAX_METADATA_BYTES) {
             revert InvalidConfig(TwofoldConfig.METADATA_TOO_LONG);
         }
+        _validateDonorRules(cfg);
         uint256 n = cfg.watch.length;
         if (n == 0 || n > MAX_WATCH) revert InvalidConfig(TwofoldConfig.BAD_WATCH);
         for (uint256 i = 0; i < n; i++) {
@@ -138,5 +140,40 @@ contract TwofoldChallengeFactory is ITwofoldEvents {
             // forge-lint: disable-next-line(require-revert-in-loop)
             if (challengesPerCause[key] >= MAX_CHALLENGES_PER_CAUSE) revert TooManyChallengesForCause(key);
         }
+        // A circle member may not be a watched cause (it could "donate" its own funds back).
+        for (uint256 i = 0; i < cfg.circle.length; i++) {
+            for (uint256 j = 0; j < n; j++) {
+                // forge-lint: disable-next-line(require-revert-in-loop)
+                if (cfg.circle[i] == cfg.watch[j].cause) revert InvalidConfig(TwofoldConfig.BAD_CIRCLE_MEMBER);
+            }
+        }
+    }
+
+    /// @dev Donor ceiling, distinct-donor floor and circle rules (codes 12..17).
+    function _validateDonorRules(ChallengeConfig calldata cfg) internal view {
+        uint256 cap = cfg.maxPerDonor;
+        if (cap != 0 && (cap < cfg.minGift || cap > cfg.goal)) revert InvalidConfig(TwofoldConfig.BAD_MAX_PER_DONOR);
+        if (cfg.minDonors == 0) revert InvalidConfig(TwofoldConfig.ZERO_MIN_DONORS);
+        uint256 len = cfg.circle.length;
+        if (!cfg.circleOnly) {
+            if (len != 0) revert InvalidConfig(TwofoldConfig.CIRCLE_NOT_ENABLED);
+            return;
+        }
+        if (len == 0 || len > TwofoldConfig.MAX_CIRCLE || len < cfg.minDonors) {
+            revert InvalidConfig(TwofoldConfig.BAD_CIRCLE_SIZE);
+        }
+        if (cap != 0 && len * cap < cfg.goal) revert InvalidConfig(TwofoldConfig.GOAL_UNREACHABLE);
+        // A bad member rejects the whole config; at most 20 members.
+        // forge-lint: disable-start(require-revert-in-loop)
+        for (uint256 i = 0; i < len; i++) {
+            address m = cfg.circle[i];
+            if (m == address(0) || m == msg.sender || m == cfg.payoutCause) {
+                revert InvalidConfig(TwofoldConfig.BAD_CIRCLE_MEMBER);
+            }
+            for (uint256 j = 0; j < i; j++) {
+                if (cfg.circle[j] == m) revert InvalidConfig(TwofoldConfig.BAD_CIRCLE_MEMBER);
+            }
+        }
+        // forge-lint: disable-end(require-revert-in-loop)
     }
 }

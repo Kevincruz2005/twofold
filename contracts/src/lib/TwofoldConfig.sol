@@ -30,6 +30,21 @@ library TwofoldConfig {
     /// @notice perDonorCap set without a periodLength (v2).
     uint8 internal constant DONOR_CAP_NO_PERIOD = 11;
 
+    /// @notice Challenge: maxPerDonor set but below minGift or above goal.
+    uint8 internal constant BAD_MAX_PER_DONOR = 12;
+    /// @notice Challenge: minDonors is zero.
+    uint8 internal constant ZERO_MIN_DONORS = 13;
+    /// @notice Challenge: circleOnly with an empty circle, more than MAX_CIRCLE members, or fewer members than minDonors.
+    uint8 internal constant BAD_CIRCLE_SIZE = 14;
+    /// @notice Challenge: a circle member is zero, the sponsor, a watched cause, the payout cause or a repeat.
+    uint8 internal constant BAD_CIRCLE_MEMBER = 15;
+    /// @notice Challenge: a circle was given but circleOnly is false.
+    uint8 internal constant CIRCLE_NOT_ENABLED = 16;
+    /// @notice Challenge: the circle and maxPerDonor can never add up to the goal.
+    uint8 internal constant GOAL_UNREACHABLE = 17;
+
+    /// @notice Max members of a challenge circle.
+    uint256 internal constant MAX_CIRCLE = 20;
     uint16 internal constant MAX_RATIO_BPS = 30_000;
     uint256 internal constant MIN_GIFT_FLOOR = 1e4;
     uint256 internal constant MAX_METADATA_BYTES = 512;

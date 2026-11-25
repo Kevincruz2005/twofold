@@ -50,6 +50,10 @@ contract CreateDemoChallenge is Script {
             grant: grant,
             deadline: deadline,
             minGift: 1e6,
+            maxPerDonor: 0,
+            minDonors: 1,
+            circleOnly: false,
+            circle: new address[](0),
             watch: w,
             metadataURI: string.concat('{"name":"', name, '","fictional":true}')
         });

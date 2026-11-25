@@ -83,6 +83,10 @@ contract ChallengeLoopTest is Test, ITwofoldEvents {
             grant: 100e6,
             deadline: uint64(T0 + 7 days),
             minGift: 1e6,
+            maxPerDonor: 0,
+            minDonors: 1,
+            circleOnly: false,
+            circle: new address[](0),
             watch: w,
             metadataURI: '{"name":"Harbor Seed Collective (testnet)"}'
         });

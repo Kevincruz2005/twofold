@@ -47,6 +47,9 @@ contract TwofoldChallengeReactive is AbstractReactive, ITwofoldEvents {
         address sponsor;
         uint64 deadline;
         uint32 giftCount;
+        uint32 donors; // distinct donors with a counted gift
+        uint32 minDonors;
+        bool circleOnly;
         bool done; // unlocked, expired or closed
         bool unlockRequested;
         bool expireRequested;
@@ -55,6 +58,7 @@ contract TwofoldChallengeReactive is AbstractReactive, ITwofoldEvents {
         uint128 goal;
         uint128 raised;
         uint128 minGift;
+        uint128 maxPerDonor; // 0 = no ceiling
         bytes32 lastKey; // the gift that reached the goal
     }
 
@@ -76,6 +80,10 @@ contract TwofoldChallengeReactive is AbstractReactive, ITwofoldEvents {
     }
 
     mapping(address challenge => Mirror) internal _mirror;
+    /// @notice USDC counted so far per (challenge, donor), across chains; capped by `maxPerDonor`.
+    mapping(address challenge => mapping(address donor => uint128)) public donorRaised;
+    /// @notice Circle membership per challenge (only read when the challenge is `circleOnly`).
+    mapping(address challenge => mapping(address donor => bool)) public inCircle;
     /// @notice Every challenge seen in ChallengeCreated.
     mapping(address => bool) public isChallenge;
     /// @notice Senders whose transfers never count: matchers, pledges and sponsors.
@@ -208,6 +216,12 @@ contract TwofoldChallengeReactive is AbstractReactive, ITwofoldEvents {
         m.deadline = cfg.deadline;
         m.goal = _u128(cfg.goal);
         m.minGift = _u128(cfg.minGift);
+        m.maxPerDonor = _u128(cfg.maxPerDonor);
+        m.minDonors = cfg.minDonors;
+        m.circleOnly = cfg.circleOnly;
+        for (uint256 i = 0; i < cfg.circle.length; i++) {
+            inCircle[c][cfg.circle[i]] = true;
+        }
         activeCount += 1;
         _active[activeCount - 1] = c;
         _activeIndexPlusOne[c] = activeCount;
@@ -256,12 +270,22 @@ contract TwofoldChallengeReactive is AbstractReactive, ITwofoldEvents {
             // Day-scale deadlines; validator skew is irrelevant.
             // forge-lint: disable-next-line(block-timestamp)
             if (m.done || block.timestamp > m.deadline || amount < m.minGift) continue;
-            m.raised = _u128(uint256(m.raised) + amount);
+            if (m.circleOnly && !inCircle[c][from]) continue;
+            uint256 part = amount;
+            uint256 prior = donorRaised[c][from];
+            if (m.maxPerDonor != 0) {
+                uint256 room = prior >= m.maxPerDonor ? 0 : m.maxPerDonor - prior;
+                if (part > room) part = room;
+            }
+            if (part == 0) continue;
+            if (prior == 0) m.donors += 1;
+            donorRaised[c][from] = _u128(prior + part);
+            m.raised = _u128(uint256(m.raised) + part);
             m.giftCount += 1;
             // Across loop iterations this may follow an earlier SYSTEM request; SYSTEM is trusted.
             // forge-lint: disable-next-line(reentrancy-events)
-            emit ChallengeProgress(c, originKey, amount, m.raised, m.giftCount);
-            if (!m.unlockRequested && m.raised >= m.goal) {
+            emit ChallengeProgress(c, originKey, from, amount, part, m.raised, m.giftCount, m.donors);
+            if (!m.unlockRequested && m.raised >= m.goal && m.donors >= m.minDonors) {
                 m.unlockRequested = true;
                 m.lastKey = originKey;
                 _requestUnlock(c, m);
@@ -364,7 +388,7 @@ contract TwofoldChallengeReactive is AbstractReactive, ITwofoldEvents {
     // ---- Callbacks -----------------------------------------------------------------------------------------------------
 
     function _requestUnlock(address c, Mirror storage m) internal {
-        _request(c, abi.encodeCall(TwofoldChallenge.unlock, (address(0), m.raised, m.giftCount, m.lastKey)));
+        _request(c, abi.encodeCall(TwofoldChallenge.unlock, (address(0), m.raised, m.giftCount, m.donors, m.lastKey)));
     }
 
     function _requestExpire(address c) internal {

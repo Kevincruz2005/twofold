@@ -58,6 +58,10 @@ contract TwofoldChallengeReactiveTest is Test, ITwofoldEvents {
             grant: 10e6,
             deadline: uint64(T0 + 7 days),
             minGift: 1e6,
+            maxPerDonor: 0,
+            minDonors: 1,
+            circleOnly: false,
+            circle: new address[](0),
             watch: w,
             metadataURI: "{}"
         });
@@ -115,7 +119,10 @@ contract TwofoldChallengeReactiveTest is Test, ITwofoldEvents {
     }
 
     function _unlockPayload(uint256 raised, uint256 count) internal view returns (bytes memory) {
-        return abi.encodeCall(TwofoldChallenge.unlock, (address(0), raised, count, crc.getMirror(challenge).lastKey));
+        return abi.encodeCall(
+            TwofoldChallenge.unlock,
+            (address(0), raised, count, crc.getMirror(challenge).donors, crc.getMirror(challenge).lastKey)
+        );
     }
 
     // ---- creation ------------------------------------------------------------------------------------------------

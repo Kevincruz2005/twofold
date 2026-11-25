@@ -44,7 +44,9 @@ contract ChallengeGasTest is Test, ITwofoldEvents {
         for (uint256 i = 1; i < targets; i++) {
             w[i] = WatchTarget(1000 + i, address(uint160(0x3000 + i)), address(uint160(0x4000 + i)));
         }
-        cfg = ChallengeConfig(cause, 10e6, 10e6, uint64(T0 + 7 days), 1e6, w, string(new bytes(512)));
+        cfg = ChallengeConfig(
+            cause, 10e6, 10e6, uint64(T0 + 7 days), 1e6, 0, 1, false, new address[](0), w, string(new bytes(512))
+        );
     }
 
     function _react(address emitter, uint256 chainId, uint256 t0, uint256 t1, uint256 t2, uint256 op, bytes memory d)
@@ -108,7 +110,8 @@ contract ChallengeGasTest is Test, ITwofoldEvents {
         address sponsor = makeAddr("sponsor");
         WatchTarget[] memory w = new WatchTarget[](1);
         w[0] = WatchTarget(UNI_SEPOLIA, USDC_UNI, cause);
-        ChallengeConfig memory cfg = ChallengeConfig(cause, 10e6, 10e6, uint64(T0 + 7 days), 1e6, w, "{}");
+        ChallengeConfig memory cfg =
+            ChallengeConfig(cause, 10e6, 10e6, uint64(T0 + 7 days), 1e6, 0, 1, false, new address[](0), w, "{}");
         TwofoldChallenge c = new TwofoldChallenge{value: 0.01 ether}(
             IPayable(payable(address(proxy))), address(crc), sponsor, IERC20(address(usdc)), cfg
         );
@@ -119,7 +122,7 @@ contract ChallengeGasTest is Test, ITwofoldEvents {
         vm.cool(address(c));
         vm.cool(address(usdc));
         uint256 before = gasleft();
-        proxy.deliver(address(c), address(crc), abi.encodeCall(TwofoldChallenge.unlock, (address(0), 10e6, 3, 0)));
+        proxy.deliver(address(c), address(crc), abi.encodeCall(TwofoldChallenge.unlock, (address(0), 10e6, 3, 3, 0)));
         uint256 unlockGas = before - gasleft();
         console2.log("unlock callback =", unlockGas);
 

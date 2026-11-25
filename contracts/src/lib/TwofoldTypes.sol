@@ -51,6 +51,15 @@ struct ChallengeConfig {
     uint64 deadline;
     /// @dev Gifts below this don't count (dust filter). >= 1e4.
     uint256 minGift;
+    /// @dev Each donor's gifts count toward the goal only up to this total (USDC, 6 decimals), across every chain.
+    ///      0 = no ceiling. Otherwise `minGift <= maxPerDonor <= goal`.
+    uint256 maxPerDonor;
+    /// @dev Distinct donors with a counted gift needed before the grant unlocks. >= 1.
+    uint32 minDonors;
+    /// @dev Only donors in `circle` count toward the goal.
+    bool circleOnly;
+    /// @dev Allowed donors when `circleOnly` (1..20, no zero, sponsor, watched cause or repeats). Empty otherwise.
+    address[] circle;
     /// @dev 1..6 targets, one per chain, official USDC only (same rules as pledges).
     WatchTarget[] watch;
     /// @dev Cause name and sources (JSON). Display only. <= 512 bytes.
@@ -259,13 +268,24 @@ interface ITwofoldEvents {
     // ---- reactive (ADR-016) ----------------------------------------------------------------------
 
     /// @notice The challenge reactive contract counted a gift toward a challenge's goal.
+    ///         Emitted only for gifts with a non-zero counted part.
     /// @param challenge The challenge.
     /// @param originKey The gift's origin key.
+    /// @param donor The gift's sender. Summing `counted` per donor rebuilds each donor's share.
     /// @param amount Gift amount.
+    /// @param counted Part of `amount` that counted (less than `amount` when the donor hit `maxPerDonor`).
     /// @param raised Total raised so far, across chains.
     /// @param giftCount Gifts counted so far.
+    /// @param donors Distinct donors counted so far.
     event ChallengeProgress(
-        address indexed challenge, bytes32 indexed originKey, uint256 amount, uint256 raised, uint256 giftCount
+        address indexed challenge,
+        bytes32 indexed originKey,
+        address indexed donor,
+        uint256 amount,
+        uint256 counted,
+        uint256 raised,
+        uint256 giftCount,
+        uint256 donors
     );
 
     /// @notice The reactive contract is holding a gift for a pledge that can't pay right now (funds or gas) and will
