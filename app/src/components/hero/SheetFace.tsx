@@ -8,12 +8,14 @@ import styles from "./hero.module.css";
 
 /** 1u = 1% of a sheet's width (what cqw would be); every size on a face is in u so faces scale with the sheet. */
 const u = (n: number) => (n < 4 ? `max(9px, calc(var(--u) * ${n}))` : `calc(var(--u) * ${n})`);
+/** A size that follows the sheet's width but never exceeds a share of its height, so big numbers can't outgrow a short sheet. */
+const fit = (nWidth: number, kHeight: number) => `min(calc(var(--u) * ${nWidth}), calc(var(--hh) * ${kHeight}))`;
 const mono = "font-mono uppercase tracking-[0.06em]";
 
-const Usdc = ({ children, size }: { children: ReactNode; size: number }) => (
-  <span className="tabular-nums" style={{ fontSize: u(size) }}>
+const Usdc = ({ children, size, k }: { children: ReactNode; size: number; k: number }) => (
+  <span className="tabular-nums" style={{ fontSize: fit(size, k) }}>
     {children}{" "}
-    <span className="font-mono tracking-normal" style={{ fontSize: u(size * 0.3) }}>
+    <span className="font-mono tracking-normal" style={{ fontSize: fit(size * 0.3, k * 0.3) }}>
       USDC
     </span>
   </span>
@@ -25,8 +27,12 @@ function GiftFace({ e }: { e: GiftEvent }) {
   const dots = 144;
   const filled = c && c.goalMicro > 0n ? Number((BigInt(dots) * c.raisedMicro) / c.goalMicro) : 0;
   return (
-    <div className={`${styles.gift} ${ink ? styles.giftInk : ""}`} style={{ padding: `${u(4.5)} ${u(5)}` }}>
-      <div className="flex items-start justify-between gap-2">
+    // header, body and footer stack in a column, so the amount can never run into the footer line
+    <div
+      className={`${styles.gift} ${ink ? styles.giftInk : ""} flex flex-col`}
+      style={{ padding: `${u(4.5)} ${u(5)}` }}
+    >
+      <div className="flex shrink-0 items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 truncate font-medium" style={{ fontSize: u(4.4) }}>
           <Logo size={18} /> <span className="truncate">{e.causeName}</span>
         </span>
@@ -36,40 +42,49 @@ function GiftFace({ e }: { e: GiftEvent }) {
         </span>
       </div>
       {c ? (
-        <div className="absolute inset-x-0" style={{ top: "34%", padding: `0 ${u(5)}` }}>
-          <p className="font-display" style={{ fontSize: u(5), lineHeight: 1.15 }}>
-            Challenge: {amountText(c.raisedMicro)} of {amountText(c.goalMicro)} USDC
-          </p>
-          <svg viewBox="0 0 240 60" className="mt-2 w-full" aria-hidden="true">
-            {Array.from({ length: dots }, (_, i) => (
-              <circle
-                key={i}
-                cx={5 + (i % 24) * 10}
-                cy={5 + Math.floor(i / 24) * 10}
-                r="3.4"
-                fill={i < filled ? "var(--gold)" : "rgb(255 255 255 / .14)"}
-              />
-            ))}
-          </svg>
-          <p className={`mt-1 ${mono}`} style={{ fontSize: u(1.9) }}>
+        <>
+          <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 py-1">
+            <p className="shrink-0 font-display" style={{ fontSize: fit(5, 0.115), lineHeight: 1.15 }}>
+              Challenge: {amountText(c.raisedMicro)} of {amountText(c.goalMicro)} USDC
+            </p>
+            <svg
+              viewBox="0 0 240 60"
+              preserveAspectRatio="xMinYMid meet"
+              className="min-h-0 w-full flex-1"
+              aria-hidden="true"
+            >
+              {Array.from({ length: dots }, (_, i) => (
+                <circle
+                  key={i}
+                  cx={5 + (i % 24) * 10}
+                  cy={5 + Math.floor(i / 24) * 10}
+                  r="3.4"
+                  fill={i < filled ? "var(--gold)" : "rgb(255 255 255 / .14)"}
+                />
+              ))}
+            </svg>
+          </div>
+          <p className={`shrink-0 truncate ${mono}`} style={{ fontSize: u(1.9) }}>
             {c.perChain.length
               ? c.perChain.map((p) => `${p.chainName} ${amountText(p.raisedMicro)}`).join(" · ")
               : `${c.giftCount} gifts counted on Lasna`}
           </p>
-        </div>
+        </>
       ) : (
-        <div className="absolute inset-x-0 font-light tracking-[-0.05em]" style={{ top: "38%", padding: `0 ${u(5)}` }}>
-          <Usdc size={15}>{amountText(e.amountMicro)}</Usdc>
-        </div>
-      )}
-      {!c && (
-        <p
-          className={`absolute bottom-0 left-0 right-0 flex justify-between normal-case tracking-normal ${mono}`}
-          style={{ padding: `${u(4)} ${u(5)}`, fontSize: u(2.4) }}
-        >
-          <span>from {e.donor ? short(e.donor) : "—"}</span>
-          <span>{e.sample ? "illustration" : `tx ${short(e.giftTx!)}`}</span>
-        </p>
+        <>
+          <div className="flex min-h-0 flex-1 items-center font-light tracking-[-0.05em]">
+            <Usdc size={15} k={0.3}>
+              {amountText(e.amountMicro)}
+            </Usdc>
+          </div>
+          <p
+            className={`flex shrink-0 justify-between gap-2 normal-case tracking-normal ${mono}`}
+            style={{ fontSize: u(2.4) }}
+          >
+            <span className="truncate">from {e.donor ? short(e.donor) : "—"}</span>
+            <span className="shrink-0">{e.sample ? "illustration" : `tx ${short(e.giftTx!)}`}</span>
+          </p>
+        </>
       )}
     </div>
   );
@@ -82,7 +97,9 @@ function MatchFace({ e, m, compact, stamp }: { e: GiftEvent; m: MatchView; compa
         Matched by {m.sponsorLabel}
       </p>
       <p className="font-light tracking-[-0.04em]">
-        <Usdc size={compact ? 8 : 12}>+{amountText(m.paidMicro)}</Usdc>
+        <Usdc size={compact ? 8 : 12} k={compact ? 0.2 : 0.26}>
+          +{amountText(m.paidMicro)}
+        </Usdc>
       </p>
       {!compact && (
         <p className="text-body" style={{ fontSize: u(2.6) }}>
@@ -108,7 +125,9 @@ function OwedFace({ e, m }: { e: GiftEvent; m: MatchView }) {
         Owed by {m.sponsorLabel}
       </p>
       <p className="font-light tracking-[-0.04em] text-gold-text">
-        <Usdc size={12}>{amountText(e.amountMicro)}</Usdc>
+        <Usdc size={12} k={0.26}>
+          {amountText(e.amountMicro)}
+        </Usdc>
       </p>
       <p className="text-gold-text" style={{ fontSize: u(2.6) }}>
         Paid automatically when the sponsor refills. Expires {until}.
@@ -128,7 +147,9 @@ function GrantFace({ e }: { e: GiftEvent }) {
         Grant unlocked
       </p>
       <p className="font-light tracking-[-0.04em]">
-        <Usdc size={12}>+{amountText(c.grantMicro)}</Usdc>
+        <Usdc size={12} k={0.26}>
+          +{amountText(c.grantMicro)}
+        </Usdc>
       </p>
       <p className="text-body" style={{ fontSize: u(2.6) }}>
         goal reached across {e.chainName}
