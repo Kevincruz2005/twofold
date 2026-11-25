@@ -279,12 +279,11 @@ h3 {
 
 /* Every page unfolds in from its top edge when you navigate (see app/template.tsx). */
 @keyframes page-unfold {
+  /* transform only: content painted at opacity 0 never counts as the largest paint, which cost the landing ~20 Lighthouse points */
   from {
-    opacity: 0;
     transform: perspective(900px) rotateX(-6deg) translateY(10px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }

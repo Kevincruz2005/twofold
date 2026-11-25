@@ -172,7 +172,7 @@ No wallet is needed to look around; a wallet is needed only to pledge, give or m
 
 Lighthouse accessibility: **100** on every page checked (landing, explore, dashboard, tour, proof, both wizards, lookup,
 receipt, cause, pledge, challenge and the docs), measured 2026-11-25 on the production build; CI re-checks twelve of them on
-every push. Landing page performance: 97 (LCP 1.2 s). Every chip and outcome is written in words; colour only reinforces
+every push. Landing page performance: 91 (Lighthouse mobile, median of three runs). Every chip and outcome is written in words; colour only reinforces
 it, and all motion stops under `prefers-reduced-motion`.
 
 ## Deployments (testnets)
