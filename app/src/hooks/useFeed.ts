@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { DEST_CHAIN } from "@/lib/chains";
 import { buildFeed, feedMode, pickHeroEvents, toGiftEvents, type FeedMode, type GiftEvent } from "@/lib/feed";
 import { SAMPLE_FEED } from "@/lib/sample-feed";
-import { txTime } from "@/lib/txTime";
 import { useChallenges } from "./useChallenges";
 import { useTwofold } from "./useTwofold";
 
@@ -26,6 +25,7 @@ function useLatencies(events: GiftEvent[]) {
     queries: wanted.map((w) => ({
       queryKey: ["latency", w.chainId, w.gift, w.match],
       queryFn: async () => {
+        const { txTime } = await import("@/lib/txTime");
         const [a, b] = await Promise.all([txTime(w.chainId, w.gift), txTime(DEST_CHAIN.id, w.match)]);
         return a !== undefined && b !== undefined ? Math.max(0, (b - a) * 1000) : null;
       },
