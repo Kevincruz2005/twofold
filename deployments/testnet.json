@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-24T09:13:16.962Z",
+  "updatedAt": "2026-11-25T04:05:02.609Z",
   "note": "Twofold on testnets. The pledge factory on Base Sepolia and the challenge reactive contract on Lasna share an address (same deployer nonce on both chains); every filter also checks the chain ID.",
   "lasna": {
     "chainId": 5318007,
@@ -745,6 +745,50 @@
         "result": "expired 4 s after the Cron tick with nobody calling anything; status Expired, 0.000999 ETH refunded; RC activeCount 1 -> 0 (Cron subscription dropped, so no idle ticks are billed)",
         "latencySeconds": 4
       }
+    },
+    {
+      "label": "live-gift-announced-while-watching",
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0xd16e5ba1b42b2f8ee163fb78cec41ad7353f7c30b9717673d6f04a3d709b3abd",
+        "block": 63283153,
+        "logIndex": 19,
+        "amountUsdc": "1",
+        "timestamp": 1795578499
+      },
+      "key": "0x2da1b6825c430b7cb8808c1f448cd139201a3dd64fabb08fc95076e9e4e04b1b",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0xdbe123f83db5606f8fa2435b5d22158b509ea6e7494740c624c2ff5b6731f4a9",
+        "block": 9188308,
+        "timestamp": 1795578499,
+        "pledges": [
+          "0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+          "tx": "0x0fe429bf23804ba6247dec934e563cf286bddd121733b8346790b9a9ffbe4631",
+          "block": 63283161,
+          "event": "Matched",
+          "timestamp": 1795578501,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9",
+        "tx": "0x0fe429bf23804ba6247dec934e563cf286bddd121733b8346790b9a9ffbe4631",
+        "block": 63283161,
+        "event": "Matched",
+        "timestamp": 1795578501,
+        "matchUsdc": "1"
+      },
+      "latencySeconds": 2,
+      "expected": "a gift that lands while a page is open is announced by a toast (\"New gift · matched +1.00 USDC · receipt →\") and sends a violet pulse down the hero's Lasna line, without a reload"
     }
   ]
 }

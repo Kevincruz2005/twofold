@@ -135,6 +135,17 @@ Result: gift 2 held (no callback) while gasLow; 0.001 ETH top-up -> TankToppedUp
 
 Result: expired 4 s after the Cron tick with nobody calling anything; status Expired, 0.000999 ETH refunded; RC activeCount 1 -> 0 (Cron subscription dropped, so no idle ticks are billed).
 
+
+### A gift announced while you watch
+
+`live-gift-announced-while-watching`
+
+1. gift 1 USDC on Base Sepolia · [`0xd16e5ba1…3abd`](https://sepolia.basescan.org/tx/0xd16e5ba1b42b2f8ee163fb78cec41ad7353f7c30b9717673d6f04a3d709b3abd)
+2. Lasna · [`0xdbe123f8…f4a9`](https://lasna.reactscan.net/tx/0xdbe123f83db5606f8fa2435b5d22158b509ea6e7494740c624c2ff5b6731f4a9)
+3. Matched 1 USDC · [`0x0fe429bf…4631`](https://sepolia.basescan.org/tx/0x0fe429bf23804ba6247dec934e563cf286bddd121733b8346790b9a9ffbe4631)
+
+Result: the page that was open announced the gift with a toast and a pulse on the Lasna line, no reload.
+
 ## Soak and verification
 
 A soak round runs every 6 hours (`.github/workflows/soak.yml`); rounds are on the `soak-log` branch and summarised daily in
