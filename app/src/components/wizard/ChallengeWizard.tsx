@@ -13,6 +13,7 @@ import { deployments } from "@/lib/deployments";
 import { baseTxUrl, short, usd } from "@/lib/format";
 import { wagmiConfig } from "@/lib/wagmi";
 import { Button, TextField } from "./fields";
+import { CoinBurst, PromiseLine } from "./motion";
 
 const EMPTY: ChallengeForm = { ...DEMO_CHALLENGE, name: "", cause: "" };
 type TxState = { label: string; hash?: Hex; status: "pending" | "done" | "failed"; error?: string };
@@ -96,12 +97,11 @@ export function ChallengeWizard() {
           Fill in the demo cause
         </button>
       </p>
-      <p className="rounded-btn bg-stone p-3 text-sm" aria-live="polite">
-        <span className="font-medium">Your promise: </span>
+      <PromiseLine>
         {goal && grant
           ? `I give ${usd(grant)} to ${form.name.trim() || "the cause"} once donors raise ${usd(goal)} on Ethereum, Base or Unichain by ${form.deadline || "the deadline"} (UTC).`
           : "fill in a goal and a grant."}
-      </p>
+      </PromiseLine>
       <TextField
         id="c-name"
         label="Cause name"
@@ -198,12 +198,16 @@ export function ChallengeWizard() {
         </ol>
       )}
       {created && txs.every((t) => t.status === "done") && (
-        <p>
-          <Link className="font-medium underline" href={`/challenge/${created}`}>
-            Open your challenge
-          </Link>{" "}
-          and give from any chain to watch it count.
-        </p>
+        <div className="relative">
+          <CoinBurst />
+          <p className="relative rounded-btn bg-ok-bg p-4 text-sm text-ok">
+            Your challenge is live.{" "}
+            <Link className="font-medium underline" href={`/challenge/${created}`}>
+              Open your challenge
+            </Link>{" "}
+            and give from any chain to watch it count.
+          </p>
+        </div>
       )}
     </div>
   );

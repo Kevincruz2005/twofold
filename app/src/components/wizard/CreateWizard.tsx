@@ -27,6 +27,7 @@ import { deployments } from "@/lib/deployments";
 import { baseTxUrl, ruleSentence, short, usdc } from "@/lib/format";
 import { wagmiConfig } from "@/lib/wagmi";
 import { Button, Checkbox, TextField } from "./fields";
+import { CoinBurst, PromiseLine, StepPanel, Stepper } from "./motion";
 
 const STEPS = ["Cause", "Rules", "Chains", "Confirm"] as const;
 type Step = (typeof STEPS)[number];
@@ -167,320 +168,314 @@ export function CreateWizard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ol className="flex gap-2 text-sm" aria-label="Steps">
-        {STEPS.map((s, i) => (
-          <li
-            key={s}
-            aria-current={s === step ? "step" : undefined}
-            className={`rounded-full border px-3 py-1 ${s === step ? "border-ink font-semibold" : "border-line text-muted"}`}
-          >
-            {i + 1}. {s}
-          </li>
-        ))}
-      </ol>
+      <Stepper steps={STEPS} current={step} />
 
-      <p className="rounded-btn bg-stone p-3 text-sm" aria-live="polite">
-        <span className="font-medium">Your promise: </span>
-        {ruleSentence(rulesOfForm(form))}
-      </p>
+      <PromiseLine>{ruleSentence(rulesOfForm(form))}</PromiseLine>
 
-      {step === "Cause" && (
-        <section aria-labelledby="cause-h" className="flex flex-col gap-4">
-          <h2 id="cause-h" className="text-2xl font-medium leading-[1.2]">
-            Cause
-          </h2>
-          <p className="text-sm text-body">
-            Use a real cause only with its published addresses. For a demo, use a clearly fictional cause.{" "}
-            <button type="button" className="underline" onClick={() => setForm(DEMO_FORM)}>
-              Fill in the demo cause
-            </button>
-          </p>
-          <TextField
-            id="name"
-            label="Cause name"
-            value={form.name}
-            onChange={(v) => set("name", v)}
-            error={shown("name")}
-          />
-          <TextField
-            id="payoutCause"
-            label="Payout address on Base Sepolia (every match goes here)"
-            value={form.payoutCause}
-            placeholder="0x…"
-            onChange={(v) => set("payoutCause", v)}
-            error={shown("payoutCause")}
-            hint="This can never change after creation."
-          />
-        </section>
-      )}
-
-      {step === "Rules" && (
-        <section aria-labelledby="rules-h" className="flex flex-col gap-4">
-          <h2 id="rules-h" className="text-2xl font-medium leading-[1.2]">
-            Rules
-          </h2>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Start from a preset (you can change everything)</legend>
-            <div className="flex flex-wrap gap-2">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  title={p.hint}
-                  onClick={() => setForm(p.apply)}
-                  className="rounded-full border border-line bg-white px-3.5 py-1.5 text-sm hover:bg-stone focus:outline-none focus:ring-2 focus:ring-ink"
-                >
-                  {p.label}
-                </button>
-              ))}
-              <a
-                href="/new/challenge"
-                className="rounded-full border border-dashed border-outline px-3.5 py-1.5 text-sm hover:bg-stone"
-              >
-                A lump sum when a goal is met →
-              </a>
-            </div>
-          </fieldset>
-          <fieldset className="flex gap-4 text-sm">
-            <legend className="mb-1 text-sm font-medium">Kind of pledge</legend>
-            {(["standing", "campaign"] as const).map((m) => (
-              <label key={m} className="flex items-center gap-1">
-                <input type="radio" name="mode" checked={form.mode === m} onChange={() => set("mode", m)} />
-                {m === "standing" ? "Standing (no end date)" : "Campaign (total cap and end date)"}
-              </label>
-            ))}
-          </fieldset>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="ratio" className="text-sm font-medium">
-              Ratio
-            </label>
-            <select
-              id="ratio"
-              value={form.ratioBps}
-              onChange={(e) => set("ratioBps", Number(e.target.value))}
-              className="w-40 rounded-btn border border-line bg-white px-3 py-2 text-sm"
-              aria-describedby="ratio-hint"
-            >
-              {RATIO_OPTIONS.map((r) => (
-                <option key={r.bps} value={r.bps}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <p id="ratio-hint" className="text-xs text-muted">
-              1:1 is the default: bigger ratios don&apos;t raise more.
+      <StepPanel stepKey={step}>
+        {step === "Cause" && (
+          <section aria-labelledby="cause-h" className="flex flex-col gap-4">
+            <h2 id="cause-h" className="text-2xl font-medium leading-[1.2]">
+              Cause
+            </h2>
+            <p className="text-sm text-body">
+              Use a real cause only with its published addresses. For a demo, use a clearly fictional cause.{" "}
+              <button type="button" className="underline" onClick={() => setForm(DEMO_FORM)}>
+                Fill in the demo cause
+              </button>
             </p>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField
-              id="perGift"
-              label="Per-gift cap"
-              prefix="$"
-              inputMode="decimal"
-              value={form.perGift}
-              onChange={(v) => set("perGift", v)}
-              error={shown("perGift")}
+              id="name"
+              label="Cause name"
+              value={form.name}
+              onChange={(v) => set("name", v)}
+              error={shown("name")}
             />
             <TextField
-              id="monthly"
-              label="Monthly cap (empty = none)"
-              prefix="$"
-              inputMode="decimal"
-              value={form.monthly}
-              onChange={(v) => set("monthly", v)}
-              error={shown("monthly")}
+              id="payoutCause"
+              label="Payout address on Base Sepolia (every match goes here)"
+              value={form.payoutCause}
+              placeholder="0x…"
+              onChange={(v) => set("payoutCause", v)}
+              error={shown("payoutCause")}
+              hint="This can never change after creation."
             />
-            <TextField
-              id="total"
-              label={form.mode === "campaign" ? "Total cap" : "Lifetime cap (empty = none)"}
-              prefix="$"
-              inputMode="decimal"
-              value={form.total}
-              onChange={(v) => set("total", v)}
-              error={shown("total")}
-            />
-            {form.mode === "campaign" && (
+          </section>
+        )}
+
+        {step === "Rules" && (
+          <section aria-labelledby="rules-h" className="flex flex-col gap-4">
+            <h2 id="rules-h" className="text-2xl font-medium leading-[1.2]">
+              Rules
+            </h2>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-sm font-medium">Start from a preset (you can change everything)</legend>
+              <div className="flex flex-wrap gap-2">
+                {PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    title={p.hint}
+                    onClick={() => setForm(p.apply)}
+                    className="rounded-full border border-line bg-white px-3.5 py-1.5 text-sm hover:bg-stone focus:outline-none focus:ring-2 focus:ring-ink"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+                <a
+                  href="/new/challenge"
+                  className="rounded-full border border-dashed border-outline px-3.5 py-1.5 text-sm hover:bg-stone"
+                >
+                  A lump sum when a goal is met →
+                </a>
+              </div>
+            </fieldset>
+            <fieldset className="flex gap-4 text-sm">
+              <legend className="mb-1 text-sm font-medium">Kind of pledge</legend>
+              {(["standing", "campaign"] as const).map((m) => (
+                <label key={m} className="flex items-center gap-1">
+                  <input type="radio" name="mode" checked={form.mode === m} onChange={() => set("mode", m)} />
+                  {m === "standing" ? "Standing (no end date)" : "Campaign (total cap and end date)"}
+                </label>
+              ))}
+            </fieldset>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="ratio" className="text-sm font-medium">
+                Ratio
+              </label>
+              <select
+                id="ratio"
+                value={form.ratioBps}
+                onChange={(e) => set("ratioBps", Number(e.target.value))}
+                className="w-40 rounded-btn border border-line bg-white px-3 py-2 text-sm"
+                aria-describedby="ratio-hint"
+              >
+                {RATIO_OPTIONS.map((r) => (
+                  <option key={r.bps} value={r.bps}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+              <p id="ratio-hint" className="text-xs text-muted">
+                1:1 is the default: bigger ratios don&apos;t raise more.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField
-                id="endDate"
-                label="End date (UTC)"
-                type="date"
-                value={form.endDate}
-                onChange={(v) => set("endDate", v)}
-                error={shown("endDate")}
+                id="perGift"
+                label="Per-gift cap"
+                prefix="$"
+                inputMode="decimal"
+                value={form.perGift}
+                onChange={(v) => set("perGift", v)}
+                error={shown("perGift")}
+              />
+              <TextField
+                id="monthly"
+                label="Monthly cap (empty = none)"
+                prefix="$"
+                inputMode="decimal"
+                value={form.monthly}
+                onChange={(v) => set("monthly", v)}
+                error={shown("monthly")}
+              />
+              <TextField
+                id="total"
+                label={form.mode === "campaign" ? "Total cap" : "Lifetime cap (empty = none)"}
+                prefix="$"
+                inputMode="decimal"
+                value={form.total}
+                onChange={(v) => set("total", v)}
+                error={shown("total")}
+              />
+              {form.mode === "campaign" && (
+                <TextField
+                  id="endDate"
+                  label="End date (UTC)"
+                  type="date"
+                  value={form.endDate}
+                  onChange={(v) => set("endDate", v)}
+                  error={shown("endDate")}
+                />
+              )}
+              <TextField
+                id="minGift"
+                label="Smallest gift to match"
+                prefix="$"
+                inputMode="decimal"
+                value={form.minGift}
+                onChange={(v) => set("minGift", v)}
+                error={shown("minGift")}
+                hint="Smaller gifts are ignored, so dust can't drain the gas tank."
+              />
+              <TextField
+                id="perDonor"
+                label="Per-donor cap per month (empty = none)"
+                prefix="$"
+                inputMode="decimal"
+                value={form.perDonor}
+                onChange={(v) => set("perDonor", v)}
+                error={shown("perDonor")}
+                hint="Counted across every chain, so one donor can't take the whole budget by splitting a gift."
+              />
+            </div>
+            <Checkbox
+              id="circleOnly"
+              label="Only match gifts from my circle"
+              checked={form.circleOnly}
+              onChange={(v) => set("circleOnly", v)}
+            />
+            {form.circleOnly && (
+              <TextField
+                id="circle"
+                label="Circle: donor addresses, separated by spaces or commas"
+                value={form.circle}
+                onChange={(v) => set("circle", v)}
+                error={shown("circle")}
               />
             )}
-            <TextField
-              id="minGift"
-              label="Smallest gift to match"
-              prefix="$"
-              inputMode="decimal"
-              value={form.minGift}
-              onChange={(v) => set("minGift", v)}
-              error={shown("minGift")}
-              hint="Smaller gifts are ignored, so dust can't drain the gas tank."
-            />
-            <TextField
-              id="perDonor"
-              label="Per-donor cap per month (empty = none)"
-              prefix="$"
-              inputMode="decimal"
-              value={form.perDonor}
-              onChange={(v) => set("perDonor", v)}
-              error={shown("perDonor")}
-              hint="Counted across every chain, so one donor can't take the whole budget by splitting a gift."
-            />
-          </div>
-          <Checkbox
-            id="circleOnly"
-            label="Only match gifts from my circle"
-            checked={form.circleOnly}
-            onChange={(v) => set("circleOnly", v)}
-          />
-          {form.circleOnly && (
-            <TextField
-              id="circle"
-              label="Circle: donor addresses, separated by spaces or commas"
-              value={form.circle}
-              onChange={(v) => set("circle", v)}
-              error={shown("circle")}
-            />
-          )}
-        </section>
-      )}
+          </section>
+        )}
 
-      {step === "Chains" && (
-        <section aria-labelledby="chains-h" className="flex flex-col gap-4">
-          <h2 id="chains-h" className="text-2xl font-medium leading-[1.2]">
-            Chains
-          </h2>
-          <p className="text-sm text-body">Gifts to the cause on each chain you turn on are matched on Base Sepolia.</p>
-          {shown("chains") && <p className="text-sm text-err">{shown("chains")}</p>}
-          {ORIGINS.map((o) => {
-            const id = o.chain.id;
-            return (
-              <div key={id} className="flex flex-col gap-2 rounded-btn border border-line bg-white p-3">
-                <Checkbox
-                  id={`chain-${id}`}
-                  label={o.label}
-                  checked={!!form.chains[id]}
-                  onChange={(v) => set("chains", { ...form.chains, [id]: v })}
-                />
-                {form.chains[id] && (
-                  <>
-                    <TextField
-                      id={`cause-${id}`}
-                      label={`Cause address on ${o.label}`}
-                      placeholder="0x…"
-                      value={form.causeByChain[id] ?? ""}
-                      onChange={(v) => set("causeByChain", { ...form.causeByChain, [id]: v })}
-                      error={shown(`cause.${id}`)}
-                    />
-                    <TextField
-                      id={`source-${id}`}
-                      label="Where this address is published (link, optional)"
-                      value={form.sourceByChain[id] ?? ""}
-                      onChange={(v) => set("sourceByChain", { ...form.sourceByChain, [id]: v })}
-                    />
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </section>
-      )}
-
-      {step === "Confirm" && (
-        <section aria-labelledby="confirm-h" className="flex flex-col gap-4">
-          <h2 id="confirm-h" className="text-2xl font-medium leading-[1.2]">
-            Confirm
-          </h2>
-          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-muted">Cause</dt>
-            <dd>{form.name}</dd>
-            <dt className="text-muted">Payout (Base Sepolia)</dt>
-            <dd className="font-mono">{form.payoutCause}</dd>
-            {ORIGINS.filter((o) => form.chains[o.chain.id]).map((o) => (
-              <div key={o.chain.id} className="contents">
-                <dt className="text-muted">{o.label}</dt>
-                <dd className="font-mono">{form.causeByChain[o.chain.id]}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField
-              id="approve"
-              label="USDC the pledge may spend (allowance)"
-              prefix="$"
-              inputMode="decimal"
-              value={form.approve}
-              onChange={(v) => set("approve", v)}
-              error={shown("approve")}
-              hint={
-                form.mode === "campaign"
-                  ? "Defaults to the total cap."
-                  : "Defaults to three months of the monthly cap. You can re-approve any time."
-              }
-            />
-            <TextField
-              id="gasTankEth"
-              label="Gas tank (ETH, pays for matches)"
-              inputMode="decimal"
-              value={form.gasTankEth}
-              onChange={(v) => set("gasTankEth", v)}
-              error={shown("gasTankEth")}
-              hint="Each match costs a tiny amount of Base Sepolia ETH. Unused gas is refunded when you close."
-            />
-          </div>
-          {causeFull && (
-            <p className="text-sm text-err">One of these causes already has the maximum of 8 pledges. (code 8)</p>
-          )}
-          <p className="text-sm text-body">
-            {form.circleOnly ? "Three" : "Two"} wallet confirmations: create the pledge, approve USDC
-            {form.circleOnly ? ", set the circle" : ""}.
-          </p>
-          {!isConnected ? (
-            <p className="text-sm">Connect a wallet to create the pledge.</p>
-          ) : (
-            <Button
-              onClick={submit}
-              disabled={busy || causeFull || txs.some((t) => t.status === "done" && t.label.startsWith("Approve"))}
-            >
-              {busy
-                ? "Waiting for your wallet…"
-                : chainId !== DEST_CHAIN.id
-                  ? "Switch to Base Sepolia and create"
-                  : "Create pledge"}
-            </Button>
-          )}
-          {txs.length > 0 && (
-            <ol className="flex flex-col gap-1 text-sm" aria-live="polite">
-              {txs.map((t, i) => (
-                <li key={i}>
-                  {t.status === "done" ? "✓" : t.status === "failed" ? "✗" : "…"} {t.label}
-                  {t.hash && (
+        {step === "Chains" && (
+          <section aria-labelledby="chains-h" className="flex flex-col gap-4">
+            <h2 id="chains-h" className="text-2xl font-medium leading-[1.2]">
+              Chains
+            </h2>
+            <p className="text-sm text-body">
+              Gifts to the cause on each chain you turn on are matched on Base Sepolia.
+            </p>
+            {shown("chains") && <p className="text-sm text-err">{shown("chains")}</p>}
+            {ORIGINS.map((o) => {
+              const id = o.chain.id;
+              return (
+                <div key={id} className="flex flex-col gap-2 rounded-btn border border-line bg-white p-3">
+                  <Checkbox
+                    id={`chain-${id}`}
+                    label={o.label}
+                    checked={!!form.chains[id]}
+                    onChange={(v) => set("chains", { ...form.chains, [id]: v })}
+                  />
+                  {form.chains[id] && (
                     <>
-                      {" "}
-                      <a className="font-mono underline" href={baseTxUrl(t.hash)} target="_blank" rel="noreferrer">
-                        {short(t.hash)}
-                      </a>
+                      <TextField
+                        id={`cause-${id}`}
+                        label={`Cause address on ${o.label}`}
+                        placeholder="0x…"
+                        value={form.causeByChain[id] ?? ""}
+                        onChange={(v) => set("causeByChain", { ...form.causeByChain, [id]: v })}
+                        error={shown(`cause.${id}`)}
+                      />
+                      <TextField
+                        id={`source-${id}`}
+                        label="Where this address is published (link, optional)"
+                        value={form.sourceByChain[id] ?? ""}
+                        onChange={(v) => set("sourceByChain", { ...form.sourceByChain, [id]: v })}
+                      />
                     </>
                   )}
-                  {t.error && <span className="text-err"> {t.error}</span>}
-                </li>
+                </div>
+              );
+            })}
+          </section>
+        )}
+
+        {step === "Confirm" && (
+          <section aria-labelledby="confirm-h" className="flex flex-col gap-4">
+            <h2 id="confirm-h" className="text-2xl font-medium leading-[1.2]">
+              Confirm
+            </h2>
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+              <dt className="text-muted">Cause</dt>
+              <dd>{form.name}</dd>
+              <dt className="text-muted">Payout (Base Sepolia)</dt>
+              <dd className="font-mono">{form.payoutCause}</dd>
+              {ORIGINS.filter((o) => form.chains[o.chain.id]).map((o) => (
+                <div key={o.chain.id} className="contents">
+                  <dt className="text-muted">{o.label}</dt>
+                  <dd className="font-mono">{form.causeByChain[o.chain.id]}</dd>
+                </div>
               ))}
-            </ol>
-          )}
-          {pledge && txs.every((t) => t.status === "done") && (
-            <p className="rounded-btn bg-ok-bg p-3 text-ok text-sm">
-              Your pledge is live.{" "}
-              <Link href={`/p/${pledge}`} className="font-medium underline">
-                Open its card
-              </Link>{" "}
-              to share it.
+            </dl>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <TextField
+                id="approve"
+                label="USDC the pledge may spend (allowance)"
+                prefix="$"
+                inputMode="decimal"
+                value={form.approve}
+                onChange={(v) => set("approve", v)}
+                error={shown("approve")}
+                hint={
+                  form.mode === "campaign"
+                    ? "Defaults to the total cap."
+                    : "Defaults to three months of the monthly cap. You can re-approve any time."
+                }
+              />
+              <TextField
+                id="gasTankEth"
+                label="Gas tank (ETH, pays for matches)"
+                inputMode="decimal"
+                value={form.gasTankEth}
+                onChange={(v) => set("gasTankEth", v)}
+                error={shown("gasTankEth")}
+                hint="Each match costs a tiny amount of Base Sepolia ETH. Unused gas is refunded when you close."
+              />
+            </div>
+            {causeFull && (
+              <p className="text-sm text-err">One of these causes already has the maximum of 8 pledges. (code 8)</p>
+            )}
+            <p className="text-sm text-body">
+              {form.circleOnly ? "Three" : "Two"} wallet confirmations: create the pledge, approve USDC
+              {form.circleOnly ? ", set the circle" : ""}.
             </p>
-          )}
-        </section>
-      )}
+            {!isConnected ? (
+              <p className="text-sm">Connect a wallet to create the pledge.</p>
+            ) : (
+              <Button
+                onClick={submit}
+                disabled={busy || causeFull || txs.some((t) => t.status === "done" && t.label.startsWith("Approve"))}
+              >
+                {busy
+                  ? "Waiting for your wallet…"
+                  : chainId !== DEST_CHAIN.id
+                    ? "Switch to Base Sepolia and create"
+                    : "Create pledge"}
+              </Button>
+            )}
+            {txs.length > 0 && (
+              <ol className="flex flex-col gap-1 text-sm" aria-live="polite">
+                {txs.map((t, i) => (
+                  <li key={i}>
+                    {t.status === "done" ? "✓" : t.status === "failed" ? "✗" : "…"} {t.label}
+                    {t.hash && (
+                      <>
+                        {" "}
+                        <a className="font-mono underline" href={baseTxUrl(t.hash)} target="_blank" rel="noreferrer">
+                          {short(t.hash)}
+                        </a>
+                      </>
+                    )}
+                    {t.error && <span className="text-err"> {t.error}</span>}
+                  </li>
+                ))}
+              </ol>
+            )}
+            {pledge && txs.every((t) => t.status === "done") && (
+              <div className="relative">
+                <CoinBurst />
+                <p className="relative rounded-btn bg-ok-bg p-4 text-sm text-ok">
+                  Your promise is live. Matching keeps working when this site is closed.{" "}
+                  <Link href={`/p/${pledge}`} className="font-medium underline">
+                    Open its card
+                  </Link>{" "}
+                  to share it.
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+      </StepPanel>
 
       <div className="flex gap-2">
         {step !== "Cause" && (
