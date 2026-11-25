@@ -156,7 +156,7 @@ let cached: Promise<Checkpoint | undefined> | undefined;
 export function loadCheckpoint(): Promise<Checkpoint | undefined> {
   cached ??= (async () => {
     try {
-      const res = await fetch(CHECKPOINT_PATH, { cache: "force-cache" });
+      const res = await fetch(CHECKPOINT_PATH, { cache: "no-cache" });
       return res.ok ? parseCheckpoint(await res.json()) : undefined;
     } catch {
       return undefined;
