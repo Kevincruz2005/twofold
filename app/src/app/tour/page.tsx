@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TourPath } from "@/components/TourPath";
 import { chainName, explorerTx, tourChapters } from "@/lib/tour";
+import raw from "../../../../deployments/testnet.json";
+
+// the standing 1:1 promise is the one a visitor can give to and watch matched
+const sponsorA = raw.pledges.find((p) => p.label === "sponsor-a-standing")?.address;
 
 const FROM: Record<string, string> = {
   challenge: "Gifts on 3 chains",
@@ -72,8 +76,8 @@ export default function TourPage() {
       ))}
       <p className="text-sm text-muted">
         Want to watch it happen? Open a{" "}
-        <Link className="underline" href="/">
-          pledge card
+        <Link className="underline" href={sponsorA ? `/p/${sponsorA}` : "/explore"}>
+          promise card
         </Link>{" "}
         and give from any chain, or read the{" "}
         <Link className="underline" href="/proof">
