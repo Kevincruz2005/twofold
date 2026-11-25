@@ -39,13 +39,32 @@ contract ChallengeGasTest is Test, ITwofoldEvents {
     }
 
     function _cfg(uint256 targets) internal view returns (ChallengeConfig memory cfg) {
+        return _cfg(targets, 0);
+    }
+
+    function _cfg(uint256 targets, uint256 circleSize) internal view returns (ChallengeConfig memory cfg) {
         WatchTarget[] memory w = new WatchTarget[](targets);
         w[0] = WatchTarget(UNI_SEPOLIA, USDC_UNI, cause);
         for (uint256 i = 1; i < targets; i++) {
             w[i] = WatchTarget(1000 + i, address(uint160(0x3000 + i)), address(uint160(0x4000 + i)));
         }
+        address[] memory circle = new address[](circleSize);
+        for (uint256 i = 0; i < circleSize; i++) {
+            circle[i] = address(uint160(0x5000 + i));
+        }
+        bool ringed = circleSize != 0;
         cfg = ChallengeConfig(
-            cause, 10e6, 10e6, uint64(T0 + 7 days), 1e6, 0, 1, false, new address[](0), w, string(new bytes(512))
+            cause,
+            10e6,
+            10e6,
+            uint64(T0 + 7 days),
+            1e6,
+            ringed ? 5e6 : 0,
+            ringed ? 2 : 1,
+            ringed,
+            circle,
+            w,
+            string(new bytes(512))
         );
     }
 
@@ -71,6 +90,29 @@ contract ChallengeGasTest is Test, ITwofoldEvents {
         uint256 used = _create(0, 6);
         console2.log("ChallengeCreated, 6 targets + cron =", used);
         assertLt(used, 900_000);
+    }
+
+    function _createdWithCircle(uint256 targets, uint256 members) internal returns (uint256 used) {
+        sys.setLight(true);
+        used = _react(
+            cf, BASE_SEPOLIA, uint256(ChallengeCreated.selector), 0x9000, 0x8000, 3, abi.encode(_cfg(targets, members))
+        );
+        console2.log("ChallengeCreated, targets/members =", targets, members);
+        console2.log("  gas =", used);
+        assertLt(used, 900_000);
+    }
+
+    /// The factory admits a circle only while 96 * targets + 23 * members <= 620 (TwofoldConfig); these are the edges.
+    function test_createdGasSixTargetsOneMember() public {
+        _createdWithCircle(6, 1);
+    }
+
+    function test_createdGasThreeTargetsFourteenMembers() public {
+        _createdWithCircle(3, 14);
+    }
+
+    function test_createdGasOneTargetTwentyMembers() public {
+        _createdWithCircle(1, 20);
     }
 
     function test_giftToFourChallengesReachingEveryGoal() public {

@@ -316,6 +316,113 @@ contract TwofoldChallengeFactoryTest is ChallengeFixture {
     }
 }
 
+contract TwofoldChallengeDonorRulesTest is ChallengeFixture {
+    function _rules(uint256 maxPerDonor, uint32 minDonors, address[] memory circle)
+        internal
+        view
+        returns (ChallengeConfig memory cfg)
+    {
+        cfg = _config();
+        cfg.maxPerDonor = maxPerDonor;
+        cfg.minDonors = minDonors;
+        cfg.circleOnly = circle.length != 0;
+        cfg.circle = circle;
+    }
+
+    function _expectCode(ChallengeConfig memory cfg, uint8 code) internal {
+        vm.prank(sponsor);
+        vm.expectRevert(abi.encodeWithSelector(TwofoldChallengeFactory.InvalidConfig.selector, code));
+        factory.createChallenge(cfg);
+    }
+
+    function _circle(uint256 n) internal returns (address[] memory c) {
+        c = new address[](n);
+        for (uint256 i = 0; i < n; i++) {
+            c[i] = makeAddr(string.concat("member", vm.toString(i)));
+        }
+    }
+
+    function test_unlockSkipsWhenTooFewDonors() public {
+        TwofoldChallenge c = _create(_rules(0, 2, new address[](0)));
+        vm.prank(sponsor);
+        usdc.approve(address(c), 100e6);
+        assertEq(c.minDonors(), 2);
+        vm.expectEmit(address(c));
+        emit UnlockSkipped(4);
+        proxy.deliver(address(c), rc, abi.encodeCall(TwofoldChallenge.unlock, (address(0), 100e6, 1, 1, bytes32(0))));
+        assertEq(uint8(c.status()), uint8(ChallengeStatus.Active));
+        proxy.deliver(address(c), rc, abi.encodeCall(TwofoldChallenge.unlock, (address(0), 100e6, 2, 2, bytes32(0))));
+        assertEq(uint8(c.status()), uint8(ChallengeStatus.Unlocked));
+    }
+
+    function test_configStoresDonorRules() public {
+        address[] memory circle = _circle(3);
+        TwofoldChallenge c = _create(_rules(40e6, 3, circle));
+        ChallengeConfig memory cfg = c.config();
+        assertEq(cfg.maxPerDonor, 40e6);
+        assertEq(cfg.minDonors, 3);
+        assertTrue(cfg.circleOnly);
+        assertEq(cfg.circle.length, 3);
+        assertEq(cfg.circle[2], circle[2]);
+    }
+
+    function test_validMaximalCircleIsAccepted() public {
+        ChallengeConfig memory cfg = _rules(5e6, 20, _circle(20));
+        WatchTarget[] memory w = new WatchTarget[](1);
+        w[0] = cfg.watch[0];
+        cfg.watch = w; // 96 * 1 + 23 * 20 <= 620
+        _create(cfg);
+        cfg.watch = _config().watch; // three targets leave room for only 14 members
+        _expectCode(cfg, 14);
+    }
+
+    function test_badMaxPerDonor() public {
+        _expectCode(_rules(0.5e6, 1, new address[](0)), 12); // below minGift
+        _expectCode(_rules(101e6, 1, new address[](0)), 12); // above goal
+    }
+
+    function test_zeroMinDonors() public {
+        _expectCode(_rules(0, 0, new address[](0)), 13);
+    }
+
+    function test_badCircleSize() public {
+        ChallengeConfig memory cfg = _rules(0, 1, _circle(1));
+        cfg.circle = new address[](0); // circleOnly with nobody
+        _expectCode(cfg, 14);
+        _expectCode(_rules(0, 1, _circle(21)), 14);
+        _expectCode(_rules(0, 3, _circle(2)), 14); // fewer members than minDonors
+    }
+
+    function test_badCircleMember() public {
+        address[] memory c = _circle(2);
+        c[1] = address(0);
+        _expectCode(_rules(0, 1, c), 15);
+        c[1] = sponsor;
+        _expectCode(_rules(0, 1, c), 15);
+        c[1] = cause; // a watched (and payout) cause
+        _expectCode(_rules(0, 1, c), 15);
+        c[1] = c[0];
+        _expectCode(_rules(0, 1, c), 15);
+        // a watched cause that is not the payout cause
+        ChallengeConfig memory cfg = _rules(0, 1, _circle(2));
+        address other = makeAddr("otherCause");
+        cfg.watch[1].cause = other;
+        cfg.circle[1] = other;
+        _expectCode(cfg, 15);
+    }
+
+    function test_circleWithoutCircleOnly() public {
+        ChallengeConfig memory cfg = _rules(0, 1, _circle(2));
+        cfg.circleOnly = false;
+        _expectCode(cfg, 16);
+    }
+
+    function test_goalUnreachableByCircle() public {
+        _expectCode(_rules(10e6, 1, _circle(5)), 17); // 5 x 10 < 100
+        _create(_rules(20e6, 1, _circle(5))); // exactly reachable
+    }
+}
+
 contract TwofoldChallengeEdgeTest is ChallengeFixture {
     function test_closedChallengeRefusesUnlockAndASecondClose() public {
         vm.prank(sponsor);

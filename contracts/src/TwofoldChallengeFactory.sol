@@ -159,7 +159,9 @@ contract TwofoldChallengeFactory is ITwofoldEvents {
             if (len != 0) revert InvalidConfig(TwofoldConfig.CIRCLE_NOT_ENABLED);
             return;
         }
-        if (len == 0 || len > TwofoldConfig.MAX_CIRCLE || len < cfg.minDonors) {
+        uint256 cost = TwofoldConfig.CREATE_COST_TARGET * cfg.watch.length + TwofoldConfig.CREATE_COST_MEMBER * len;
+        if (len == 0 || len > TwofoldConfig.MAX_CIRCLE || len < cfg.minDonors || cost > TwofoldConfig.CREATE_COST_LIMIT)
+        {
             revert InvalidConfig(TwofoldConfig.BAD_CIRCLE_SIZE);
         }
         if (cap != 0 && len * cap < cfg.goal) revert InvalidConfig(TwofoldConfig.GOAL_UNREACHABLE);

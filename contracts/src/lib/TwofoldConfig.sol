@@ -34,7 +34,8 @@ library TwofoldConfig {
     uint8 internal constant BAD_MAX_PER_DONOR = 12;
     /// @notice Challenge: minDonors is zero.
     uint8 internal constant ZERO_MIN_DONORS = 13;
-    /// @notice Challenge: circleOnly with an empty circle, more than MAX_CIRCLE members, or fewer members than minDonors.
+    /// @notice Challenge: circleOnly with an empty circle, more than MAX_CIRCLE members, fewer members than minDonors,
+    ///         or a circle too big for the creation gas budget alongside the watch list.
     uint8 internal constant BAD_CIRCLE_SIZE = 14;
     /// @notice Challenge: a circle member is zero, the sponsor, a watched cause, the payout cause or a repeat.
     uint8 internal constant BAD_CIRCLE_MEMBER = 15;
@@ -45,6 +46,12 @@ library TwofoldConfig {
 
     /// @notice Max members of a challenge circle.
     uint256 internal constant MAX_CIRCLE = 20;
+    /// @notice ChallengeCreated must fit the reactive contract's 900k-gas react(). Measured (test/gas/ChallengeGas.t.sol):
+    ///         about 96k gas per watch target and 23k per circle member (plus ~275k fixed), so a circle is only accepted
+    ///         while `CREATE_COST_TARGET * watch + CREATE_COST_MEMBER * circle <= CREATE_COST_LIMIT`.
+    uint256 internal constant CREATE_COST_TARGET = 96;
+    uint256 internal constant CREATE_COST_MEMBER = 23;
+    uint256 internal constant CREATE_COST_LIMIT = 620;
     uint16 internal constant MAX_RATIO_BPS = 30_000;
     uint256 internal constant MIN_GIFT_FLOOR = 1e4;
     uint256 internal constant MAX_METADATA_BYTES = 512;

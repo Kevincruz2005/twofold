@@ -3,7 +3,7 @@ pragma solidity ^0.8.29;
 
 import {MockSystem} from "./mocks/MockSystem.sol";
 import {IReactive} from "@reactive/src/interfaces/IReactive.sol";
-import {Test} from "forge-std/Test.sol";
+import {Test, Vm} from "forge-std/Test.sol";
 import {TwofoldChallenge} from "src/TwofoldChallenge.sol";
 import {TwofoldChallengeReactive} from "src/TwofoldChallengeReactive.sol";
 import {ChallengeConfig, ITwofoldEvents, PledgeConfig, WatchTarget} from "src/lib/TwofoldTypes.sol";
@@ -343,6 +343,89 @@ contract TwofoldChallengeReactiveTest is Test, ITwofoldEvents {
         assertTrue(crc.excluded(sponsor));
         _react(BASE_SEPOLIA, pf, uint256(PledgeCreated.selector), 1, 2, 2, ""); // wrong opCode: ignored
         assertFalse(crc.excluded(address(1)));
+    }
+
+    // ---- donor rules ---------------------------------------------------------------------------------------------
+
+    function _rules(uint256 maxPerDonor, uint32 minDonors, address[] memory circle)
+        internal
+        view
+        returns (ChallengeConfig memory cfg)
+    {
+        cfg = _cfg();
+        cfg.maxPerDonor = maxPerDonor;
+        cfg.minDonors = minDonors;
+        cfg.circleOnly = circle.length != 0;
+        cfg.circle = circle;
+    }
+
+    function test_donorCeilingClipsGiftsAndFurtherGiftsCountZero() public {
+        _create(challenge, sponsor, _rules(4e6, 1, new address[](0)));
+        _gift(UNI_SEPOLIA, USDC_UNI, donor, 3e6);
+        vm.recordLogs();
+        _gift(UNI_SEPOLIA, USDC_UNI, donor, 3e6);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        assertEq(logs.length, 1, "ChallengeProgress");
+        assertEq(logs[0].topics[0], ChallengeProgress.selector);
+        assertEq(logs[0].topics[3], bytes32(uint256(uint160(donor))), "donor is indexed");
+        assertEq(logs[0].data, abi.encode(uint256(3e6), uint256(1e6), uint256(4e6), uint256(2), uint256(1)));
+        assertEq(crc.getMirror(challenge).raised, 4e6, "second gift counted only up to the ceiling");
+        assertEq(crc.donorRaised(challenge, donor), 4e6);
+        _gift(ETH_SEPOLIA, USDC_ETH, donor, 5e6);
+        assertEq(crc.getMirror(challenge).raised, 4e6, "ceiling holds across chains");
+        assertEq(crc.getMirror(challenge).giftCount, 2, "a zero-counted gift is not a gift");
+        assertEq(crc.getMirror(challenge).donors, 1);
+    }
+
+    function test_sameDonorOnTwoChainsIsOneDonor() public {
+        _create(challenge, sponsor, _cfg());
+        _gift(ETH_SEPOLIA, USDC_ETH, donor, 2e6);
+        _gift(UNI_SEPOLIA, USDC_UNI, donor, 2e6);
+        assertEq(crc.getMirror(challenge).donors, 1);
+        _gift(UNI_SEPOLIA, USDC_UNI, makeAddr("d2"), 2e6);
+        assertEq(crc.getMirror(challenge).donors, 2);
+    }
+
+    function test_singleWalletCannotUnlockWhenMoreDonorsAreRequired() public {
+        _create(challenge, sponsor, _rules(4e6, 3, new address[](0)));
+        for (uint256 i = 0; i < 4; i++) {
+            _gift(UNI_SEPOLIA, USDC_UNI, donor, 10e6);
+        }
+        assertEq(crc.getMirror(challenge).raised, 4e6, "one wallet stops at the ceiling");
+        assertEq(sys.callbackCount(), 0);
+        _gift(UNI_SEPOLIA, USDC_UNI, makeAddr("d2"), 4e6);
+        assertEq(sys.callbackCount(), 0, "8 of 10 raised, 2 donors");
+        _gift(UNI_SEPOLIA, USDC_UNI, makeAddr("d3"), 4e6);
+        assertEq(sys.callbackCount(), 1, "goal and 3 donors");
+        assertEq(keccak256(sys.callbackAt(0).config.payload), keccak256(_unlockPayload(12e6, 3)));
+        assertEq(crc.getMirror(challenge).donors, 3);
+    }
+
+    function test_goalReachedBeforeEnoughDonorsUnlocksWithTheLastNeededDonor() public {
+        _create(challenge, sponsor, _rules(0, 2, new address[](0)));
+        _gift(UNI_SEPOLIA, USDC_UNI, donor, 10e6);
+        assertEq(sys.callbackCount(), 0, "goal met by one wallet only");
+        _gift(UNI_SEPOLIA, USDC_UNI, makeAddr("d2"), 1e6);
+        assertEq(sys.callbackCount(), 1);
+        assertEq(keccak256(sys.callbackAt(0).config.payload), keccak256(_unlockPayload(11e6, 2)));
+    }
+
+    function test_circleIgnoresOutsidersAndMembersUnlock() public {
+        address m1 = makeAddr("m1");
+        address m2 = makeAddr("m2");
+        address[] memory circle = new address[](2);
+        circle[0] = m1;
+        circle[1] = m2;
+        _create(challenge, sponsor, _rules(0, 2, circle));
+        assertTrue(crc.inCircle(challenge, m1));
+        assertFalse(crc.inCircle(challenge, donor));
+        _gift(UNI_SEPOLIA, USDC_UNI, donor, 20e6);
+        assertEq(crc.getMirror(challenge).raised, 0, "outsider ignored");
+        assertEq(crc.getMirror(challenge).donors, 0);
+        _gift(UNI_SEPOLIA, USDC_UNI, m1, 10e6);
+        assertEq(sys.callbackCount(), 0);
+        _gift(ETH_SEPOLIA, USDC_ETH, m2, 1e6);
+        assertEq(sys.callbackCount(), 1);
     }
 
     function _pledgeCfg() internal pure returns (PledgeConfig memory cfg) {
