@@ -942,7 +942,72 @@
         "matchUsdc": "1"
       },
       "latencySeconds": 1,
-      "expected": "a gift that lands while a page is open is announced by a toast (\"New gift \u00b7 matched +1.00 USDC \u00b7 receipt \u2192\") and sends a violet pulse down the hero's Lasna line, without a reload"
+      "expected": "a gift that lands while a page is open is announced by a toast (\"New gift · matched +1.00 USDC · receipt →\") and sends a violet pulse down the hero's Lasna line, without a reload"
+    }
+  ],
+  "e2e": [
+    {
+      "label": "e2e-pledge-created",
+      "chain": "baseSepolia",
+      "pledge": "0xa92f953A1E1aEb1421b9d5c850d51C6d969f3ab2",
+      "matcher": "0xCA7328Bd3D937Ed8B4C2ef952b3AEF54045bF9A6",
+      "cause": "Riverbend Library (testnet)",
+      "note": "UI flow via injected test wallet: wizard create ($2/gift, $5/month, Base only, 0.002 ETH tank) + approve 5",
+      "createTx": "0x6f5b6898cb86e45ff92bfee300a2d41e1c743c55ac7f6cef8dacd3c70773cb5d",
+      "approveTx": "0x0e7f649ea6dd92cfa5fc355eaae621d1d963ffcf79f3d5f7992e2ca8b73bcd9a"
+    },
+    {
+      "label": "e2e-dashboard-pause-resume-topup-approve0",
+      "chain": "baseSepolia",
+      "pledge": "0xa92f953A1E1aEb1421b9d5c850d51C6d969f3ab2",
+      "txs": [
+        "0xfc92f8e6ba022533e76b8cf7806ef0b5d15fc0ee864dbc253a59ca88e3335496",
+        "0xcaed515a01ed561e6bfee48e26dfcc02a0bd06bc8811600205e50f9fca6c8228",
+        "0x949f6c75a2cc9aa354a821422d9cb93fcaf55b4b471b68018cc65d448ae38894",
+        "0x6fd628969e5926e27d87fd7b03e6ffbc6390359b5b6f7b876c4cebca06c485d3"
+      ],
+      "note": "pause, resume, top up 0.002 ETH, re-approve 0"
+    },
+    {
+      "label": "e2e-owed-gift-paid-on-reapprove",
+      "chain": "baseSepolia",
+      "pledge": "0xa92f953A1E1aEb1421b9d5c850d51C6d969f3ab2",
+      "giftTx": "0x6172b45740bb2d0728b315830bc70888a9d70459a63bcbc0f5784add35dd187a",
+      "lasnaTx": "0x3b67a52ad9e9ea1fb7f3f7d7948abe3741a8e809c57611f036d5e911ba16a026",
+      "skippedTx": "0x212a17ea4fce0d9c08d492606d002d935cd168dbe85bbeba3fa9276a095c2681",
+      "reapproveTx": "0xd383be2a4e6d9aad96da99d4ec3d69198e2893826a7e5898c9777846617f35ce",
+      "note": "gift owed with allowance 0; UI re-approve 5 paid it automatically (matcher USDC 5 -> 4)"
+    },
+    {
+      "label": "e2e-owed-gift-released",
+      "chain": "baseSepolia",
+      "pledge": "0xa92f953A1E1aEb1421b9d5c850d51C6d969f3ab2",
+      "giftTx": "0x844fdbee46b61fbd6b30f117eb8783c4f60a5f7081c7069220cec656df11b703",
+      "lasnaTx": "0xa0d9400bb2e3afe3a722f27039015d0e39ead96354e2d0d99a507ef181e66cfc",
+      "skippedTx": "0x1159eda4c168ab90ba2bd4687f95e903a1dbea27e345b4b84c38a3886952e24e",
+      "txs": [
+        "0x18b06270d1e9fd86b75cee8a0bf137b05f9cb9ab7b8d8125f03a707c9d1e9fff",
+        "0x8a580c743138c6ca6ad672d14378424d2d5abbb4ff6a07fcf359d483e73cb38f"
+      ],
+      "note": "approve 0, second gift owed, Release clicked in the dashboard"
+    },
+    {
+      "label": "e2e-pledge-closed",
+      "chain": "baseSepolia",
+      "pledge": "0xa92f953A1E1aEb1421b9d5c850d51C6d969f3ab2",
+      "closeTx": "0xf3416b223ae98b82d76779fa9772d842efaa225b517f357b143edcfb526d8121",
+      "note": "Close and refund gas: tank 0.00399 ETH refunded"
+    },
+    {
+      "label": "e2e-circle-challenge",
+      "chain": "baseSepolia",
+      "challenge": "0x67D5A5ECC32cCF7b64EF841e5D55687CF997a000",
+      "sponsor": "0xd5352552e9E6e5834B80FA0B34403D0e6b9a6335",
+      "cause": "Riverbend Library (testnet)",
+      "createTx": "0xdfc94ae23c133f044f8195cce030d1038457823b5689f0ad8f88e493094177ed",
+      "approveTx": "0xe4b7bc1afada3a7a6c68aea3d932f4095f1677837bba334d782c770f7bbcb6e4",
+      "closeTx": "0xcf2c52db4744e5f2fe5ac740d1e1b9a8223ddbe89b2258879e8431caf9c8fe67",
+      "note": "wizard 'Only these addresses' circle=[donor], goal 1, grant 1; shown with Circle chip; cancelled unfunded, tank refunded"
     }
   ]
 }
