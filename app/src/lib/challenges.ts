@@ -4,6 +4,7 @@ import { twofoldChallengeAbi, twofoldChallengeFactoryAbi, twofoldChallengeReacti
 import { lasna, LOGS } from "./chains";
 import { deployments } from "./deployments";
 import { nameOf, type ChainLog, type WatchView } from "./state";
+import { CONCURRENCY, fetchChunks } from "./stream";
 
 export type ChallengeStatus = "Active" | "Unlocked" | "Expired" | "Closed";
 
@@ -162,28 +163,30 @@ async function chunked(
   client: { getBlockNumber: () => Promise<bigint> },
   from: bigint,
   range: bigint,
+  concurrency: number,
   fetch: (a: bigint, b: bigint) => Promise<ChainLog[]>,
 ): Promise<ChainLog[]> {
-  const head = await client.getBlockNumber();
-  const logs: ChainLog[] = [];
-  for (let s = from; s <= head; s += range)
-    logs.push(...(await fetch(s, s + range - 1n > head ? head : s + range - 1n)));
-  return logs;
+  return fetchChunks(from, await client.getBlockNumber(), range, concurrency, fetch);
 }
 
 /** Fetches every log the challenge views need. */
 export async function loadChallenges(): Promise<ChallengeState[]> {
-  const created = await chunked(base, deployments.challengeFactoryBlock, LOGS.base.range, (fromBlock, toBlock) =>
-    base.getLogs({ address: deployments.challengeFactory, events: CREATED, fromBlock, toBlock }),
+  const created = await chunked(
+    base,
+    deployments.challengeFactoryBlock,
+    LOGS.base.range,
+    CONCURRENCY.base,
+    (fromBlock, toBlock) =>
+      base.getLogs({ address: deployments.challengeFactory, events: CREATED, fromBlock, toBlock }),
   );
   const addresses = created.flatMap((l) => (l.topics[1] ? [`0x${l.topics[1].slice(26)}` as Address] : []));
   const [own, progress] = await Promise.all([
     addresses.length
-      ? chunked(base, deployments.challengeFactoryBlock, LOGS.base.range, (fromBlock, toBlock) =>
+      ? chunked(base, deployments.challengeFactoryBlock, LOGS.base.range, CONCURRENCY.base, (fromBlock, toBlock) =>
           base.getLogs({ address: addresses, events: EVENTS, fromBlock, toBlock }),
         )
       : Promise.resolve([]),
-    chunked(las, deployments.challengeReactiveBlock, LOGS.lasna.range, (fromBlock, toBlock) =>
+    chunked(las, deployments.challengeReactiveBlock, LOGS.lasna.range, CONCURRENCY.lasna, (fromBlock, toBlock) =>
       las.getLogs({ address: deployments.challengeReactive, events: PROGRESS, fromBlock, toBlock }),
     ).catch(() => [] as ChainLog[]),
   ]);
