@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader } from "@/components/ui/Loader";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { isHex, type Hex } from "viem";
@@ -148,7 +149,7 @@ export function GiftReceipt({ chainId, tx }: { chainId: number; tx: string }) {
   const { challenges } = useChallenges();
   if (!valid) return <p role="alert">That isn&apos;t a gift on a watched chain.</p>;
   if (gift.error) return <p role="alert">Couldn&apos;t read that transaction: {String(gift.error)}</p>;
-  if (gift.isLoading || isLoading) return <p aria-live="polite">Following the gift across chains…</p>;
+  if (gift.isLoading || isLoading) return <Loader>Following the gift across chains…</Loader>;
   const logs = gift.data ?? [];
   if (logs.length === 0) return <p>No USDC transfer in that transaction.</p>;
   return (

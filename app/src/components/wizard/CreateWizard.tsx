@@ -125,7 +125,7 @@ export function CreateWizard() {
     try {
       if (chainId !== DEST_CHAIN.id) await switchChainAsync({ chainId: DEST_CHAIN.id });
       const cfg = toPledgeConfig(form);
-      const created = await run("Create pledge (with gas tank)", () =>
+      const created = await run("Create promise (with gas tank)", () =>
         writeContract(wagmiConfig, {
           address: deployments.factory,
           abi: twofoldFactoryAbi,
@@ -231,7 +231,7 @@ export function CreateWizard() {
               </div>
             </fieldset>
             <fieldset className="flex gap-4 text-sm">
-              <legend className="mb-1 text-sm font-medium">Kind of pledge</legend>
+              <legend className="mb-1 text-sm font-medium">Kind of promise</legend>
               {(["standing", "campaign"] as const).map((m) => (
                 <label key={m} className="flex items-center gap-1">
                   <input type="radio" name="mode" checked={form.mode === m} onChange={() => set("mode", m)} />
@@ -400,7 +400,7 @@ export function CreateWizard() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField
                 id="approve"
-                label="USDC the pledge may spend (allowance)"
+                label="USDC your promise may spend (allowance)"
                 prefix="$"
                 inputMode="decimal"
                 value={form.approve}
@@ -423,7 +423,7 @@ export function CreateWizard() {
               />
             </div>
             {causeFull && (
-              <p className="text-sm text-err">One of these causes already has the maximum of 8 pledges. (code 8)</p>
+              <p className="text-sm text-err">One of these causes already has the maximum of 8 promises. (code 8)</p>
             )}
             <p className="text-sm text-body">
               {form.circleOnly ? "Three" : "Two"} wallet confirmations: create the pledge, approve USDC
@@ -440,7 +440,7 @@ export function CreateWizard() {
                   ? "Waiting for your wallet…"
                   : chainId !== DEST_CHAIN.id
                     ? "Switch to Base Sepolia and create"
-                    : "Create pledge"}
+                    : "Create promise"}
               </Button>
             )}
             {txs.length > 0 && (

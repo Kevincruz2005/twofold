@@ -48,7 +48,7 @@ export function ProofBand() {
           </div>
           <CodeBox
             command="pnpm verify"
-            note="Rebuilds every pledge and challenge from public RPCs and checks each invariant."
+            note="Rebuilds every promise and challenge from public RPCs and checks each invariant."
           />
         </div>
         <div data-reveal>

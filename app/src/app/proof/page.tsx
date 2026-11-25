@@ -133,11 +133,11 @@ export default function ProofPage() {
         </h2>
         <p className="text-[clamp(18px,1.8vw,24px)] text-white">{verdict ?? "Not generated yet."}</p>
         <p className="max-w-3xl text-sm leading-relaxed text-stone/85">
-          <code className="font-mono text-gold">pnpm verify</code> rebuilds every pledge and challenge from events only,
-          fetches each gift&apos;s origin log and each match&apos;s transaction, and checks {r.total || 16} invariants (
-          {r.total ? `${r.passing} passing` : "—"}): caps, the fixed payee, one match per gift, no self-matching, owed
-          gifts paid inside their window, per-donor caps, challenges expired only after their deadline, and challenge
-          goals recounted from the origin chains without trusting Lasna.
+          <code className="font-mono text-gold">pnpm verify</code> rebuilds every promise and challenge from events
+          only, fetches each gift&apos;s origin log and each match&apos;s transaction, and checks {r.total || 16}{" "}
+          invariants ({r.total ? `${r.passing} passing` : "—"}): caps, the fixed payee, one match per gift, no
+          self-matching, owed gifts paid inside their window, per-donor caps, challenges expired only after their
+          deadline, and challenge goals recounted from the origin chains without trusting Lasna.
         </p>
         <div className="max-w-md">
           <CodeBox command="pnpm verify" />

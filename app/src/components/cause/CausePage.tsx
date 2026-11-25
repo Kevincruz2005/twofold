@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader } from "@/components/ui/Loader";
 import { LiveToast } from "@/components/LiveToast";
 import Link from "next/link";
 import { useState } from "react";
@@ -22,7 +23,7 @@ export function CausePage({ cause }: { cause: string }) {
   const { challenges } = useChallenges();
   const [amount, setAmount] = useState("10");
   if (!isAddress(cause)) return <p role="alert">That isn&apos;t a cause address.</p>;
-  if (isLoading) return <p aria-live="polite">Reading sponsors from Base Sepolia…</p>;
+  if (isLoading) return <Loader>Reading sponsors from Base Sepolia…</Loader>;
   const c = getAddress(cause);
   const now = fetchedAt ?? Math.floor(Date.now() / 1000);
   const value = toUsdc(amount) ?? 0n;

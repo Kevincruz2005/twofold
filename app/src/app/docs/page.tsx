@@ -11,9 +11,9 @@ export default function DocsHome() {
       <h1 className="mt-3">Promise to match every gift, and it keeps itself.</h1>
       <p>
         Twofold lets a sponsor say once how they will match a cause. Whenever anyone gives USDC to that cause on
-        Ethereum, Base or Unichain Sepolia, a Reactive contract on Lasna sees the gift and the sponsor’s pledge on Base
-        Sepolia pays the match, straight from the sponsor’s wallet to the cause, within seconds. Each match points at
-        the exact gift that triggered it.
+        Ethereum, Base or Unichain Sepolia, a Reactive contract on Lasna sees the gift and the sponsor’s promise pays
+        the match, straight from the sponsor’s wallet to the cause, within seconds. (Each promise is its own small
+        contract on Base Sepolia, called a <em>pledge</em>.) Each match points at the exact gift that triggered it.
       </p>
       <h2 id="three-promises">Three kinds of promise</h2>
       <ul>

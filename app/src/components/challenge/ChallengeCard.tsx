@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader } from "@/components/ui/Loader";
 import { getAddress, isAddress } from "viem";
 import { useChallenges } from "@/hooks/useChallenges";
 import { baseAddressUrl, baseTxUrl, lasnaTxUrl, short, usd, usdc } from "@/lib/format";

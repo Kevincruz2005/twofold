@@ -4,7 +4,7 @@ import { Band, SectionHeading } from "@/components/ui/Tile";
 const PROTECTS = [
   "A fixed payee: your money only ever goes to the cause you chose.",
   "Caps you set: per gift, per month, per donor, in total.",
-  "Only Reactive can trigger a payment, and your pledge re-checks every rule on Base.",
+  "Only Reactive can trigger a payment, and the contract behind your promise re-checks every rule on Base.",
   "You can pause, close or revoke the allowance whenever you like.",
 ];
 const LIMITS = [

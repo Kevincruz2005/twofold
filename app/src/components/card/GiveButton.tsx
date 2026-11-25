@@ -88,7 +88,7 @@ export function GiveButton({ watch, minGift }: { watch: WatchView[]; minGift: bi
           value === undefined
             ? "Enter an amount."
             : tooSmall
-              ? "This is below the smallest gift the pledge matches."
+              ? "This is below the smallest gift the promise matches."
               : undefined
         }
         hint={w ? `Goes straight to the cause at ${short(w.cause)}.` : undefined}

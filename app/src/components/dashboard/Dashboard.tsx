@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader } from "@/components/ui/Loader";
 import Link from "next/link";
 import { useAccount } from "wagmi";
 import { useChallenges } from "@/hooks/useChallenges";
@@ -21,15 +22,15 @@ export function Dashboard() {
   const { address, isConnected } = useAccount();
   const { pledges, fetchedAt, isLoading, error } = useTwofold();
   const { challenges } = useChallenges();
-  if (!isConnected || !address) return <p>Connect the wallet you pledged with to manage your pledges.</p>;
-  if (error) return <p role="alert">Couldn&apos;t read pledges from the chain: {String(error)}</p>;
-  if (isLoading) return <p aria-live="polite">Reading your pledges…</p>;
+  if (!isConnected || !address) return <p>Connect the wallet you promised with to manage your promises.</p>;
+  if (error) return <p role="alert">Couldn&apos;t read promises from the chain: {String(error)}</p>;
+  if (isLoading) return <Loader>Reading your promises…</Loader>;
   const mine = pledges.filter((p) => p.matcher.toLowerCase() === address.toLowerCase());
   const myChallenges = challenges.filter((c) => c.sponsor.toLowerCase() === address.toLowerCase());
   if (mine.length === 0 && myChallenges.length === 0)
     return (
       <p>
-        No pledges from this wallet yet.{" "}
+        No promises from this wallet yet.{" "}
         <Link href="/new" className="underline">
           Make one
         </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader } from "@/components/ui/Loader";
 import { getAddress, isAddress, type Address } from "viem";
 import { usePledgeHealth } from "@/hooks/usePledgeHealth";
 import { useTwofold } from "@/hooks/useTwofold";
@@ -20,7 +21,7 @@ export function PledgeCard({ address }: { address: string }) {
 
   if (!valid) return <p role="alert">That isn&apos;t a pledge address.</p>;
   if (error) return <p role="alert">Couldn&apos;t read the pledge from the chain: {String(error)}</p>;
-  if (isLoading) return <p aria-live="polite">Reading the pledge from Base Sepolia…</p>;
+  if (isLoading) return <Loader>Reading the promise from Base Sepolia…</Loader>;
   if (!p) return <p role="alert">No Twofold pledge at {short(address as Address)}.</p>;
 
   const now = fetchedAt ?? Math.floor(Date.now() / 1000);

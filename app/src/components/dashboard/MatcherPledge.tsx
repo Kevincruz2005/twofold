@@ -143,7 +143,7 @@ export function MatcherPledge({
               inputMode="decimal"
               value={approve}
               onChange={setApprove}
-              hint="Sets the allowance the pledge may spend from your wallet."
+              hint="Sets the allowance your promise may spend from your wallet."
             />
             <Button
               // 0 is a valid allowance (it revokes), so only an unparseable amount disables the button
@@ -326,7 +326,7 @@ export function MatcherPledge({
             variant="secondary"
             disabled={busy}
             onClick={() => {
-              if (window.confirm("Close this pledge for good? The gas tank is refunded to you and matching stops."))
+              if (window.confirm("Close this promise for good? The gas tank is refunded to you and matching stops."))
                 pledgeCall("Close and refund", "close");
             }}
           >

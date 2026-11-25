@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader } from "@/components/ui/Loader";
 import Link from "next/link";
 import { useTwofold } from "@/hooks/useTwofold";
 import { TwinFeed } from "./card/TwinFeed";
@@ -8,7 +9,7 @@ import { TwinFeed } from "./card/TwinFeed";
 export function LiveFeed({ limit = 8 }: { limit?: number }) {
   const { pledges, isLoading, error } = useTwofold();
   if (error) return <p role="alert">Couldn&apos;t read the feed from the chain.</p>;
-  if (isLoading) return <p aria-live="polite">Reading the latest gifts…</p>;
+  if (isLoading) return <Loader>Reading the latest gifts…</Loader>;
   const all = pledges
     .flatMap((p) => p.twins.map((t) => ({ t, p })))
     .sort((a, b) => (a.t.block === b.t.block ? 0 : a.t.block < b.t.block ? 1 : -1))

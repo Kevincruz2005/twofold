@@ -24,11 +24,11 @@ const STEPS = [
   },
   {
     title: "A callback is requested",
-    text: "Reactive calls the sponsor’s pledge on Base. Only its callback proxy, carrying our contract’s address, is accepted.",
+    text: "Reactive calls the sponsor’s pledge contract on Base. Only its callback proxy, carrying our contract’s address, is accepted.",
   },
   {
     title: "The match is paid",
-    text: "The pledge re-checks every rule and pays from the sponsor’s wallet straight to the cause.",
+    text: "The pledge contract re-checks every rule and pays from the sponsor’s wallet straight to the cause.",
   },
 ];
 

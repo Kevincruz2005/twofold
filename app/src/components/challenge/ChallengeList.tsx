@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader } from "@/components/ui/Loader";
 import Link from "next/link";
 import { useChallenges } from "@/hooks/useChallenges";
 import { short, usd } from "@/lib/format";

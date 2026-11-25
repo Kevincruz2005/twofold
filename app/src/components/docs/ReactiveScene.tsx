@@ -26,7 +26,7 @@ const LANES: { name: string; y: number }[] = [
 const LABELS: { text: string; at: [number, number, number]; violet?: boolean }[] = [
   ...LANES.map((l) => ({ text: l.name, at: [-4.5, l.y + 0.98, 0] as [number, number, number] })),
   { text: "Reactive · Lasna", at: [0, -2.05, 0], violet: true },
-  { text: "Pledge on Base", at: [5, 2.15, 0] },
+  { text: "Pledge contract", at: [5, 2.15, 0] },
   { text: "The cause", at: [5, -2.15, 0] },
 ];
 
