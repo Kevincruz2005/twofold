@@ -148,6 +148,17 @@ Result: raised stays at 1 of 3 USDC with 1 of 3 donors; no unlock callback was r
 
 Result: the outsider gift produced no ChallengeProgress at all; the two listed donors raised 1 -> 2 USDC and the 1 USDC grant was paid once.
 
+### A missed deadline expires by itself (Cron)
+
+`cron-expires-missed-challenge`
+
+1. a sponsor offers 1 USDC if 3 donors raise 3 USDC by 06:59 UTC; a single wallet's 3 USDC counts only 1 (see the single-wallet run), so the goal is missed · [`0x80f645dc…58f2`](https://sepolia.basescan.org/tx/0x80f645dc6b5646f9e35647761b81f6bcc41004481447e72da8ab65619aec58f2)
+2. Lasna's Cron emitter ticks (Cron10000, block 9,210,000, 10:20:16 UTC), past the deadline and its 1 h grace · [`0x9c923cc6…d883`](https://lasna.reactscan.net/tx/0x9c923cc6993bf8c853e896bddf1807645d049e1dc988439bdf6d2461450fd883)
+3. the challenge RC scans live challenges, finds this one overdue and requests expire() · [`0x18cf4709…8eda`](https://lasna.reactscan.net/tx/0x18cf4709b6ea256dca732cc1ba5cba939f75282b5cfbfdab3a6b8cb7836e8eda)
+4. the challenge expires and refunds 0.0019985 ETH of gas tank to the sponsor: ChallengeExpired · [`0x11c2f719…295a`](https://sepolia.basescan.org/tx/0x11c2f719de3c8cf3fe7c7513467883218242098e9932b7d780f6992be9a8295a)
+
+Result: expired 4 s after the Cron tick with nobody calling anything; status Expired, 0.0019985 ETH refunded; RC activeCount 0 afterwards (Cron subscription dropped, so no idle ticks are billed).
+
 ### A gift announced while you watch
 
 `live-gift-announced-while-watching`

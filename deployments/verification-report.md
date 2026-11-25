@@ -1,6 +1,6 @@
 # Twofold verification report
 
-Generated 2026-11-25T09:11:18.688Z by `pnpm verify` from on-chain data only: each factory's creation events, every
+Generated 2026-11-25T11:24:59.805Z by `pnpm verify` from on-chain data only: each factory's creation events, every
 pledge's and challenge's events, the reactive contract's `GiftForwarded` on Lasna, each gift's origin receipt, each match's
 Base Sepolia transaction, and, for challenge grants, an independent recount of the gifts on every watched chain.
 
@@ -87,11 +87,11 @@ Created in [`0x6f5b6898…cb5d`](https://sepolia.basescan.org/tx/0x6f5b6898cb86e
 | I-13 | a challenge grant is paid at most once, through the callback proxy | 4 | pass |
 | I-14 | the only USDC movement in an unlock is transferFrom(sponsor → payoutCause, grant) | 2 | pass |
 | I-15 | an unlocked challenge's goal and donor count are met by gifts recounted from origin chains, applying the donor rules, independently of Lasna | 2 | pass |
-| I-16 | a challenge expires at most once, only after its deadline and grace, through the proxy, and moves no USDC | 0 | pass |
+| I-16 | a challenge expires at most once, only after its deadline and grace, through the proxy, and moves no USDC | 1 | pass |
 
 | Challenge | Goal / grant | Outcome (Base Sepolia) | Raised (Lasna) | Recounted from origin chains |
 |---|---|---|---|---|
-| `0xA146AfB3e83C535fE7C1eFcaFe99C4f1bCA7799A` | 3 / 1 USDC | open | — | — |
+| `0xA146AfB3e83C535fE7C1eFcaFe99C4f1bCA7799A` | 3 / 1 USDC | expired by Cron [`0x11c2f719…295a`](https://sepolia.basescan.org/tx/0x11c2f719de3c8cf3fe7c7513467883218242098e9932b7d780f6992be9a8295a) | — | — |
 | `0x0d24ba3b2B0bc97a9ccf47416143Dc7fBEd0dF2B` | 3 / 3 USDC | unlocked [`0xc55832bb…1ffc`](https://sepolia.basescan.org/tx/0xc55832bbb2c8e258dd19ffe26729f2aeeb7ce161d693cf2ef9119ffae8ca1ffc) | 3 USDC | 3 USDC |
 | `0x16992376b8ba4fA2A2451a0e9A192Ac35BBc5F44` | 2 / 1 USDC | unlocked [`0x50785456…1f1b`](https://sepolia.basescan.org/tx/0x50785456dcab02248f08d5519671f29e1ede49f203aaee3c7c3b1cbae32e1f1b) | 2 USDC | 2 USDC |
 | `0x67D5A5ECC32cCF7b64EF841e5D55687CF997a000` | 1 / 1 USDC | open | — | — |

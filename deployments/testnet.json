@@ -821,6 +821,37 @@
       }
     },
     {
+      "label": "cron-expires-missed-challenge",
+      "expected": "a challenge whose deadline (+1 h grace) passes without reaching its goal is expired by a Cron10000 tick on Lasna: the challenge RC requests expire(), the challenge refunds its gas tank to the sponsor, and the RC unsubscribes from Cron once no challenge is live (ADR-024)",
+      "challenge": "0xA146AfB3e83C535fE7C1eFcaFe99C4f1bCA7799A",
+      "steps": [
+        {
+          "what": "a sponsor offers 1 USDC if 3 donors raise 3 USDC by 06:59 UTC; a single wallet's 3 USDC counts only 1 (see the single-wallet run), so the goal is missed",
+          "chain": "baseSepolia",
+          "tx": "0x80f645dc6b5646f9e35647761b81f6bcc41004481447e72da8ab65619aec58f2"
+        },
+        {
+          "what": "Lasna's Cron emitter ticks (Cron10000, block 9,210,000, 10:20:16 UTC), past the deadline and its 1 h grace",
+          "chain": "lasna",
+          "tx": "0x9c923cc6993bf8c853e896bddf1807645d049e1dc988439bdf6d2461450fd883"
+        },
+        {
+          "what": "the challenge RC scans live challenges, finds this one overdue and requests expire()",
+          "chain": "lasna",
+          "tx": "0x18cf4709b6ea256dca732cc1ba5cba939f75282b5cfbfdab3a6b8cb7836e8eda"
+        },
+        {
+          "what": "the challenge expires and refunds 0.0019985 ETH of gas tank to the sponsor: ChallengeExpired",
+          "chain": "baseSepolia",
+          "tx": "0x11c2f719de3c8cf3fe7c7513467883218242098e9932b7d780f6992be9a8295a"
+        }
+      ],
+      "observed": {
+        "result": "expired 4 s after the Cron tick with nobody calling anything; status Expired, 0.0019985 ETH refunded; RC activeCount 0 afterwards (Cron subscription dropped, so no idle ticks are billed)",
+        "latencySeconds": 4
+      }
+    },
+    {
       "label": "circle-challenge-ignores-outsiders",
       "expected": "a circle challenge counts only gifts from the donors listed in its circle; an outsider can give, but nothing is counted and no ChallengeProgress is emitted; the two circle members unlock it",
       "challenge": "0x16992376b8ba4fA2A2451a0e9A192Ac35BBc5F44",
@@ -942,7 +973,7 @@
         "matchUsdc": "1"
       },
       "latencySeconds": 1,
-      "expected": "a gift that lands while a page is open is announced by a toast (\"New gift · matched +1.00 USDC · receipt →\") and sends a violet pulse down the hero's Lasna line, without a reload"
+      "expected": "a gift that lands while a page is open is announced by a toast (\"New gift \u00b7 matched +1.00 USDC \u00b7 receipt \u2192\") and sends a violet pulse down the hero's Lasna line, without a reload"
     }
   ],
   "e2e": [

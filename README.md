@@ -95,6 +95,12 @@ gift on its origin chain, the reactive transaction on Lasna, and one callback pe
 5. Lasna counts it: raised 2 of 2 USDC, 2 of 2 donors · [`0x85c66391…1eda`](https://lasna.reactscan.net/tx/0x85c66391aee1892dbf22d95a602ad7984d6e5e61236b354be9099f94896e1eda)
 6. challenge pays the 1 USDC grant (ChallengeUnlocked) · [`0x50785456…1f1b`](https://sepolia.basescan.org/tx/0x50785456dcab02248f08d5519671f29e1ede49f203aaee3c7c3b1cbae32e1f1b)
 
+**A missed deadline expires by itself** (the same single-wallet challenge, short of its 3 donors):
+
+1. Lasna's Cron emitter ticks past the deadline and its 1 h grace (Cron10000, block 9,210,000) · [`0x9c923cc6…d883`](https://lasna.reactscan.net/tx/0x9c923cc6993bf8c853e896bddf1807645d049e1dc988439bdf6d2461450fd883)
+2. the challenge RC finds it overdue and requests expire() · [`0x18cf4709…8eda`](https://lasna.reactscan.net/tx/0x18cf4709b6ea256dca732cc1ba5cba939f75282b5cfbfdab3a6b8cb7836e8eda)
+3. the challenge expires 4 s after the tick and refunds its gas tank (ChallengeExpired) · [`0x11c2f719…295a`](https://sepolia.basescan.org/tx/0x11c2f719de3c8cf3fe7c7513467883218242098e9932b7d780f6992be9a8295a)
+
 **Checked on chain:** [`deployments/verification-report.md`](deployments/verification-report.md) — all 16 invariants hold over
 every pledge and challenge (caps, fixed payee, one match per gift, no self-matching, owed gifts paid inside their
 window, per-donor caps, and challenge goals **recounted from the origin chains**, applying the donor rules, without trusting Lasna). Median gift → match
