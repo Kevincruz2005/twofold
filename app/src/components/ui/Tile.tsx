@@ -25,3 +25,14 @@ export function SectionHeading({ kicker, children, id }: { kicker?: string; chil
     </div>
   );
 }
+
+/** The top of an inner page: a kicker, the page title and one intro line. */
+export function PageHeader({ kicker, title, children }: { kicker?: string; title: string; children?: ReactNode }) {
+  return (
+    <header className="flex max-w-2xl flex-col gap-3">
+      {kicker && <p className="font-mono text-xs font-medium uppercase tracking-[0.06em] text-muted">{kicker}</p>}
+      <h1 className="text-[clamp(34px,4vw,56px)] font-medium leading-[1.05]">{title}</h1>
+      {children && <p className="text-[clamp(15px,1.1vw,18px)] leading-[1.55] text-body">{children}</p>}
+    </header>
+  );
+}
