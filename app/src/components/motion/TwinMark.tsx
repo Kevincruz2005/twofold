@@ -1,10 +1,9 @@
 "use client";
 
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
+import dynamic from "next/dynamic";
 import { useRef } from "react";
 
-gsap.registerPlugin(useGSAP);
+const TwinMarkFx = dynamic(() => import("./TwinMarkFx"), { ssr: false });
 
 /**
  * The logo, alive: a gold circle (the gift) and a sky one (its match). On first load the sky circle slides out from behind
@@ -12,20 +11,6 @@ gsap.registerPlugin(useGSAP);
  */
 export function TwinMark({ size = 22, animate = true }: { size?: number; animate?: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
-  useGSAP(
-    () => {
-      if (!animate) return;
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.fromTo(
-          "[data-sky]",
-          { x: -8, opacity: 0.4 },
-          { x: 0, opacity: 1, duration: 1, ease: "elastic.out(1, 0.55)", delay: 0.15 },
-        );
-      });
-    },
-    { scope: ref },
-  );
   return (
     <svg
       ref={ref}
@@ -36,6 +21,7 @@ export function TwinMark({ size = 22, animate = true }: { size?: number; animate
       focusable="false"
       className="overflow-visible"
     >
+      {animate && <TwinMarkFx scope={ref} />}
       <circle
         cx="12"
         cy="16"
