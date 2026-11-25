@@ -87,8 +87,8 @@ export default function Sponsors() {
       <h2 id="owed">If you run short</h2>
       <p>
         A gift the pledge cannot fund is owed for 14 days and paid automatically when you re-approve, add USDC, or top
-        up gas. You can release a gift you do not want to pay from <Link href="/me">My promises</Link>; it will never be
-        matched.
+        up gas. You can release a gift you do not want to pay from <Link href="/dashboard">Dashboard</Link>; it will
+        never be matched.
       </p>
       <h2 id="manage">Managing a promise</h2>
       <ul>

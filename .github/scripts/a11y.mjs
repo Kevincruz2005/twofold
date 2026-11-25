@@ -12,7 +12,7 @@ const PAGES = [
   "/new",
   "/new/challenge",
   "/g",
-  "/me",
+  "/dashboard",
   "/docs",
   "/docs/how-it-works",
   "/docs/sponsors",

@@ -7,7 +7,7 @@
 
 Reactive Omni Buildathon · track **Set It and Forget It** · Ethereum Sepolia + Base Sepolia + Unichain Sepolia + Reactive Lasna
 
-A sponsor says once: *"I'll match every USDC gift to this cause, 1:1, up to $5 a gift and $20 a month."* From then on, whenever
+A sponsor says once: _"I'll match every USDC gift to this cause, 1:1, up to $5 a gift and $20 a month."_ From then on, whenever
 anyone gives to that cause on **any of three chains**, a Reactive contract on Lasna sees the transfer and the sponsor's pledge on
 Base Sepolia pays the match, straight from the sponsor's wallet to the cause, within seconds. Each match points to the exact gift
 that triggered it. The cause integrates nothing, donors install nothing, and nobody needs to keep a website or a bot running.
@@ -16,7 +16,7 @@ Twofold covers the three instruments real fundraisers use:
 
 - **Matching gifts:** a ratio (0.5:1, 1:1, 2:1) with per-gift, monthly, lifetime and **per-donor** caps; several sponsors can each
   match the same cause independently.
-- **Challenge grants:** *"I'll give $500 once donors raise $500, on any chain, by Dec 31."* The running total lives on Lasna.
+- **Challenge grants:** _"I'll give $500 once donors raise $500, on any chain, by Dec 31."_ The running total lives on Lasna.
 - **Team matching:** match only gifts from a circle of addresses (an employer matching its staff).
 
 And it **never silently drops a promise**: if a sponsor's allowance, USDC balance or gas tank runs short, the gift is owed and
@@ -30,11 +30,11 @@ Every claim below is a real run on testnets, recorded in [`deployments/testnet.j
 **One gift, two independent sponsors, on every chain.** Sponsor A matches 1:1, sponsor B 0.5:1. Each row is three hops: the
 gift on its origin chain, the reactive transaction on Lasna, and one callback per sponsor on Base Sepolia.
 
-| Origin chain | Gift | Lasna `react` | Sponsor A match | Sponsor B match | Gift → match |
-|---|---|---|---|---|---|
-| Unichain Sepolia | [`0x6788fa56…eb64`](https://unichain-sepolia.blockscout.com/tx/0x6788fa5660e5d6fbcd73417b18b6385bf2ca29bfdbd58c8897f0042c72f5eb64) · 2 USDC | [`0x46c6fda2…fadf`](https://lasna.reactscan.net/tx/0x46c6fda266e581741f64bb3f6084005548183754e59127a1c0b369ffa9ccfadf) | [`0x9756c06d…a9c6`](https://sepolia.basescan.org/tx/0x9756c06d30c6d2063eb4d39c45932b0830e22b0ec356ce093f75e7f57e29a9c6) · 2 USDC | [`0x01d35e05…8304`](https://sepolia.basescan.org/tx/0x01d35e05710097c7f7b79da15bb422b3477583418ab1fd8dd1474de1dbe38304) · 1 USDC | 2 s |
-| Ethereum Sepolia | [`0xa1505bf8…60a7`](https://sepolia.etherscan.io/tx/0xa1505bf8d8706995c3c61860029b56ce0b384a4345a1e7601e42e9c5f48360a7) · 2 USDC | [`0x4cd09890…cae2`](https://lasna.reactscan.net/tx/0x4cd0989011b907fee36578b37b502e52861a8d188282e5c9159ddd300fd1cae2) | [`0x6fd5471b…2faa`](https://sepolia.basescan.org/tx/0x6fd5471b6b90aa334677060d7c30ae5c04e7eee36031928cbc7d2f93a9592faa) · 2 USDC | [`0x4663be84…fe21`](https://sepolia.basescan.org/tx/0x4663be84aedb6e4a3366dbe5612ca6555b3c22d72f31cf49db630f6eca23fe21) · 1 USDC | 3 s |
-| Base Sepolia | [`0x1f9c44b3…8f24`](https://sepolia.basescan.org/tx/0x1f9c44b3c06fc54525db4c3e03417c7971dc3dd5950945b211b1c0abbd568f24) · 2 USDC | [`0xe32a31de…9399`](https://lasna.reactscan.net/tx/0xe32a31dee2f4fc349addc8718054dd2c9467682b2a746ac47ca6b9e2d3869399) | [`0xd0973723…4472`](https://sepolia.basescan.org/tx/0xd0973723e877efce0779b89f74342d69ec48727f725ecbd5f3373a77b3054472) · 2 USDC | [`0x2462f33b…e3ab`](https://sepolia.basescan.org/tx/0x2462f33b3ad271c0f56b10cef1db148355534071b429f14275f81f54a374e3ab) · 1 USDC | 1 s |
+| Origin chain     | Gift                                                                                                                                        | Lasna `react`                                                                                                          | Sponsor A match                                                                                                                  | Sponsor B match                                                                                                                  | Gift → match |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Unichain Sepolia | [`0x6788fa56…eb64`](https://unichain-sepolia.blockscout.com/tx/0x6788fa5660e5d6fbcd73417b18b6385bf2ca29bfdbd58c8897f0042c72f5eb64) · 2 USDC | [`0x46c6fda2…fadf`](https://lasna.reactscan.net/tx/0x46c6fda266e581741f64bb3f6084005548183754e59127a1c0b369ffa9ccfadf) | [`0x9756c06d…a9c6`](https://sepolia.basescan.org/tx/0x9756c06d30c6d2063eb4d39c45932b0830e22b0ec356ce093f75e7f57e29a9c6) · 2 USDC | [`0x01d35e05…8304`](https://sepolia.basescan.org/tx/0x01d35e05710097c7f7b79da15bb422b3477583418ab1fd8dd1474de1dbe38304) · 1 USDC | 2 s          |
+| Ethereum Sepolia | [`0xa1505bf8…60a7`](https://sepolia.etherscan.io/tx/0xa1505bf8d8706995c3c61860029b56ce0b384a4345a1e7601e42e9c5f48360a7) · 2 USDC            | [`0x4cd09890…cae2`](https://lasna.reactscan.net/tx/0x4cd0989011b907fee36578b37b502e52861a8d188282e5c9159ddd300fd1cae2) | [`0x6fd5471b…2faa`](https://sepolia.basescan.org/tx/0x6fd5471b6b90aa334677060d7c30ae5c04e7eee36031928cbc7d2f93a9592faa) · 2 USDC | [`0x4663be84…fe21`](https://sepolia.basescan.org/tx/0x4663be84aedb6e4a3366dbe5612ca6555b3c22d72f31cf49db630f6eca23fe21) · 1 USDC | 3 s          |
+| Base Sepolia     | [`0x1f9c44b3…8f24`](https://sepolia.basescan.org/tx/0x1f9c44b3c06fc54525db4c3e03417c7971dc3dd5950945b211b1c0abbd568f24) · 2 USDC            | [`0xe32a31de…9399`](https://lasna.reactscan.net/tx/0xe32a31dee2f4fc349addc8718054dd2c9467682b2a746ac47ca6b9e2d3869399) | [`0xd0973723…4472`](https://sepolia.basescan.org/tx/0xd0973723e877efce0779b89f74342d69ec48727f725ecbd5f3373a77b3054472) · 2 USDC | [`0x2462f33b…e3ab`](https://sepolia.basescan.org/tx/0x2462f33b3ad271c0f56b10cef1db148355534071b429f14275f81f54a374e3ab) · 1 USDC | 1 s          |
 
 **The wallet runs dry, then a plain transfer pays what was promised** (no click, no keeper):
 
@@ -98,15 +98,15 @@ latency: **1 s** from block timestamps.
 Each job below is something no single chain can do for itself; take Reactive away and you would need a trusted bot watching
 three chains, which could also fake gifts.
 
-| What the Reactive contract does | Why no single chain can | Test | Live proof |
-|---|---|---|---|
-| Watches the cause's USDC on Ethereum, Base and Unichain Sepolia and asks each sponsor's pledge to match | A pledge on Base can't see a transfer on Unichain | `test/e2e/LocalLoop.t.sol` | two-sponsor table above |
-| Proves where a gift came from: the pledge only accepts callbacks from the proxy carrying this RC's address | Without it, anyone could call `matchGift` with a made-up gift | `test/TwofoldPledge.t.sol` (auth), `verify.ts` I-8 | every match tx above was sent by the proxy |
-| Holds gifts a sponsor can't fund, and re-sends them on a re-approval, on **USDC arriving in the sponsor's wallet**, on a tank top-up, or after each match | Nothing on Base knows a promise is pending *and* that the wallet was just refilled | `test/e2e/Simulator.t.sol`, `test/TwofoldReactiveHold.t.sol` | refill / re-approval / gas runs above |
-| Sums a challenge's gifts across chains and asks for the grant the moment the goal is reached | No chain sees the other chains' gifts | `test/e2e/ChallengeLoop.t.sol` | challenge run above |
-| Keeps a **Cron** heartbeat only while a challenge is live: expires missed deadlines, retries owed grants | Contracts can't wake themselves up | `test/TwofoldChallengeReactive.t.sol` | missed-deadline run below: expired 4 s after a Cron tick, RC unsubscribed |
-| Subscribes and unsubscribes per cause and per sponsor as pledges start and end (exact tuples) | — | the simulator only delivers logs to active subscriptions | |
-| Mirrors caps, pauses and per-donor totals so it never pays for a callback that would be skipped | — | `test/gas/ReactGas.t.sol` (every path < 900k gas) | dust and capped gifts never reach Base |
+| What the Reactive contract does                                                                                                                           | Why no single chain can                                                            | Test                                                         | Live proof                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Watches the cause's USDC on Ethereum, Base and Unichain Sepolia and asks each sponsor's pledge to match                                                   | A pledge on Base can't see a transfer on Unichain                                  | `test/e2e/LocalLoop.t.sol`                                   | two-sponsor table above                                                   |
+| Proves where a gift came from: the pledge only accepts callbacks from the proxy carrying this RC's address                                                | Without it, anyone could call `matchGift` with a made-up gift                      | `test/TwofoldPledge.t.sol` (auth), `verify.ts` I-8           | every match tx above was sent by the proxy                                |
+| Holds gifts a sponsor can't fund, and re-sends them on a re-approval, on **USDC arriving in the sponsor's wallet**, on a tank top-up, or after each match | Nothing on Base knows a promise is pending _and_ that the wallet was just refilled | `test/e2e/Simulator.t.sol`, `test/TwofoldReactiveHold.t.sol` | refill / re-approval / gas runs above                                     |
+| Sums a challenge's gifts across chains and asks for the grant the moment the goal is reached                                                              | No chain sees the other chains' gifts                                              | `test/e2e/ChallengeLoop.t.sol`                               | challenge run above                                                       |
+| Keeps a **Cron** heartbeat only while a challenge is live: expires missed deadlines, retries owed grants                                                  | Contracts can't wake themselves up                                                 | `test/TwofoldChallengeReactive.t.sol`                        | missed-deadline run below: expired 4 s after a Cron tick, RC unsubscribed |
+| Subscribes and unsubscribes per cause and per sponsor as pledges start and end (exact tuples)                                                             | —                                                                                  | the simulator only delivers logs to active subscriptions     |                                                                           |
+| Mirrors caps, pauses and per-donor totals so it never pays for a callback that would be skipped                                                           | —                                                                                  | `test/gas/ReactGas.t.sol` (every path < 900k gas)            | dust and capped gifts never reach Base                                    |
 
 ## How it works
 
@@ -146,19 +146,19 @@ flowchart LR
 
 No wallet is needed to look around; a wallet is needed only to pledge, give or manage.
 
-| Page | What it is for |
-|---|---|
-| `/` | the landing page: a hero where each gift is a folded sheet that swings open to its match, then the three promises, how a promise keeps itself, and the proof |
-| `/explore` | the app's front door: lookup, the latest gifts with their twins, every promise and every challenge grant |
-| `/docs` and 8 guides | how it works (with a 3D scroll story), for sponsors, donors and causes, challenge grants, verify it yourself, contracts, safety and limits |
-| `/tour` | the 60-second check: every claim with its live run, step by step |
-| `/proof` | the soak (rounds every 6 hours, latency per chain) and the on-chain verification verdict |
-| `/c/<cause>` | a cause's sponsors and challenge grants, and what a gift there unlocks right now |
-| `/p/<pledge>` | a pledge card: the promise, monthly progress, each gift next to its twin match (or why not, or "owed") |
-| `/challenge/<address>` | a challenge grant: progress summed across chains, every gift counted on Lasna, the unlock |
-| `/g` and `/g/<chain>/<tx>` | "was my gift matched?" by transaction or by donor address |
-| `/new`, `/new/challenge` | create a pledge (with presets) or a challenge grant, without writing a contract |
-| `/me` | a sponsor's dashboard: pause, resume, edit caps, circle, re-approve, top up, forgive, close |
+| Page                       | What it is for                                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                        | the landing page: a hero where each gift is a folded sheet that swings open to its match, then the three promises, how a promise keeps itself, and the proof |
+| `/explore`                 | the app's front door: lookup, the latest gifts with their twins, every promise and every challenge grant                                                     |
+| `/docs` and 8 guides       | how it works (with a 3D scroll story), for sponsors, donors and causes, challenge grants, verify it yourself, contracts, safety and limits                   |
+| `/tour`                    | the 60-second check: every claim with its live run, step by step                                                                                             |
+| `/proof`                   | the soak (rounds every 6 hours, latency per chain) and the on-chain verification verdict                                                                     |
+| `/c/<cause>`               | a cause's sponsors and challenge grants, and what a gift there unlocks right now                                                                             |
+| `/p/<pledge>`              | a pledge card: the promise, monthly progress, each gift next to its twin match (or why not, or "owed")                                                       |
+| `/challenge/<address>`     | a challenge grant: progress summed across chains, every gift counted on Lasna, the unlock                                                                    |
+| `/g` and `/g/<chain>/<tx>` | "was my gift matched?" by transaction or by donor address                                                                                                    |
+| `/new`, `/new/challenge`   | create a pledge (with presets) or a challenge grant, without writing a contract                                                                              |
+| `/dashboard`               | a sponsor's dashboard: pause, resume, edit caps, circle, re-approve, top up, forgive, close                                                                  |
 
 Lighthouse accessibility: **100** on all 21 pages checked (landing, explore, tour, proof, both wizards, lookup, receipt,
 dashboard, cause, pledge, challenge and the docs), measured 2026-11-25 on the production build; CI re-checks twelve of them on
@@ -167,15 +167,15 @@ words; colour only reinforces it, and all motion stops under `prefers-reduced-mo
 
 ## Deployments (testnets)
 
-| Contract | Chain | Address | Source |
-|---|---|---|---|
-| `TwofoldReactive` (matching) | Lasna 5318007 | [`0x155B…5DDF`](https://lasna.reactscan.net/address/0x155B215cB4d937757D136Eea25963F31702D5DDF) | [Sourcify exact match](https://sourcify.dev/server/repo-ui/5318007/0x155B215cB4d937757D136Eea25963F31702D5DDF) |
-| `TwofoldChallengeReactive` | Lasna 5318007 | [`0x79cD…7653`](https://lasna.reactscan.net/address/0x79cDba7b821Fcbdf35B7815E9bFe48507D757653) | [Sourcify exact match](https://sourcify.dev/server/repo-ui/5318007/0x79cDba7b821Fcbdf35B7815E9bFe48507D757653) |
-| `TwofoldFactory` | Base Sepolia 84532 | [`0x79cD…7653`](https://sepolia.basescan.org/address/0x79cDba7b821Fcbdf35B7815E9bFe48507D757653) | [Sourcify exact match](https://sourcify.dev/server/repo-ui/84532/0x79cDba7b821Fcbdf35B7815E9bFe48507D757653) |
-| `TwofoldChallengeFactory` | Base Sepolia 84532 | [`0x9DB5…D51d`](https://sepolia.basescan.org/address/0x9DB5E92BAD762A5a4d33E10fAcdf0640c21AD51d) | [Sourcify exact match](https://sourcify.dev/server/repo-ui/84532/0x9DB5E92BAD762A5a4d33E10fAcdf0640c21AD51d) |
-| Sponsor A pledge (1:1, $5/gift, $20/month) | Base Sepolia | [`0xF9Fd…7Ac9`](https://sepolia.basescan.org/address/0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9) | created by the factory |
-| Sponsor B pledge (0.5:1, $3/gift, $4/donor/month) | Base Sepolia | [`0xF37D…17e2`](https://sepolia.basescan.org/address/0xF37D9F4EE0b6D50e6f3dE68F83cdA7e4056917e2) | created by the factory |
-| Challenge grant ($3 when donors raise $3) | Base Sepolia | [`0x5bf0…5C5B`](https://sepolia.basescan.org/address/0x5bf0E89F1F555366B8cCCC90e79BFBe3Ec8E5C5B) | created by the challenge factory |
+| Contract                                          | Chain              | Address                                                                                          | Source                                                                                                         |
+| ------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `TwofoldReactive` (matching)                      | Lasna 5318007      | [`0x155B…5DDF`](https://lasna.reactscan.net/address/0x155B215cB4d937757D136Eea25963F31702D5DDF)  | [Sourcify exact match](https://sourcify.dev/server/repo-ui/5318007/0x155B215cB4d937757D136Eea25963F31702D5DDF) |
+| `TwofoldChallengeReactive`                        | Lasna 5318007      | [`0x79cD…7653`](https://lasna.reactscan.net/address/0x79cDba7b821Fcbdf35B7815E9bFe48507D757653)  | [Sourcify exact match](https://sourcify.dev/server/repo-ui/5318007/0x79cDba7b821Fcbdf35B7815E9bFe48507D757653) |
+| `TwofoldFactory`                                  | Base Sepolia 84532 | [`0x79cD…7653`](https://sepolia.basescan.org/address/0x79cDba7b821Fcbdf35B7815E9bFe48507D757653) | [Sourcify exact match](https://sourcify.dev/server/repo-ui/84532/0x79cDba7b821Fcbdf35B7815E9bFe48507D757653)   |
+| `TwofoldChallengeFactory`                         | Base Sepolia 84532 | [`0x9DB5…D51d`](https://sepolia.basescan.org/address/0x9DB5E92BAD762A5a4d33E10fAcdf0640c21AD51d) | [Sourcify exact match](https://sourcify.dev/server/repo-ui/84532/0x9DB5E92BAD762A5a4d33E10fAcdf0640c21AD51d)   |
+| Sponsor A pledge (1:1, $5/gift, $20/month)        | Base Sepolia       | [`0xF9Fd…7Ac9`](https://sepolia.basescan.org/address/0xF9Fd14Ee8DBa7Ac7cDd9Df6815D2A29808eB7Ac9) | created by the factory                                                                                         |
+| Sponsor B pledge (0.5:1, $3/gift, $4/donor/month) | Base Sepolia       | [`0xF37D…17e2`](https://sepolia.basescan.org/address/0xF37D9F4EE0b6D50e6f3dE68F83cdA7e4056917e2) | created by the factory                                                                                         |
+| Challenge grant ($3 when donors raise $3)         | Base Sepolia       | [`0x5bf0…5C5B`](https://sepolia.basescan.org/address/0x5bf0E89F1F555366B8cCCC90e79BFBe3Ec8E5C5B) | created by the challenge factory                                                                               |
 
 Addresses, every transaction and every recorded run are in [`deployments/testnet.json`](deployments/testnet.json) and, in order,
 in [`PROOF.md`](PROOF.md). The pledge factory and the challenge reactive contract share an address
@@ -199,11 +199,11 @@ defaults to 1:1 and offers challenge grants. Survey figures such as "84% of dono
 
 ## Costs (measured on testnets)
 
-| Item | Who pays | Measured |
-|---|---|---|
-| One match callback on Base Sepolia | the sponsor's gas tank (ETH) | ~0.000002 ETH at 0.006 gwei; a 0.005 ETH tank covers ~2,300 matches |
-| One `react` on Lasna | the reactive contract (REACT) | ~0.02 lREACT; a soak round (3 gifts, feedback, recycling) ~0.15 |
-| A dust gift | the reactive contract only | one `react`; no callback, no USDC, no sponsor gas |
+| Item                               | Who pays                      | Measured                                                            |
+| ---------------------------------- | ----------------------------- | ------------------------------------------------------------------- |
+| One match callback on Base Sepolia | the sponsor's gas tank (ETH)  | ~0.000002 ETH at 0.006 gwei; a 0.005 ETH tank covers ~2,300 matches |
+| One `react` on Lasna               | the reactive contract (REACT) | ~0.02 lREACT; a soak round (3 gifts, feedback, recycling) ~0.15     |
+| A dust gift                        | the reactive contract only    | one `react`; no callback, no USDC, no sponsor gas                   |
 
 Worst-case gas, from `test/gas`: `matchGift` 275k (owed gift paid late, first per-donor match, period roll, exhaustion; the
 callback limit is 480k); a gift held for 8 sponsors 663k and a refill across 8 pledges 559k, both under Reactive's 900k cap.

@@ -3,7 +3,7 @@
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { buttonClass } from "./ui/Button";
 import { TestnetChip } from "./ui/Chip";
@@ -11,39 +11,23 @@ import { TestnetChip } from "./ui/Chip";
 const LINKS = [
   { href: "/explore", label: "Explore" },
   { href: "/new", label: "Make a promise" },
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/tour", label: "Tour" },
   { href: "/proof", label: "Proof" },
   { href: "/docs", label: "Docs" },
 ];
 
-/** Wallet pill, top-right. Connected: chain dot + address, with a small menu to My promises and the wallet modal. */
+/** Wallet pill, top-right. Connected: chain dot + address; it opens the wallet modal (account, network, disconnect). */
 function WalletPill() {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: Event) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-
   return (
     <ConnectButton.Custom>
       {({ account, chain, mounted, openConnectModal, openChainModal, openAccountModal }) => {
-        const ready = mounted;
-        if (!ready || !account || !chain)
+        if (!mounted || !account || !chain)
           return (
             <button
               type="button"
               onClick={openConnectModal}
-              disabled={!ready}
+              disabled={!mounted}
               className={buttonClass("primary", "sm")}
               aria-label="Connect wallet"
             >
@@ -58,39 +42,15 @@ function WalletPill() {
             </button>
           );
         return (
-          <div ref={box} className="relative">
-            <button
-              type="button"
-              onClick={() => setOpen((o) => !o)}
-              aria-expanded={open}
-              aria-haspopup="true"
-              className={buttonClass("primary", "sm")}
-            >
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-gold" />
-              {account.displayName}
-            </button>
-            {open && (
-              <div className="absolute right-0 top-12 z-50 flex w-52 flex-col gap-1 rounded-btn bg-white p-2 text-sm shadow-float">
-                <Link
-                  href="/me"
-                  onClick={() => setOpen(false)}
-                  className="rounded-chip px-3 py-2.5 text-ink hover:bg-stone"
-                >
-                  My promises
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    openAccountModal();
-                  }}
-                  className="rounded-chip px-3 py-2.5 text-left text-ink hover:bg-stone"
-                >
-                  Wallet and disconnect
-                </button>
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={openAccountModal}
+            className={buttonClass("primary", "sm")}
+            aria-label={`Wallet ${account.displayName}`}
+          >
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-gold" />
+            {account.displayName}
+          </button>
         );
       }}
     </ConnectButton.Custom>
@@ -170,7 +130,7 @@ export function SiteHeader() {
           id="mobile-menu"
           className="mx-[clamp(16px,4vw,64px)] mb-3 flex flex-col rounded-tile bg-white p-3 shadow-float lg:hidden"
         >
-          {[...LINKS, { href: "/me", label: "My promises" }].map((l) => (
+          {LINKS.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}
