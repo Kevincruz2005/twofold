@@ -1,5 +1,6 @@
 "use client";
 
+import { LiveToast } from "@/components/LiveToast";
 import Link from "next/link";
 import { useState } from "react";
 import { getAddress, isAddress } from "viem";
@@ -143,6 +144,7 @@ export function CausePage({ cause }: { cause: string }) {
         <h2 className="text-sm font-medium">Share this cause</h2>
         <ShareLink path={`/c/${c}`} />
       </section>
+      <LiveToast />
     </article>
   );
 }

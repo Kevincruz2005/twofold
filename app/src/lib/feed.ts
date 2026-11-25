@@ -172,3 +172,12 @@ export function pickHeroEvents(events: readonly GiftEvent[], n = 6): GiftEvent[]
 /** Receipt page for a real gift; samples have none. */
 export const receiptHref = (e: GiftEvent): string | undefined =>
   !e.sample && e.giftTx ? `/g/${e.chainId}/${e.giftTx}` : undefined;
+
+/**
+ * The events that appeared since `seen` (the ids of the previous look). `null` means this is the first look, so nothing is
+ * new: a page that just loaded must not announce every old gift. Challenges are not gifts and are never announced.
+ */
+export function newGiftEvents(seen: ReadonlySet<string> | null, events: readonly GiftEvent[]): GiftEvent[] {
+  if (seen === null) return [];
+  return events.filter((e) => e.kind !== "challenge" && !seen.has(e.id));
+}

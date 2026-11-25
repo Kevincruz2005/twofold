@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useRef, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import { amountText } from "@/lib/format";
 import { receiptHref, type GiftEvent } from "@/lib/feed";
 import {
@@ -251,5 +251,6 @@ export function useBelt(o: Opts) {
     },
   };
 
-  return { belt, probe, pill, pulse, left, right, handlers, firePulse: () => firePulse.current() };
+  const fire = useCallback(() => firePulse.current(), []);
+  return { belt, probe, pill, pulse, left, right, handlers, firePulse: fire };
 }

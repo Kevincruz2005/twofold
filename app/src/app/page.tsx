@@ -5,6 +5,7 @@ import { FinalCta } from "@/components/landing/FinalCta";
 import { ProofBand } from "@/components/landing/ProofBand";
 import { SafetyLimits } from "@/components/landing/SafetyLimits";
 import { Hero } from "@/components/hero/Hero";
+import { LiveToast } from "@/components/LiveToast";
 
 export default function Home() {
   return (
@@ -16,6 +17,7 @@ export default function Home() {
       <ProofBand />
       <SafetyLimits />
       <FinalCta />
+      <LiveToast />
     </main>
   );
 }

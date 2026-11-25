@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DataBadge } from "@/components/ui/DataBadge";
 import { useFeed } from "@/hooks/useFeed";
+import { useNewGifts } from "@/hooks/useNewGifts";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { receiptHref } from "@/lib/feed";
 import { describeEvent } from "./describe";
@@ -24,6 +25,13 @@ export function HeroStage() {
     onOpen: (href) => router.push(href),
     onTogglePause: () => setPaused((p) => !p),
   });
+  // a gift that lands while you watch sends a violet light down the Lasna line
+  const { arrived } = useNewGifts();
+  const arrivals = arrived.length;
+  const firePulse = b.firePulse;
+  useEffect(() => {
+    if (arrivals) firePulse();
+  }, [arrivals, firePulse]);
   const cap = "absolute font-mono text-[11px] uppercase tracking-[0.06em] text-muted";
 
   return (

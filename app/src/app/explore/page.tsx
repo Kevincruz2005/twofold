@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LiveFeed } from "@/components/LiveFeed";
+import { LiveToast } from "@/components/LiveToast";
 import { PledgeList } from "@/components/PledgeList";
 import { ChallengeList } from "@/components/challenge/ChallengeList";
 import { Lookup } from "@/components/receipt/Lookup";
@@ -64,6 +65,7 @@ export default function Explore() {
         </p>
         <ChallengeList />
       </section>
+      <LiveToast />
     </main>
   );
 }

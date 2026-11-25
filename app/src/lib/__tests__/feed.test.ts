@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFeed, feedMode, pickHeroEvents, receiptHref, toGiftEvents, type GiftEvent } from "../feed";
+import { buildFeed, feedMode, newGiftEvents, pickHeroEvents, receiptHref, toGiftEvents, type GiftEvent } from "../feed";
 import { SAMPLE_FEED } from "../sample-feed";
 import type { PledgeState, Twin } from "../state";
 
@@ -146,5 +146,28 @@ describe("pickHeroEvents", () => {
         6,
       ),
     ).toHaveLength(6);
+  });
+});
+
+describe("newGiftEvents", () => {
+  const g = (id: string, kind: GiftEvent["kind"] = "gift"): GiftEvent => ({
+    id,
+    kind,
+    chainId: 1301,
+    chainName: "Unichain",
+    causeName: "Open Lantern Fund",
+    amountMicro: 1n,
+    block: 0n,
+    matches: [],
+    sample: false,
+  });
+  it("announces nothing on the first look, then only what appeared since", () => {
+    const first = [g("a"), g("b")];
+    expect(newGiftEvents(null, first)).toEqual([]);
+    expect(newGiftEvents(new Set(["a", "b"]), first)).toEqual([]);
+    expect(newGiftEvents(new Set(["a", "b"]), [g("c"), ...first]).map((e) => e.id)).toEqual(["c"]);
+  });
+  it("never announces a challenge", () => {
+    expect(newGiftEvents(new Set(), [g("c1", "challenge"), g("x")]).map((e) => e.id)).toEqual(["x"]);
   });
 });
