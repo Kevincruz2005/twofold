@@ -15,8 +15,8 @@ export default function NewPledge() {
         .
       </PageHeader>
       <p className="rounded-btn bg-sky-pale p-3 text-sm text-sky-text">
-        Matching keeps working when this site is closed. Testnet only, unaudited; the allowance you approve is
-        revocable, not an escrow.
+        Matching keeps working when this site is closed. Testnet only. The allowance you approve is revocable, not an
+        escrow.
       </p>
       <CreateWizard />
     </main>

@@ -9,8 +9,8 @@ export default function Limits() {
       <h1>Safety and limits</h1>
       <p>
         The design starts from one rule: a sponsor’s money only ever leaves their wallet as a capped payment to the
-        cause they chose. This page is how that is enforced, what is trusted and what is not defended. Testnets only;
-        not audited.
+        cause they chose. This page is how that is enforced, what is trusted and what is not defended. Testnets only. It
+        has not yet had an external audit.
       </p>
       <h2 id="money">What each contract can do with money</h2>
       <div className="table-wrap">
@@ -126,7 +126,8 @@ export default function Limits() {
         the whole grant. Offer challenges to causes you trust.
       </Callout>
       <ul>
-        <li>Testnet only, unaudited. USDC only: native ETH gifts emit no log and are not seen.</li>
+        <li>Testnet only. Not yet externally audited. USDC only: native ETH gifts emit no log and are not seen.</li>
+        <li>Lasna holds at most 16 gifts per promise while it waits for a refill; more are dropped (and logged).</li>
         <li>An owed gift expires after 14 days. The allowance is revocable: a promise, not an escrow.</li>
         <li>Gifts made while a promise is paused are not matched later, by design.</li>
         <li>A gift sent in the same block a pledge is created may be missed if Lasna had not subscribed yet.</li>
@@ -144,7 +145,7 @@ export default function Limits() {
       <h3>Can I stop a promise?</h3>
       <p>Yes: pause, close, or revoke the allowance, at any time.</p>
       <h3>Report a problem</h3>
-      <p>Open an issue on GitHub. This is hackathon software and has not been audited.</p>
+      <p>Open an issue on GitHub.</p>
     </>
   );
 }

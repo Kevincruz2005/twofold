@@ -15,7 +15,7 @@ export function Hero() {
         </h1>
         <p className="max-w-[34rem] text-pretty text-[clamp(15px,1.15vw,18px)] leading-[1.55] text-body">
           Promise once to match a cause. When a USDC gift arrives on Ethereum, Base or Unichain, Reactive asks your
-          promise to match it, and it pays from your wallet. Live on testnets, unaudited.
+          promise to match it, and it pays from your wallet. Live on testnets.
         </p>
         <div className="mt-1 flex flex-wrap gap-3">
           <Button href="/new">Make a promise</Button>
@@ -23,6 +23,9 @@ export function Hero() {
             See it run
           </Button>
         </div>
+        <p className="font-mono text-xs text-muted">
+          Source verified on Sourcify · every match re-checked on chain with <code>pnpm verify</code>
+        </p>
       </div>
       <HeroStage />
     </section>

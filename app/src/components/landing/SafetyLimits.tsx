@@ -8,7 +8,7 @@ const PROTECTS = [
   "You can pause, close or revoke the allowance whenever you like.",
 ];
 const LIMITS = [
-  "Testnet only, unaudited, USDC only.",
+  "Testnet only, USDC only. Not yet externally audited.",
   "An owed gift expires after 14 days.",
   "The allowance is revocable: a promise, not an escrow.",
   "A cause colluding with a donor, or recycling its own funds, can fake gifts. For matching, the caps bound the loss. A challenge grant has no cap: one donor can reach the goal, so offer challenges to causes you trust.",

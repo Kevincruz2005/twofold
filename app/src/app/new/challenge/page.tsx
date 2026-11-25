@@ -14,7 +14,7 @@ export default function NewChallenge() {
       <p className="rounded-btn bg-warn-bg p-3 text-sm text-warn">
         A challenge grant has no cap: one donor, or a cause recycling its own funds, can reach the goal and unlock the
         whole grant. Offer challenges to causes you trust. Matching keeps working when this site is closed. Testnet
-        only, unaudited.
+        only.
       </p>
       <ChallengeWizard />
     </main>

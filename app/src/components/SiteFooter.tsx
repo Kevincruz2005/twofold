@@ -40,7 +40,7 @@ export function SiteFooter() {
             <Logo /> Twofold
           </p>
           <p className="max-w-xs text-sm text-body">
-            Promise to match every gift, and it keeps itself. Testnet only, unaudited, USDC only.
+            Promise to match every gift, and it keeps itself. Testnet only. USDC only.
           </p>
         </div>
         {COLUMNS.map((c) => (
