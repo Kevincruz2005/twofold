@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PledgeCard } from "@/components/card/PledgeCard";
 
-export const metadata: Metadata = { title: "Pledge · Twofold" };
+export const metadata: Metadata = { title: "Promise · Twofold" };
 
 export default function PledgePage({ params }: { params: { pledge: string } }) {
   return (

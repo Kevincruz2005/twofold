@@ -17,7 +17,7 @@ export default function Donors() {
       <h1>For donors</h1>
       <p>
         You do not need Twofold to give. Send USDC to the cause’s address on any of the three watched chains, as you
-        normally would. If sponsors have promised to match that cause, their matches follow within seconds.
+        normally would. If sponsors have promised to match that cause, their matches follow usually within seconds.
       </p>
       <h2 id="give">Give</h2>
       <p>Use the official testnet USDC on any of these chains:</p>

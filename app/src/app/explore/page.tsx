@@ -18,8 +18,8 @@ export default function Explore() {
     <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-16 px-[clamp(16px,4vw,64px)] py-12">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <PageHeader kicker="Explore" title="Gifts, promises and their twins">
-          Everything here is read from the chain: each gift on Ethereum, Base or Unichain Sepolia next to the match it
-          triggered on Base Sepolia.
+          Everything here is read from the chain: each gift on Ethereum Sepolia, Base Sepolia or Unichain Sepolia next
+          to the match it triggered on Base Sepolia.
         </PageHeader>
         <div className="flex flex-wrap gap-3">
           <Button href="/new">Make a promise</Button>

@@ -19,10 +19,10 @@ export function PledgeCard({ address }: { address: string }) {
   const p = pledges.find((x) => x.address === target);
   const { health } = usePledgeHealth(p?.address, p?.matcher);
 
-  if (!valid) return <p role="alert">That isn&apos;t a pledge address.</p>;
-  if (error) return <p role="alert">Couldn&apos;t read the pledge from the chain: {String(error)}</p>;
+  if (!valid) return <p role="alert">That isn&apos;t a promise address.</p>;
+  if (error) return <p role="alert">Couldn&apos;t read the promise from the chain: {String(error)}</p>;
   if (isLoading) return <Loader>Reading the promise from Base Sepolia…</Loader>;
-  if (!p) return <p role="alert">No Twofold pledge at {short(address as Address)}.</p>;
+  if (!p) return <p role="alert">No Twofold promise at {short(address as Address)}.</p>;
 
   const now = fetchedAt ?? Math.floor(Date.now() / 1000);
   const status = statusChip(p, now, health);
@@ -35,7 +35,7 @@ export function PledgeCard({ address }: { address: string }) {
         </div>
         <p className="text-lg">{ruleSentence(p.rules)}</p>
         <p className="text-sm text-muted">
-          Matcher{" "}
+          Sponsor{" "}
           <a className="font-mono underline" href={baseAddressUrl(p.matcher)} target="_blank" rel="noreferrer">
             {short(p.matcher)}
           </a>{" "}
@@ -43,7 +43,7 @@ export function PledgeCard({ address }: { address: string }) {
           <a className="font-mono underline" href={`/c/${p.payoutCause}`}>
             {short(p.payoutCause)}
           </a>{" "}
-          on Base Sepolia · pledge{" "}
+          on Base Sepolia · contract{" "}
           <a className="font-mono underline" href={baseAddressUrl(p.address)} target="_blank" rel="noreferrer">
             {short(p.address)}
           </a>
@@ -73,7 +73,7 @@ export function PledgeCard({ address }: { address: string }) {
       </section>
 
       <section aria-label="Share" className="flex flex-col gap-1">
-        <h2 className="text-sm font-medium">Share this pledge</h2>
+        <h2 className="text-sm font-medium">Share this promise</h2>
         <ShareLink path={`/p/${p.address}`} />
       </section>
     </article>

@@ -25,7 +25,7 @@ export function PledgeList() {
           </div>
           <p className="mt-1 text-sm text-body">{ruleSentence(p.rules)}</p>
           <p className="mt-1 text-xs text-muted">
-            {p.matchCount} {p.matchCount === 1 ? "match" : "matches"} · {usdc(p.totalSpent)} matched · pledge{" "}
+            {p.matchCount} {p.matchCount === 1 ? "match" : "matches"} · {usdc(p.totalSpent)} matched · contract{" "}
             {short(p.address)}
           </p>
         </li>

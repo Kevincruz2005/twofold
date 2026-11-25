@@ -106,7 +106,7 @@ export function GiveButton({ watch, minGift }: { watch: WatchView[]; minGift: bi
         </div>
       )}
       <p className="text-sm" aria-live="polite">
-        {state.status === "done" && "Sent. Its twin match appears in the feed within seconds. "}
+        {state.status === "done" && "Sent. Its twin match appears in the feed usually within seconds."}
         {state.hash && w && (
           <a className="font-mono underline" href={originTxUrl(w.chainId, state.hash)} target="_blank" rel="noreferrer">
             {short(state.hash)}

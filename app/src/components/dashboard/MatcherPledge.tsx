@@ -262,7 +262,7 @@ export function MatcherPledge({
             onChange={(v) => setEdit({ ...edit, circleOnly: v })}
           />
           <p className="text-xs text-muted">
-            The cause, its addresses and the payout address can&apos;t change. To change them, close this pledge and
+            The cause, its addresses and the payout address can&apos;t change. To change them, close this promise and
             create a new one.
           </p>
           <Button
@@ -349,7 +349,7 @@ export function MatcherPledge({
               )
             }
           >
-            Free this cause&apos;s pledge slot
+            Free this cause&apos;s promise slot
           </Button>
         )}
       </div>

@@ -31,7 +31,7 @@ export default function OpengraphImage() {
         Promise to match every gift, and it keeps itself.
       </div>
       <div style={{ marginTop: 28, fontSize: 30, color: "#494440" }}>
-        Gifts on Ethereum, Base and Unichain matched in seconds by Reactive Network. Nothing silently dropped.
+        Gifts on Ethereum, Base and Unichain matched in seconds by Reactive Network. Owed, not dropped.
       </div>
     </div>,
     size,

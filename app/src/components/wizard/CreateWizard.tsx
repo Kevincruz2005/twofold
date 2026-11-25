@@ -430,7 +430,7 @@ export function CreateWizard() {
               {form.circleOnly ? ", set the circle" : ""}.
             </p>
             {!isConnected ? (
-              <p className="text-sm">Connect a wallet to create the pledge.</p>
+              <p className="text-sm">Connect a wallet to create the promise.</p>
             ) : (
               <Button
                 onClick={submit}
