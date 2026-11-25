@@ -81,3 +81,48 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Illustration micro-motion: a slow bob, a coin travelling a lane, a clock hand. Off under reduced motion (see above). */
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.bob {
+  animation: bob 3.2s var(--ease) infinite;
+}
+.bob-late {
+  animation-delay: -1.6s;
+}
+@keyframes flow {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(120px);
+  }
+}
+.flow {
+  animation: flow 3.4s var(--ease) infinite;
+}
+@keyframes hand {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.hand {
+  transform-origin: 60px 60px;
+  animation: hand 12s linear infinite;
+}
+
+/* Ink bands set light headings; white tiles inside them switch back. */
+.on-ink :is(h1, h2, h3) {
+  color: #fff;
+}
+.on-ink .on-light :is(h1, h2, h3) {
+  color: var(--ink);
+}

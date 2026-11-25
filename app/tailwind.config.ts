@@ -1,30 +1,38 @@
 import type { Config } from "tailwindcss";
 
+/** A CSS-variable colour that still supports Tailwind's `/50` opacity modifiers (via color-mix). */
+const c =
+  (name: string) =>
+  ({ opacityValue }: { opacityValue?: string }) =>
+    opacityValue === undefined || opacityValue === "1"
+      ? `var(--${name})`
+      : `color-mix(in srgb, var(--${name}) calc(${opacityValue} * 100%), transparent)`;
+
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        beige: "var(--beige)",
-        stone: "var(--stone)",
-        line: "var(--line)",
-        outline: "var(--outline)",
-        ink: "var(--ink)",
-        body: "var(--body)",
-        muted: "var(--muted)",
+        beige: c("beige"),
+        stone: c("stone"),
+        line: c("line"),
+        outline: c("outline"),
+        ink: c("ink"),
+        body: c("body"),
+        muted: c("muted"),
         gold: {
-          DEFAULT: "var(--gold)",
-          light: "var(--gold-light)",
-          pale: "var(--gold-pale)",
-          text: "var(--gold-text)",
+          DEFAULT: c("gold"),
+          light: c("gold-light"),
+          pale: c("gold-pale"),
+          text: c("gold-text"),
         },
-        sky: { DEFAULT: "var(--sky)", light: "var(--sky-light)", pale: "var(--sky-pale)", text: "var(--sky-text)" },
-        peach: "var(--peach)",
-        mint: "var(--mint)",
-        violet: "var(--violet)",
-        ok: { DEFAULT: "var(--ok)", bg: "var(--ok-bg)" },
-        warn: { DEFAULT: "var(--warn)", bg: "var(--warn-bg)" },
-        err: { DEFAULT: "var(--err)", bg: "var(--err-bg)" },
+        sky: { DEFAULT: c("sky"), light: c("sky-light"), pale: c("sky-pale"), text: c("sky-text") },
+        peach: c("peach"),
+        mint: c("mint"),
+        violet: c("violet"),
+        ok: { DEFAULT: c("ok"), bg: c("ok-bg") },
+        warn: { DEFAULT: c("warn"), bg: c("warn-bg") },
+        err: { DEFAULT: c("err"), bg: c("err-bg") },
       },
       fontFamily: {
         display: ["var(--font-display)", "system-ui", "sans-serif"],
