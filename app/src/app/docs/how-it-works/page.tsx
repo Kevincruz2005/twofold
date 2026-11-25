@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Callout } from "@/components/docs/Callout";
+import { HowScene } from "@/components/docs/HowScene";
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -12,6 +13,9 @@ export default function HowItWorks() {
         A gift is matched in three hops, on three different chains. Nothing in between is run by Twofold: there is no
         bot, no indexer and no server that has to stay up.
       </p>
+      <h2 id="see-it">See it move</h2>
+      <p>Scroll the steps below: the picture follows.</p>
+      <HowScene />
       <h2 id="three-hops">The three hops</h2>
       <ol>
         <li>
