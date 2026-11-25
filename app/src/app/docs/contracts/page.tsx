@@ -98,12 +98,6 @@ export default function Contracts() {
           <code>0x0000000000000000000000000000000000fffFfF</code>.
         </li>
       </ul>
-      <h2 id="history">Earlier versions</h2>
-      <p>
-        The first version (matching gifts only) is kept under <code>previous</code> in{" "}
-        <code>deployments/testnet.json</code> and is still checked by <code>pnpm verify</code>. Every deployment and
-        demo transaction is recorded there and in <code>PROOF.md</code>.
-      </p>
     </>
   );
 }

@@ -86,7 +86,7 @@ gift on its origin chain, the reactive transaction on Lasna, and one callback pe
 4. the challenge expires and refunds 0.000999 ETH of gas tank to the sponsor: ChallengeExpired · [`0xf8f793e2…cf86`](https://sepolia.basescan.org/tx/0xf8f793e27c59cbd541d11d11eb477aa9936695739f4350bc6fd4a49e42bfcf86)
 
 **Checked on chain:** [`deployments/verification-report.md`](deployments/verification-report.md) — all 16 invariants hold over
-every pledge and challenge, v1 and v2 (caps, fixed payee, one match per gift, no self-matching, owed gifts paid inside their
+every pledge and challenge (caps, fixed payee, one match per gift, no self-matching, owed gifts paid inside their
 window, per-donor caps, and challenge goals **recounted from the origin chains** without trusting Lasna). Median gift → match
 latency: **1 s** from block timestamps.
 
@@ -102,7 +102,7 @@ three chains, which could also fake gifts.
 |---|---|---|---|
 | Watches the cause's USDC on Ethereum, Base and Unichain Sepolia and asks each sponsor's pledge to match | A pledge on Base can't see a transfer on Unichain | `test/e2e/LocalLoop.t.sol` | two-sponsor table above |
 | Proves where a gift came from: the pledge only accepts callbacks from the proxy carrying this RC's address | Without it, anyone could call `matchGift` with a made-up gift | `test/TwofoldPledge.t.sol` (auth), `verify.ts` I-8 | every match tx above was sent by the proxy |
-| Holds gifts a sponsor can't fund, and re-sends them on a re-approval, on **USDC arriving in the sponsor's wallet**, on a tank top-up, or after each match | Nothing on Base knows a promise is pending *and* that the wallet was just refilled | `test/e2e/Simulator.t.sol`, `test/TwofoldReactiveV2.t.sol` | refill / re-approval / gas runs above |
+| Holds gifts a sponsor can't fund, and re-sends them on a re-approval, on **USDC arriving in the sponsor's wallet**, on a tank top-up, or after each match | Nothing on Base knows a promise is pending *and* that the wallet was just refilled | `test/e2e/Simulator.t.sol`, `test/TwofoldReactiveHold.t.sol` | refill / re-approval / gas runs above |
 | Sums a challenge's gifts across chains and asks for the grant the moment the goal is reached | No chain sees the other chains' gifts | `test/e2e/ChallengeLoop.t.sol` | challenge run above |
 | Keeps a **Cron** heartbeat only while a challenge is live: expires missed deadlines, retries owed grants | Contracts can't wake themselves up | `test/TwofoldChallengeReactive.t.sol` | missed-deadline run below: expired 4 s after a Cron tick, RC unsubscribed |
 | Subscribes and unsubscribes per cause and per sponsor as pledges start and end (exact tuples) | — | the simulator only delivers logs to active subscriptions | |
@@ -165,7 +165,7 @@ dashboard, cause, pledge, challenge and the docs), measured 2026-11-25 on the pr
 every push. Performance on the landing page: 99 (LCP 0.8 s, no layout shift to speak of). Every chip and outcome is written in
 words; colour only reinforces it, and all motion stops under `prefers-reduced-motion`.
 
-## Deployments (v2, testnets)
+## Deployments (testnets)
 
 | Contract | Chain | Address | Source |
 |---|---|---|---|
@@ -177,8 +177,8 @@ words; colour only reinforces it, and all motion stops under `prefers-reduced-mo
 | Sponsor B pledge (0.5:1, $3/gift, $4/donor/month) | Base Sepolia | [`0xF37D…17e2`](https://sepolia.basescan.org/address/0xF37D9F4EE0b6D50e6f3dE68F83cdA7e4056917e2) | created by the factory |
 | Challenge grant ($3 when donors raise $3) | Base Sepolia | [`0x5bf0…5C5B`](https://sepolia.basescan.org/address/0x5bf0E89F1F555366B8cCCC90e79BFBe3Ec8E5C5B) | created by the challenge factory |
 
-Addresses, every transaction and every recorded run are in [`deployments/testnet.json`](deployments/testnet.json); v1 (Nov 22)
-is kept under `previous` and in [`PROOF.md`](PROOF.md). The pledge factory and the challenge reactive contract share an address
+Addresses, every transaction and every recorded run are in [`deployments/testnet.json`](deployments/testnet.json) and, in order,
+in [`PROOF.md`](PROOF.md). The pledge factory and the challenge reactive contract share an address
 because the deployer's nonce happened to match on both chains; every filter also checks the chain ID.
 
 ## Who it's for, and the evidence
@@ -240,5 +240,5 @@ Repository: `contracts/` (Foundry; `src/` six contracts, `test/`, `script/`), `a
 ## Built during the event
 
 Started on 2026-11-22; 106+ small commits, tests alongside the code, CI on every push. Milestone tags: `m1-loop`, `m2-multichain`, `m3-app`,
-`m4-hardened` (v1), `v0.9.0-v1-contracts` (v1 frozen before the v2 upgrade). Developed with AI assistance (Claude Code); commits
+`m4-hardened`. Developed with AI assistance (Claude Code); commits
 carry its co-author trailer. MIT licensed.

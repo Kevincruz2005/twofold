@@ -98,7 +98,7 @@ triaged:
 | `incorrect-equality` (10) | `_settle`, `_clip`, `_evaluate`, `_owe`, … | False positive: compares our own state and enums (`owed == 0`, `cap == 0`), not balances an attacker can move |
 | `reentrancy-no-eth` (6), `reentrancy-benign` (1), `reentrancy-events` (5), `calls-loop` (7) | reactive contracts | False positive: the external call is Reactive's system contract, which only records subscriptions and callback requests and cannot call back; `react` is `onlySystem`. State is written before each request |
 | `timestamp` (26) | caps, periods, windows | Accepted: periods and windows are days long; seconds of validator skew are irrelevant |
-| `missing-zero-check` (1) | `spike/HelloCallback.sol` | T-01 spike only, not part of v2 |
+| `missing-zero-check` (1) | `spike/HelloCallback.sol` | T-01 spike only, not part of the deployed system |
 | `redundant-statements` (1) | `TwofoldChallenge.expire` (`ok;`) | Cosmetic no-op that ignores a failed tank refund (the sponsor can still `close`). Left as deployed so the verified source matches the bytecode |
 | `low-level-calls`, `naming-convention`, `cyclomatic-complexity` | various | Informational |
 
@@ -106,7 +106,7 @@ The repository also builds with zero `forge lint` warnings; every suppression ha
 
 ## Verify it yourself
 
-- Sources: all four v2 contracts are an **exact match** on [Sourcify](https://sourcify.dev) (Lasna and Base Sepolia).
+- Sources: all four contracts are an **exact match** on [Sourcify](https://sourcify.dev) (Lasna and Base Sepolia).
 - `pnpm verify` re-derives every invariant above from public RPCs and writes `deployments/verification-report.md`.
 - `forge test` runs the whole suite in about two seconds.
 
