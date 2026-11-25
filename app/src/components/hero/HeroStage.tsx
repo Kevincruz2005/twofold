@@ -13,7 +13,7 @@ import { useBelt } from "./useBelt";
 
 /** The belt, the Lasna line, the counter, the captions, the pause button and a words-only copy of what is on screen. */
 export function HeroStage() {
-  const feed = useFeed(6);
+  const feed = useFeed(6, { curate: true });
   const reduced = useReducedMotion();
   const router = useRouter();
   const [paused, setPaused] = useState(false);
@@ -29,6 +29,7 @@ export function HeroStage() {
   return (
     <div className="pointer-events-none absolute inset-0">
       <div className={styles.line} aria-hidden="true">
+        <span ref={b.pulse} className={styles.pulse} />
         <span className={`${cap} left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap normal-case`}>
           Reactive · Lasna
         </span>
@@ -69,22 +70,22 @@ export function HeroStage() {
       </div>
 
       <span
-        className={`${cap} left-[calc(50%-14px)] -translate-x-full`}
-        style={{ top: "calc(var(--top) + 2 * var(--hh) + 54px)" }}
+        className={`${cap} left-[calc(50%-72px)] -translate-x-full`}
+        style={{ top: "calc(var(--top) + 2 * var(--hh) + 30px)" }}
         aria-hidden="true"
       >
         <span className="hidden md:inline">Match unfolds</span>
         <span className="md:hidden">Match</span>
       </span>
       <span
-        className={`${cap} left-[calc(50%+14px)]`}
-        style={{ top: "calc(var(--top) + 2 * var(--hh) + 54px)" }}
+        className={`${cap} left-[calc(50%+72px)]`}
+        style={{ top: "calc(var(--top) + 2 * var(--hh) + 30px)" }}
         aria-hidden="true"
       >
         <span className="hidden md:inline">Gift arrives</span>
         <span className="md:hidden">Gift</span>
       </span>
-      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: "calc(var(--top) + 2 * var(--hh) + 82px)" }}>
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: "calc(var(--top) + 2 * var(--hh) + 58px)" }}>
         <DataBadge kind={feed.badge} liveCount={feed.liveCount} total={feed.events.length} />
       </div>
 

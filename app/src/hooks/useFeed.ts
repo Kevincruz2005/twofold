@@ -4,7 +4,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { createPublicClient, http, type Hex } from "viem";
 import { originById, DEST_CHAIN, RPC } from "@/lib/chains";
-import { buildFeed, feedMode, toGiftEvents, type FeedMode, type GiftEvent } from "@/lib/feed";
+import { buildFeed, feedMode, pickHeroEvents, toGiftEvents, type FeedMode, type GiftEvent } from "@/lib/feed";
 import { SAMPLE_FEED } from "@/lib/sample-feed";
 import { useChallenges } from "./useChallenges";
 import { useTwofold } from "./useTwofold";
@@ -55,15 +55,18 @@ function useLatencies(events: GiftEvent[]) {
   }, [sig]);
 }
 
-/** The six newest events (live, filled with tagged samples if short), plus the badge that describes them. */
-export function useFeed(n = 6) {
+/**
+ * The events to show (live, filled with tagged samples if short), plus the badge that describes them. `curate` picks a
+ * varied set for the hero instead of the newest.
+ */
+export function useFeed(n = 6, { curate = false }: { curate?: boolean } = {}) {
   const mode = useFeedMode();
   const { pledges, isLoading, error } = useTwofold();
   const { challenges } = useChallenges();
-  const base = useMemo(
-    () => buildFeed(mode, toGiftEvents(pledges, challenges), SAMPLE_FEED, n),
-    [mode, pledges, challenges, n],
-  );
+  const base = useMemo(() => {
+    const live = toGiftEvents(pledges, challenges);
+    return buildFeed(mode, curate ? pickHeroEvents(live, n) : live, SAMPLE_FEED, n);
+  }, [mode, pledges, challenges, n, curate]);
   const latencies = useLatencies(base.events);
   const events = useMemo(
     () => base.events.map((e) => (latencies.has(e.id) ? { ...e, latencyMs: latencies.get(e.id) } : e)),

@@ -32,6 +32,7 @@ export function useBelt(o: Opts) {
   const belt = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const pill = useRef<HTMLDivElement>(null);
+  const pulse = useRef<HTMLSpanElement>(null);
   const left = useRef<HTMLSpanElement>(null);
   const right = useRef<HTMLSpanElement>(null);
   const latest = useRef(o);
@@ -52,6 +53,23 @@ export function useBelt(o: Opts) {
     last: 0,
     restart: () => {},
   });
+
+  /** Run a violet light down the Lasna line (a gift was just relayed). Skipped under reduced motion. */
+  const firePulse = useRef(() => {});
+  firePulse.current = () => {
+    const el = pulse.current;
+    const h = el?.parentElement?.clientHeight;
+    if (!el || !h || latest.current.reduced) return;
+    el.animate(
+      [
+        { transform: "translateY(-10px)", opacity: 0 },
+        { opacity: 1, offset: 0.15 },
+        { opacity: 1, offset: 0.85 },
+        { transform: `translateY(${h - 54}px)`, opacity: 0 },
+      ],
+      { duration: 900, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    );
+  };
 
   useEffect(() => {
     const el = belt.current;
@@ -118,6 +136,7 @@ export function useBelt(o: Opts) {
         const settled = Math.abs(st.shown - Number(view.target)) < 1;
         leftText = `+${settled ? amountText(view.target) : (st.shown / 1e6).toFixed(2)} USDC`;
       }
+      if (ci !== st.idx && st.idx !== -1) firePulse.current();
       st.idx = ci;
       if (leftText !== lastLeft) left.current.textContent = lastLeft = leftText;
       if (view.right !== lastRight) right.current.textContent = lastRight = view.right;
@@ -232,5 +251,5 @@ export function useBelt(o: Opts) {
     },
   };
 
-  return { belt, probe, pill, left, right, handlers };
+  return { belt, probe, pill, pulse, left, right, handlers, firePulse: () => firePulse.current() };
 }

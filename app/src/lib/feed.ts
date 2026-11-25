@@ -58,7 +58,8 @@ export function feedMode(search: string | URLSearchParams | undefined): FeedMode
 }
 
 function matchOf(p: PledgeState, t: Twin): MatchView {
-  const base = { sponsorLabel: p.name || short(p.matcher), pledge: p.address, tx: t.tx };
+  // two sponsors of one cause share its name, so a sponsor is told apart by their address
+  const base = { sponsorLabel: `Sponsor ${short(p.matcher)}`, pledge: p.address, tx: t.tx };
   const o = t.outcome;
   if (o.kind === "matched")
     return { ...base, status: "matched", paidMicro: o.amount, ...(o.late ? { paidLaterTx: t.tx } : {}) };
@@ -135,6 +136,37 @@ export function buildFeed(mode: FeedMode, live: readonly GiftEvent[], sample: re
   const filler = sample.slice(0, n - real.length).map(tag);
   const badge: BadgeKind = real.length === 0 ? "SAMPLE" : filler.length === 0 ? "LIVE" : "MIXED";
   return { events: [...real, ...filler], badge, liveCount: real.length };
+}
+
+const isSoak = (e: GiftEvent) => /soak/i.test(e.causeName);
+const paidLater = (e: GiftEvent) => e.matches.some((m) => m.paidLaterTx);
+/** What the hero wants to show first: the stories, in this order, before plain gifts. */
+const HERO_ORDER: ((e: GiftEvent) => boolean)[] = [
+  (e) => e.kind === "multi",
+  (e) => e.kind === "owed" && paidLater(e),
+  (e) => e.kind === "challenge" && !!e.challenge?.unlocked,
+  (e) => e.kind === "owed" && !paidLater(e),
+  (e) => e.kind === "gift",
+  (e) => e.kind === "skipped",
+];
+
+/**
+ * The events for the hero: one of each kind first (two sponsors, owed then paid, a challenge grant, owed, a plain gift, a
+ * skipped one), then the rest by recency; soak-test gifts go last and at most one is used. Challenges that raised nothing are
+ * left out. Pure; input order is newest first.
+ */
+export function pickHeroEvents(events: readonly GiftEvent[], n = 6): GiftEvent[] {
+  const regular = events.filter(
+    (e) => !isSoak(e) && !(e.kind === "challenge" && !e.challenge?.unlocked && e.challenge?.raisedMicro === 0n),
+  );
+  const chosen: GiftEvent[] = [];
+  const add = (e: GiftEvent | undefined) => {
+    if (e && chosen.length < n && !chosen.includes(e)) chosen.push(e);
+  };
+  for (const want of HERO_ORDER) add(regular.find((e) => !chosen.includes(e) && want(e)));
+  regular.forEach(add);
+  add(events.find(isSoak));
+  return chosen;
 }
 
 /** Receipt page for a real gift; samples have none. */

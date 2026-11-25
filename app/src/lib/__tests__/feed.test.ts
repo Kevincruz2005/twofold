@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFeed, feedMode, receiptHref, toGiftEvents, type GiftEvent } from "../feed";
+import { buildFeed, feedMode, pickHeroEvents, receiptHref, toGiftEvents, type GiftEvent } from "../feed";
 import { SAMPLE_FEED } from "../sample-feed";
 import type { PledgeState, Twin } from "../state";
 
@@ -101,5 +101,50 @@ describe("feed mode and badge", () => {
       for (const e of f.events) expect(e.sample).toBe(SAMPLE_FEED.some((s) => s.id === e.id));
     expect(SAMPLE_FEED.every((e) => e.sample)).toBe(true);
     expect(new Set(SAMPLE_FEED.map((e) => e.kind))).toEqual(new Set(["gift", "multi", "owed", "skipped", "challenge"]));
+  });
+});
+
+describe("pickHeroEvents", () => {
+  const ev = (id: string, kind: GiftEvent["kind"], extra: Partial<GiftEvent> = {}): GiftEvent => ({
+    id,
+    kind,
+    chainId: 1301,
+    chainName: "Unichain",
+    causeName: "Open Lantern Fund",
+    amountMicro: 1_000_000n,
+    block: 0n,
+    matches: [],
+    sample: false,
+    ...extra,
+  });
+  const later = [
+    { sponsorLabel: "A", pledge: ADDR(1), paidMicro: 1n, status: "matched" as const, tx: KEY(1), paidLaterTx: KEY(2) },
+  ];
+
+  it("takes one of each kind first, then recency, and soak-test gifts last (at most one)", () => {
+    const events = [
+      ev("soak1", "gift", { causeName: "Soak Test Fund (testnet)" }),
+      ev("soak2", "gift", { causeName: "Soak Test Fund (testnet)" }),
+      ev("g1", "gift"),
+      ev("g2", "gift"),
+      ev("m1", "multi"),
+      ev("o1", "owed", { matches: later }),
+      ev("s1", "skipped"),
+    ];
+    const ids = pickHeroEvents(events, 6).map((e) => e.id);
+    expect(ids).toEqual(["m1", "o1", "g1", "s1", "g2", "soak1"]);
+  });
+
+  it("leaves out challenges that raised nothing and never exceeds n", () => {
+    const empty = ev("c0", "challenge", {
+      challenge: { raisedMicro: 0n, goalMicro: 9n, perChain: [], giftCount: 0, unlocked: false, grantMicro: 1n },
+    });
+    expect(pickHeroEvents([empty, ev("g1", "gift")], 6).map((e) => e.id)).toEqual(["g1"]);
+    expect(
+      pickHeroEvents(
+        Array.from({ length: 20 }, (_, i) => ev(`g${i}`, "gift")),
+        6,
+      ),
+    ).toHaveLength(6);
   });
 });

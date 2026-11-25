@@ -1,11 +1,11 @@
 /* The folding-sheet hero. Sizes come from four variables; 1u is 1% of a sheet's width (what cqw would be). */
 .hero {
   --cw: 30vw;
-  --hh: 24vh;
+  --hh: min(22vh, 15vw);
   --gap: 3.2vw;
-  --top: 40vh;
+  --top: clamp(250px, 31vh, 330px);
   --u: calc(var(--cw) / 100);
-  min-height: calc(var(--top) + 2 * var(--hh) + 150px);
+  min-height: calc(var(--top) + 2 * var(--hh) + 128px);
 }
 @media (max-width: 767px) {
   .hero {
@@ -21,7 +21,7 @@
   }
 }
 
-/* Lasna: a thin gold-to-sky line behind the sheets. */
+/* Lasna: the line every gift crosses. Gold (the gift) → violet (Reactive) → sky (the match), behind the sheets. */
 .line {
   position: absolute;
   left: 50%;
@@ -34,8 +34,20 @@
   content: "";
   position: absolute;
   inset: 0 -1px;
-  background: linear-gradient(180deg, transparent, var(--gold) 12%, var(--sky) 88%, transparent);
-  box-shadow: 0 0 12px rgb(125 196 255 / 0.35);
+  background: linear-gradient(180deg, transparent, var(--gold) 12%, var(--violet) 50%, var(--sky) 88%, transparent);
+  box-shadow: 0 0 14px rgb(95 93 231 / 0.35);
+}
+/* A violet light that runs down the line when Reactive relays a gift (started from the engine). */
+.pulse {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  width: 6px;
+  height: 64px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, transparent, var(--violet-light), var(--violet), transparent);
+  box-shadow: 0 0 12px 2px rgb(95 93 231 / 0.55);
+  opacity: 0;
 }
 
 .belt {
