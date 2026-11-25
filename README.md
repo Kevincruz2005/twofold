@@ -160,10 +160,10 @@ No wallet is needed to look around; a wallet is needed only to pledge, give or m
 | `/new`, `/new/challenge`   | create a pledge (with presets) or a challenge grant, without writing a contract                                                                              |
 | `/dashboard`               | a sponsor's dashboard: pause, resume, edit caps, circle, re-approve, top up, forgive, close                                                                  |
 
-Lighthouse accessibility: **100** on all 21 pages checked (landing, explore, tour, proof, both wizards, lookup, receipt,
-dashboard, cause, pledge, challenge and the docs), measured 2026-11-25 on the production build; CI re-checks twelve of them on
-every push. Performance on the landing page: 99 (LCP 0.8 s, no layout shift to speak of). Every chip and outcome is written in
-words; colour only reinforces it, and all motion stops under `prefers-reduced-motion`.
+Lighthouse accessibility: **100** on every page checked (landing, explore, dashboard, tour, proof, both wizards, lookup,
+receipt, cause, pledge, challenge and the docs), measured 2026-11-25 on the production build; CI re-checks twelve of them on
+every push. Landing page performance: 97 (LCP 1.2 s). Every chip and outcome is written in words; colour only reinforces
+it, and all motion stops under `prefers-reduced-motion`.
 
 ## Deployments (testnets)
 

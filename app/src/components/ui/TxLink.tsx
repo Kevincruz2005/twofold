@@ -22,7 +22,7 @@ export function TxLink({ hash, href, label }: { hash: string; href: string; labe
         target="_blank"
         rel="noreferrer"
         className="font-mono text-[13px] text-sky-text underline-offset-4 hover:underline"
-        aria-label={`${label ?? "Transaction"} ${hash}, opens the explorer`}
+        aria-label={`${label ?? "Transaction"} ${short(hash as `0x${string}`)}, opens the explorer`}
       >
         {short(hash as `0x${string}`)}
       </a>
