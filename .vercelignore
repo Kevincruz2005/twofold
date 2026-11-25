@@ -1,0 +1,16 @@
+# secrets and local-only files never leave this machine
+.env
+.env.*
+!.env.example
+/CLAUDE.md
+/docs/
+*.csv
+.claude/
+deployments/*.local.*
+# not needed to build the app
+/contracts/
+/coverage/
+node_modules/
+.next/
+**/.next/
+*.log
