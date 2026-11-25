@@ -1,6 +1,7 @@
 import { createPublicClient, decodeEventLog, http, numberToHex, toEventSelector, type Hex, type Log } from "viem";
 import { baseSepolia } from "viem/chains";
 import { lasna } from "./chains.js";
+import { scanRange } from "./chunks.js";
 import type { TestnetDeployments } from "./deployments.js";
 import { SKIP_REASONS, twofoldAbi, usdc } from "./twofold.js";
 
@@ -132,18 +133,12 @@ async function blockBefore(
   return back >= head ? 0n : head - back;
 }
 
-/** eth_getLogs from `from` to the head in chunks of `range` blocks. */
+/** eth_getLogs from `from` to the head in parallel chunks of `range` blocks, in block order. */
 async function scan<T extends Pick<Log, "transactionHash">>(
   client: { getBlockNumber: () => Promise<bigint> },
   from: bigint,
   range: bigint,
   get: (fromBlock: bigint, toBlock: bigint) => Promise<T[]>,
 ): Promise<T[]> {
-  const head = await client.getBlockNumber();
-  const out: T[] = [];
-  for (let start = from; start <= head; start += range) {
-    const end = start + range - 1n > head ? head : start + range - 1n;
-    out.push(...(await get(start, end)));
-  }
-  return out;
+  return scanRange(from, await client.getBlockNumber(), range, get);
 }

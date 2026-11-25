@@ -18,6 +18,7 @@ import {
 } from "viem";
 import { baseSepolia } from "viem/chains";
 import { lasna, origins } from "./lib/chains.js";
+import { scanRange } from "./lib/chunks.js";
 import { loadTestnet } from "./lib/deployments.js";
 import { loadEnv } from "./lib/env.js";
 import { usdc } from "./lib/twofold.js";
@@ -76,15 +77,14 @@ if (getAddress(rcFactory) !== getAddress(factory)) problems.push("reactive contr
 
 const head = await base.getBlockNumber();
 const created: { pledge: Address; matcher: Address }[] = [];
-for (let s = BigInt(factoryBlock); s <= head; s += o.baseSepolia.logsRange) {
-  const e = s + o.baseSepolia.logsRange - 1n > head ? head : s + o.baseSepolia.logsRange - 1n;
-  for (const l of await base.getLogs({ address: factory, fromBlock: s, toBlock: e })) {
-    try {
-      const ev = decodeEventLog({ abi, data: l.data, topics: l.topics });
-      if (ev.eventName === "PledgeCreated") created.push({ pledge: ev.args.pledge, matcher: ev.args.matcher });
-    } catch {
-      // other factory events
-    }
+for (const l of await scanRange(BigInt(factoryBlock), head, o.baseSepolia.logsRange, (fromBlock, toBlock) =>
+  base.getLogs({ address: factory, fromBlock, toBlock }),
+)) {
+  try {
+    const ev = decodeEventLog({ abi, data: l.data, topics: l.topics });
+    if (ev.eventName === "PledgeCreated") created.push({ pledge: ev.args.pledge, matcher: ev.args.matcher });
+  } catch {
+    // other factory events
   }
 }
 

@@ -20,6 +20,7 @@ import {
 import { z } from "zod";
 import { baseSepolia } from "viem/chains";
 import { lasna, origins, type OriginChain } from "./lib/chains.js";
+import { scanRange } from "./lib/chunks.js";
 import { address, loadTestnet } from "./lib/deployments.js";
 import { loadEnv } from "./lib/env.js";
 import { usdc } from "./lib/twofold.js";
@@ -99,13 +100,9 @@ const versions: Version[] = [
 ];
 
 async function logs(client: PublicClient, addr: Address | Address[], from: bigint, range: bigint) {
-  const head = await client.getBlockNumber();
-  const out: Awaited<ReturnType<PublicClient["getLogs"]>> = [];
-  for (let s = from; s <= head; s += range) {
-    const e = s + range - 1n > head ? head : s + range - 1n;
-    out.push(...(await client.getLogs({ address: addr, fromBlock: s, toBlock: e })));
-  }
-  return out;
+  return scanRange(from, await client.getBlockNumber(), range, (fromBlock, toBlock) =>
+    client.getLogs({ address: addr, fromBlock, toBlock }),
+  );
 }
 
 /** Decodes a log with the ABI above; undefined for events this script does not read. */
@@ -412,34 +409,33 @@ async function recount(watch: RulesRec["watch"], from: number, to: number, spons
     const client = createPublicClient({ chain: oc.chain, transport: http(oc.logsRpc) }) as PublicClient;
     const a = await blockAt(client, from);
     const b = await blockAt(client, to + 1);
-    for (let s = a; s <= b; s += oc.logsRange) {
-      const e = s + oc.logsRange - 1n > b ? b : s + oc.logsRange - 1n;
-      const ls = await client.getLogs({
+    const ls = await scanRange(a, b, oc.logsRange, (fromBlock, toBlock) =>
+      client.getLogs({
         address: w.token,
         event: parseAbi(["event Transfer(address indexed from, address indexed to, uint256 value)"])[0],
         args: { to: w.cause },
-        fromBlock: s,
-        toBlock: e,
-      });
-      for (const l of ls) {
-        const sender = getAddress(l.args.from ?? "0x0000000000000000000000000000000000000000");
-        const value = l.args.value ?? 0n;
-        if (
-          sender === "0x0000000000000000000000000000000000000000" ||
-          sender === getAddress(w.cause) ||
-          allMatchersAndPledges.has(sender) ||
-          sponsors.has(sender)
-        )
-          continue;
-        const bn = l.blockNumber ?? 0n;
-        const key = `${w.chainId}:${bn}`;
-        let time = times.get(key);
-        if (time === undefined) {
-          time = Number((await client.getBlock({ blockNumber: bn })).timestamp);
-          times.set(key, time);
-        }
-        gifts.push({ from: sender, value, time, chainId: w.chainId, logIndex: l.logIndex ?? 0 });
+        fromBlock,
+        toBlock,
+      }),
+    );
+    for (const l of ls) {
+      const sender = getAddress(l.args.from ?? "0x0000000000000000000000000000000000000000");
+      const value = l.args.value ?? 0n;
+      if (
+        sender === "0x0000000000000000000000000000000000000000" ||
+        sender === getAddress(w.cause) ||
+        allMatchersAndPledges.has(sender) ||
+        sponsors.has(sender)
+      )
+        continue;
+      const bn = l.blockNumber ?? 0n;
+      const key = `${w.chainId}:${bn}`;
+      let time = times.get(key);
+      if (time === undefined) {
+        time = Number((await client.getBlock({ blockNumber: bn })).timestamp);
+        times.set(key, time);
       }
+      gifts.push({ from: sender, value, time, chainId: w.chainId, logIndex: l.logIndex ?? 0 });
     }
   }
   return gifts;
