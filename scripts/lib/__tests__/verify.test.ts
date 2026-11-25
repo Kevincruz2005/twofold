@@ -82,8 +82,8 @@ describe("verify", () => {
     const r = verify(input([matched()]));
     expect(r.passed).toBe(true);
     expect(r.matches).toBe(1);
-    // I-1, I-11 and I-14 only apply to capped pledges, owed gifts and per-donor caps
-    expect(r.checks.every((c) => ["I-1", "I-11", "I-14"].includes(c.id) || c.checked > 0)).toBe(true);
+    // I-1, I-11 and I-12 only apply to capped pledges, owed gifts and per-donor caps
+    expect(r.checks.every((c) => ["I-1", "I-11", "I-12"].includes(c.id) || c.checked > 0)).toBe(true);
   });
 
   it("I-1: total over the cap", () => {
@@ -193,11 +193,11 @@ describe("verify", () => {
     expect(check(1_001).failures.length).toBe(1);
   });
 
-  it("I-14: a donor over the per-donor cap in one period fails, across periods passes", () => {
+  it("I-12: a donor over the per-donor cap in one period fails, across periods passes", () => {
     const withCap = (events: PledgeEvent[]) => {
       const i = input(events);
       i.pledges[0]!.rules.perDonorCap = 3_000_000n;
-      return verify(i).checks.find((k) => k.id === "I-14")!;
+      return verify(i).checks.find((k) => k.id === "I-12")!;
     };
     const a = matched({ key: `0x${"1".repeat(64)}`, matchAmount: 2_000_000n, giftAmount: 2_000_000n });
     const b = matched({
@@ -230,7 +230,7 @@ describe("verifyChallenges", () => {
     expect(fails({ ...good, unlocks: [], unlockTx: undefined, recount: undefined })).toEqual([]);
   });
 
-  it("I-15/16: a second unlock, a wrong payee, a wrong amount or a direct call fail", () => {
+  it("I-13/14: a second unlock, a wrong payee, a wrong amount or a direct call fail", () => {
     expect(fails({ ...good, unlocks: [...good.unlocks, ...good.unlocks] }).length).toBe(1);
     expect(fails({ ...good, unlockTx: { ...good.unlockTx!, to: SPONSOR } }).length).toBe(1);
     expect(
@@ -241,12 +241,12 @@ describe("verifyChallenges", () => {
     ).toHaveLength(1);
   });
 
-  it("I-17: the goal must be met by the independent origin recount", () => {
+  it("I-15: the goal must be met by the independent origin recount", () => {
     expect(fails({ ...good, recount: 2_000_000n })).toHaveLength(1);
     expect(fails({ ...good, recount: undefined })).toHaveLength(1);
   });
 
-  it("I-18: an expiry must be late, single, through the proxy, with no USDC and no unlock", () => {
+  it("I-16: an expiry must be late, single, through the proxy, with no USDC and no unlock", () => {
     const deadline = 1_000_000;
     const expired: ChallengeRec = {
       ...good,

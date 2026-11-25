@@ -22,7 +22,7 @@ or pause someone else's pledge. The only owner powers are one-time wiring (`setF
 1. **Who may trigger a match.** `matchGift`, `unlock` and `expire` require both `onlyServiceProvider` (the call comes from
    Reactive's callback proxy on Base Sepolia) and `onlyCallbackSender` (Reactive injected the address of *our* reactive
    contract as the first argument). A direct call, or a callback requested by any other reactive contract, reverts.
-   Checked live by `verify.ts` I-8 / I-15 / I-18 (every match and unlock arrived through the proxy).
+   Checked live by `verify.ts` I-8 / I-13 / I-16 (every match and unlock arrived through the proxy).
 2. **What counts as a gift.** The reactive contract only subscribes to `Transfer` events of the official USDC on each
    chain (a set-once registry), filtered to the cause's address, and re-checks chain ID, token, `opCode` and data length
    before decoding. The pledge re-checks that `(chainId, token) → cause` is in its own watch list (ADR-017).
@@ -48,9 +48,9 @@ simulator delivers a log only if it matches a subscription that is still active 
 | I-6 | no match for a matcher, a pledge, the cause, or a mint |
 | I-7, I-8, I-9 | no match while paused or ended; every match came through the proxy; pledges never hold USDC |
 | I-11 | a gift paid late after being owed is paid by its `owedUntil` |
-| I-14 | a donor's matches in a period stay within the per-donor cap |
-| I-15, I-16, I-17 | a challenge pays once, exactly `sponsor → cause` of the grant, and its goal is met by gifts **recounted from the origin chains** without trusting Lasna |
-| I-18 | a challenge expires at most once, only after its deadline and grace, through the proxy, and moves no USDC |
+| I-12 | a donor's matches in a period stay within the per-donor cap |
+| I-13, I-14, I-15 | a challenge pays once, exactly `sponsor → cause` of the grant, and its goal is met by gifts **recounted from the origin chains** without trusting Lasna |
+| I-16 | a challenge expires at most once, only after its deadline and grace, through the proxy, and moves no USDC |
 
 ## Abuse cases and what limits them
 

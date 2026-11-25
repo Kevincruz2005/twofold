@@ -123,7 +123,7 @@ export function verify(input: VerifyInput): Report {
     9: c("I-9", "the pledge's USDC balance is 0"),
     10: c("I-10", "the only USDC movement in a match tx is transferFrom(matcher → payoutCause, m)"),
     11: c("I-11", "a gift paid after being owed is paid by its owedUntil"),
-    14: c("I-14", "within each period, a donor's matches ≤ perDonorCap whenever it is set"),
+    12: c("I-12", "within each period, a donor's matches ≤ perDonorCap whenever it is set"),
   };
   const matchers = new Set(input.pledges.map((p) => getAddress(p.matcher)));
   const pledgeSet = new Set(input.pledges.map((p) => getAddress(p.address)));
@@ -193,14 +193,14 @@ export function verify(input: VerifyInput): Report {
             if (e.periodSpent < sum)
               I[2].failures.push(`${where}: reported periodSpent ${e.periodSpent} < matches seen ${sum}`);
           }
-          // I-14
+          // I-12
           if (rules.perDonorCap && rules.perDonorCap > 0n) {
-            I[14].checked++;
+            I[12].checked++;
             const k = `${e.periodStart}:${getAddress(e.donor)}`;
             const sum = (donorSums.get(k) ?? 0n) + e.matchAmount;
             donorSums.set(k, sum);
             if (sum > rules.perDonorCap)
-              I[14].failures.push(`${where}: donor ${e.donor} matched ${sum} > perDonorCap ${rules.perDonorCap}`);
+              I[12].failures.push(`${where}: donor ${e.donor} matched ${sum} > perDonorCap ${rules.perDonorCap}`);
           }
           // I-11
           const until = owedUntil.get(e.key);
@@ -287,80 +287,80 @@ export interface ChallengeRec {
   payoutCause: Address;
   goal: bigint;
   grant: bigint;
-  /** ChallengeUnlocked events, in order (I-15: at most one). */
+  /** ChallengeUnlocked events, in order (I-13: at most one). */
   unlocks: { tx: Hex; raised: bigint }[];
   /** The Base Sepolia transaction of the unlock, if any. */
   unlockTx?: MatchTx;
   /**
    * USDC sent to the challenge's cause on its watched chains between creation and unlock, by senders that are not
    * matchers, pledges, sponsors, the cause or the zero address, counting only gifts >= minGift: recomputed from origin
-   * logs, independently of the reactive contract (I-17).
+   * logs, independently of the reactive contract (I-15).
    */
   recount?: bigint;
-  /** The challenge's deadline (unix seconds) and the reactive contract's grace after it (I-18). */
+  /** The challenge's deadline (unix seconds) and the reactive contract's grace after it (I-16). */
   deadline?: number;
-  /** ChallengeExpired events with their Base Sepolia transaction and block time (I-18: at most one, never early). */
+  /** ChallengeExpired events with their Base Sepolia transaction and block time (I-16: at most one, never early). */
   expiries?: { tx: Hex; time: number; matchTx?: MatchTx }[];
 }
 
 /** Seconds after the deadline before a challenge may expire (TwofoldChallenge.LATE_GRACE). */
 export const LATE_GRACE = 3600;
 
-/** Checks I-15…I-18 over challenge grants. Pure, like `verify`. */
+/** Checks I-13…I-16 over challenge grants. Pure, like `verify`. */
 export function verifyChallenges(challenges: ChallengeRec[], callbackProxy: Address): Check[] {
   const c = (id: string, title: string): Check => ({ id, title, checked: 0, failures: [] });
-  const I15 = c("I-15", "a challenge grant is paid at most once, through the callback proxy");
-  const I16 = c("I-16", "the only USDC movement in an unlock is transferFrom(sponsor → payoutCause, grant)");
-  const I17 = c(
-    "I-17",
+  const I13 = c("I-13", "a challenge grant is paid at most once, through the callback proxy");
+  const I14 = c("I-14", "the only USDC movement in an unlock is transferFrom(sponsor → payoutCause, grant)");
+  const I15 = c(
+    "I-15",
     "an unlocked challenge's goal is met by gifts recounted from origin chains, independently of Lasna",
   );
-  const I18 = c(
-    "I-18",
+  const I16 = c(
+    "I-16",
     "a challenge expires at most once, only after its deadline and grace, through the proxy, and moves no USDC",
   );
   for (const ch of challenges) {
     const tag = `challenge ${ch.address}`;
     const ex = ch.expiries ?? [];
     if (ex.length > 0) {
-      I18.checked++;
-      if (ex.length > 1) I18.failures.push(`${tag}: expired ${ex.length} times`);
-      if (ch.unlocks.length > 0) I18.failures.push(`${tag}: both unlocked and expired`);
+      I16.checked++;
+      if (ex.length > 1) I16.failures.push(`${tag}: expired ${ex.length} times`);
+      if (ch.unlocks.length > 0) I16.failures.push(`${tag}: both unlocked and expired`);
       for (const e of ex) {
-        if (ch.deadline === undefined) I18.failures.push(`${tag}: deadline unknown`);
+        if (ch.deadline === undefined) I16.failures.push(`${tag}: deadline unknown`);
         else if (e.time <= ch.deadline + LATE_GRACE)
-          I18.failures.push(`${tag}: expired at ${e.time}, before deadline ${ch.deadline} + grace`);
-        if (!e.matchTx) I18.failures.push(`${tag}: expiry transaction ${e.tx} not found`);
+          I16.failures.push(`${tag}: expired at ${e.time}, before deadline ${ch.deadline} + grace`);
+        if (!e.matchTx) I16.failures.push(`${tag}: expiry transaction ${e.tx} not found`);
         else {
           if (!same(e.matchTx.to, callbackProxy))
-            I18.failures.push(`${tag}: expiry sent to ${e.matchTx.to}, not the proxy`);
+            I16.failures.push(`${tag}: expiry sent to ${e.matchTx.to}, not the proxy`);
           if (e.matchTx.usdcTransfers.length > 0)
-            I18.failures.push(`${tag}: ${e.matchTx.usdcTransfers.length} USDC transfers in the expiry`);
+            I16.failures.push(`${tag}: ${e.matchTx.usdcTransfers.length} USDC transfers in the expiry`);
         }
       }
     }
-    I15.checked++;
-    if (ch.unlocks.length > 1) I15.failures.push(`${tag}: unlocked ${ch.unlocks.length} times`);
+    I13.checked++;
+    if (ch.unlocks.length > 1) I13.failures.push(`${tag}: unlocked ${ch.unlocks.length} times`);
     const u = ch.unlocks[0];
     if (!u) continue;
     if (!ch.unlockTx) {
-      I15.failures.push(`${tag}: unlock transaction ${u.tx} not found`);
+      I13.failures.push(`${tag}: unlock transaction ${u.tx} not found`);
       continue;
     }
     if (!same(ch.unlockTx.to, callbackProxy))
-      I15.failures.push(`${tag}: unlock sent to ${ch.unlockTx.to}, not the proxy`);
-    I16.checked++;
+      I13.failures.push(`${tag}: unlock sent to ${ch.unlockTx.to}, not the proxy`);
+    I14.checked++;
     const t = ch.unlockTx.usdcTransfers;
-    if (t.length !== 1) I16.failures.push(`${tag}: ${t.length} USDC transfers in the unlock (expected exactly 1)`);
+    if (t.length !== 1) I14.failures.push(`${tag}: ${t.length} USDC transfers in the unlock (expected exactly 1)`);
     for (const x of t) {
-      if (!same(x.from, ch.sponsor)) I16.failures.push(`${tag}: grant moved from ${x.from}, not the sponsor`);
-      if (!same(x.to, ch.payoutCause)) I16.failures.push(`${tag}: grant paid to ${x.to}, not the payout cause`);
-      if (x.value !== ch.grant) I16.failures.push(`${tag}: moved ${x.value}, grant is ${ch.grant}`);
+      if (!same(x.from, ch.sponsor)) I14.failures.push(`${tag}: grant moved from ${x.from}, not the sponsor`);
+      if (!same(x.to, ch.payoutCause)) I14.failures.push(`${tag}: grant paid to ${x.to}, not the payout cause`);
+      if (x.value !== ch.grant) I14.failures.push(`${tag}: moved ${x.value}, grant is ${ch.grant}`);
     }
-    I17.checked++;
-    if (u.raised < ch.goal) I17.failures.push(`${tag}: reported raised ${u.raised} < goal ${ch.goal}`);
-    if (ch.recount === undefined) I17.failures.push(`${tag}: origin recount unavailable`);
-    else if (ch.recount < ch.goal) I17.failures.push(`${tag}: origin recount ${ch.recount} < goal ${ch.goal}`);
+    I15.checked++;
+    if (u.raised < ch.goal) I15.failures.push(`${tag}: reported raised ${u.raised} < goal ${ch.goal}`);
+    if (ch.recount === undefined) I15.failures.push(`${tag}: origin recount unavailable`);
+    else if (ch.recount < ch.goal) I15.failures.push(`${tag}: origin recount ${ch.recount} < goal ${ch.goal}`);
   }
-  return [I15, I16, I17, I18];
+  return [I13, I14, I15, I16];
 }

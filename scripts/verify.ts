@@ -326,7 +326,7 @@ async function blockAt(client: PublicClient, time: number): Promise<bigint> {
   return lo;
 }
 
-/** Challenges of a version, with their unlock transaction and an independent recount of the goal (I-15…I-18). */
+/** Challenges of a version, with their unlock transaction and an independent recount of the goal (I-13…I-16). */
 async function collectChallenges(v: Version): Promise<(ChallengeRec & { createdTx: Hex })[]> {
   if (!v.challengeFactory || v.challengeFactoryBlock === undefined) return [];
   console.error(`reading challenges…`);

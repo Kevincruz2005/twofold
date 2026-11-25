@@ -19,13 +19,13 @@ const ROWS: [string, string][] = [
     "No match while paused or ended; every match came through the callback proxy; pledges never hold USDC.",
   ],
   ["I-11", "A gift paid late after being owed is paid by its deadline."],
-  ["I-14", "A donor’s matches in a period stay within the per-donor cap."],
+  ["I-12", "A donor’s matches in a period stay within the per-donor cap."],
   [
-    "I-15, I-16, I-17",
+    "I-13, I-14, I-15",
     "A challenge pays once, exactly sponsor → cause of the grant, and its goal is met by gifts recounted from the origin chains without trusting Lasna.",
   ],
   [
-    "I-18",
+    "I-16",
     "A challenge expires at most once, only after its deadline and grace, through the proxy, and moves no USDC.",
   ],
 ];
