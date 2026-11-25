@@ -16,7 +16,8 @@ Twofold covers the three instruments real fundraisers use:
 
 - **Matching gifts:** a ratio (0.5:1, 1:1, 2:1) with per-gift, monthly, lifetime and **per-donor** caps; several sponsors can each
   match the same cause independently.
-- **Challenge grants:** _"I'll give $500 once donors raise $500, on any chain, by Dec 31."_ The running total lives on Lasna.
+- **Challenge grants:** _"I'll give $500 once donors raise $500, on any chain, by Dec 31."_ The running total lives on Lasna. Donor rules defend the goal:
+  each donor counts up to a ceiling, a minimum number of distinct donors must give, or only a circle of listed addresses counts.
 - **Team matching:** match only gifts from a circle of addresses (an employer matching its staff).
 
 And it **never silently drops a promise**: if a sponsor's allowance, USDC balance or gas tank runs short, the gift is owed and
@@ -216,7 +217,8 @@ contract can trigger a payment; the pledge re-checks every rule, so the Lasna mi
 
 **Limits:** USDC only; native ETH gifts emit no log and aren't seen; an owed gift expires after 14 days; gifts during a pause
 are not matched later; a cause colluding with a donor, or recycling its own funds, can fake gifts: for matching the caps bound
-the loss, but a challenge grant has no cap, so one donor can unlock it (offer challenges only to causes you trust); testnets
+the loss; a challenge grant is defended by per-donor ceilings, a minimum number of distinct donors and optional circles, but many
+free wallets could still unlock an open one (use a circle, or offer challenges only to causes you trust); testnets
 only, not yet externally audited.
 
 ## Run it

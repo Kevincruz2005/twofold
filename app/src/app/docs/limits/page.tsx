@@ -122,8 +122,9 @@ export default function Limits() {
       <h2 id="limits">Limits</h2>
       <Callout tone="warn" title="A cause colluding with a donor can fake a raise">
         Lasna sees that USDC arrived at the cause, not whether the donors were real. For matching, the caps bound the
-        loss. A challenge grant has no cap: one donor, or a cause recycling its own funds, can reach the goal and unlock
-        the whole grant. Offer challenges to causes you trust.
+        loss. A challenge grant is defended by a per-donor limit, a minimum number of distinct donors and optional circles of
+        listed addresses, so one wallet cannot unlock it alone. Many free wallets could still unlock an open one: use
+        a circle, or offer challenges to causes you trust.
       </Callout>
       <ul>
         <li>Testnet only. Not yet externally audited. USDC only: native ETH gifts emit no log and are not seen.</li>

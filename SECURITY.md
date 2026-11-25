@@ -72,14 +72,16 @@ shared operating cost, not a risk to sponsors' funds. Mitigations in place: dust
 limits who can trigger matches, and reserves are monitored by `status.ts` and every soak round. A production deployment
 would add per-pledge fees or fund the reactive contract per cause.
 
-**Fake raises on challenge grants (not defended).** Lasna can only see that USDC arrived at the cause's address, not whether
-the donors were real. A cause colluding with a donor, or recycling its own funds (send in from wallet A, move it back out),
-can reach a challenge's goal and unlock the whole grant. For matching gifts the caps bound the loss, because each fake gift
-only triggers a capped match; a challenge grant has no such cap, so one donor can supply the whole goal. The grant can still
-only go to the cause the sponsor chose; the risk is paying for a raise that did not happen. The app and the docs say so, and
-sponsors should offer challenges only to causes they trust. Possible mitigations, not built: a per-donor ceiling with a
-minimum number of distinct donors (cheap for a determined cause to get around with free wallets), circle mode for
-challenges, or a round-trip guard on the cause's outgoing transfers.
+**Fake raises on challenge grants (partly defended).** Lasna can only see that USDC arrived at the cause's address, not whether
+the donors were real. A challenge therefore carries donor rules, counted by the challenge reactive contract and re-checked by
+`unlock` on Base: each donor counts toward the goal only up to `maxPerDonor` (summed across chains), at least `minDonors`
+distinct donors must have a counted gift, and a sponsor can instead list a **circle** of up to 20 addresses, the only donors who
+count. So one wallet, or a cause recycling its own funds through one wallet, cannot unlock a grant alone, and a circle closes the
+hole entirely for known donors. What remains: an open challenge can still be unlocked by as many free wallets as `minDonors` and
+the per-donor ceiling require, so the rules are a deterrent, not proof of real donors. They are also visible: the app and
+`verify.ts` (I-15) show the distinct donor count and the largest donor's share, and recount both from the origin chains. The grant
+can still only go to the cause the sponsor chose; the risk is paying for a raise that did not fully happen. Possible further
+mitigation, not built: a round-trip guard on the cause's outgoing transfers.
 
 **Other known limits (not defended).** Round-trip giving through a third address cannot be told apart from real giving on
 chain; for matching, caps bound the damage. Gifts made while a pledge is paused are

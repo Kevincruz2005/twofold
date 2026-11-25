@@ -11,7 +11,7 @@ const LIMITS = [
   "Testnet only, USDC only. Not yet externally audited.",
   "An owed gift expires after 14 days.",
   "The allowance is revocable: a promise, not an escrow.",
-  "A cause colluding with a donor, or recycling its own funds, can fake gifts. For matching, the caps bound the loss. A challenge grant has no cap: one donor can reach the goal, so offer challenges to causes you trust.",
+  "A cause colluding with a donor, or recycling its own funds, can fake gifts. For matching, the caps bound the loss. A challenge grant counts each donor only up to a limit and needs several different donors, or only a circle you list. Many free wallets could still unlock an open one, so use a circle or offer challenges to causes you trust.",
 ];
 
 /** What protects a sponsor, and the honest limits. Plain text on purpose. */
