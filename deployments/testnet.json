@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-25T04:05:02.609Z",
+  "updatedAt": "2026-11-25T07:06:02.696Z",
   "note": "Twofold on testnets, with donor rules for challenge grants (per-donor ceiling, minimum donors, circle-only). Every filter also checks the chain ID.",
   "lasna": {
     "chainId": 5318007,
@@ -112,6 +112,28 @@
         1301
       ],
       "note": "soak runs only (.github/workflows/soak.yml)"
+    },
+    {
+      "name": "Pine Street Pantry (testnet)",
+      "fictional": true,
+      "address": "0x8eDaa900D1D7Cd411Cac60E7E4BB31e49486292E",
+      "chains": [
+        11155111,
+        84532,
+        1301
+      ],
+      "note": "challenge demo (three different donors)"
+    },
+    {
+      "name": "Riverbend Library (testnet)",
+      "fictional": true,
+      "address": "0x651ad322C5e7941e6fd935ad79fcA8DafE0E3121",
+      "chains": [
+        11155111,
+        84532,
+        1301
+      ],
+      "note": "circle challenge demo (only listed donors count)"
     }
   ],
   "pledges": [
@@ -212,6 +234,715 @@
       }
     }
   ],
-  "challenges": [],
-  "runs": []
+  "challenges": [
+    {
+      "label": "demo-challenge",
+      "address": "0x0d24ba3b2B0bc97a9ccf47416143Dc7fBEd0dF2B",
+      "chain": "baseSepolia",
+      "sponsor": "0xd5352552e9E6e5834B80FA0B34403D0e6b9a6335",
+      "cause": "Pine Street Pantry (testnet)",
+      "createTx": "0x0f268457ddd6f5dc05e2f62ea3d0c64bebe4769373e88da99401b9c4d7c63777",
+      "approveTx": "0xe7236b6c2bd8f94884636c28def283b01e275edfd8e44ea07cc31ff810c3ce11",
+      "goalUsdc": "3",
+      "grantUsdc": "3",
+      "deadlineDays": 7,
+      "gasTankWei": "2000000000000000",
+      "maxPerDonorUsdc": "1",
+      "minDonors": 3,
+      "circleOnly": false
+    },
+    {
+      "label": "circle-challenge",
+      "address": "0x16992376b8ba4fA2A2451a0e9A192Ac35BBc5F44",
+      "chain": "baseSepolia",
+      "sponsor": "0xCA7328Bd3D937Ed8B4C2ef952b3AEF54045bF9A6",
+      "cause": "Riverbend Library (testnet)",
+      "createTx": "0x07e8407b9029a432e786a306f4c6e9bbea80b239ccdda4ccd2644acde28356f4",
+      "approveTx": "0xf8ec6c161ca8fc7cb835c88b0324b22caa8b8deee2aa223a74b7c27f87dd25ea",
+      "goalUsdc": "2",
+      "grantUsdc": "1",
+      "deadlineDays": 7,
+      "gasTankWei": "2000000000000000",
+      "maxPerDonorUsdc": "1",
+      "minDonors": 2,
+      "circleOnly": true,
+      "circle": [
+        "0x995D174C8b0c4F70817EaA59aDb8A3e20faF659c",
+        "0x42C00f813fB7B0bF6BBB8288ED0E36aCEeeb0a37"
+      ],
+      "purpose": "an outsider gives and nothing is counted; only the listed donors unlock it"
+    },
+    {
+      "label": "single-wallet-challenge",
+      "address": "0xA146AfB3e83C535fE7C1eFcaFe99C4f1bCA7799A",
+      "chain": "baseSepolia",
+      "sponsor": "0xd5352552e9E6e5834B80FA0B34403D0e6b9a6335",
+      "cause": "Harbor Seed Collective (testnet)",
+      "createTx": "0x80f645dc6b5646f9e35647761b81f6bcc41004481447e72da8ab65619aec58f2",
+      "approveTx": "0xd78bab142b8aabf99f88cc5797172fc5e10772f9319ca1ee59b74fc508b66e18",
+      "goalUsdc": "3",
+      "grantUsdc": "1",
+      "deadlineDays": 0,
+      "gasTankWei": "2000000000000000",
+      "maxPerDonorUsdc": "1",
+      "minDonors": 3,
+      "circleOnly": false,
+      "purpose": "one wallet can't raise it alone; it stays short of 3 donors, so Lasna's Cron heartbeat expires it after the deadline"
+    }
+  ],
+  "runs": [
+    {
+      "label": "two-sponsors-unichain",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0x2163f358f13f0570092bd8ab3687e3448e237d4aadf3387febfddf1f064e64c8",
+        "block": 68737090,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795589518
+      },
+      "key": "0x296d752f4e0db0cb87557516d772dcddc0c2dde013243cca21c1e9a5e20dec8b",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x9df87ed8570085b5859d62dea523b02d01676bf5dd230d492c254c78ca4d43c2",
+        "block": 9198451,
+        "timestamp": 1795589517,
+        "pledges": [
+          "0x409bA1Fa9F1E082D43Fa327367feC499f98ab64f",
+          "0x4Ec0EADC99fE3360C87d997c8df434b9DbFe77bc"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+          "tx": "0xfb930bffa9b49310aeb34f363c479c7505946b3ffa6e67c9cfdc04dd266f70eb",
+          "block": 63338252,
+          "event": "Matched",
+          "timestamp": 1795589519,
+          "matchUsdc": "2"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x4ec0eadc99fe3360c87d997c8df434b9dbfe77bc",
+          "tx": "0x441b33e52396ab8f93a11816dec5ba313e7c6359f9a7e5cbd1cd7e0d4c4ab4a1",
+          "block": 63338254,
+          "event": "Matched",
+          "timestamp": 1795589519,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+        "tx": "0xfb930bffa9b49310aeb34f363c479c7505946b3ffa6e67c9cfdc04dd266f70eb",
+        "block": 63338252,
+        "event": "Matched",
+        "timestamp": 1795589519,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 1,
+      "expected": "one gift is matched independently by two sponsors: 2 (1:1) and 1 (0.5:1)"
+    },
+    {
+      "label": "two-sponsors-sepolia",
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0xf929bb2d4ee772761c7f462b6cdd5b6f66ddd1f530625da010784fbd42744f33",
+        "block": 12207919,
+        "logIndex": 352,
+        "amountUsdc": "2",
+        "timestamp": 1795589532
+      },
+      "key": "0x55a459939cdea03e5a354447996bac10d544b18cd273fbfa0aca20ffe25ab876",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0xdb371f0f9512775f5759e41f60babec2f6ae46d6ec44210f1b6c86f5657895a6",
+        "block": 9198465,
+        "timestamp": 1795589532,
+        "pledges": [
+          "0x409bA1Fa9F1E082D43Fa327367feC499f98ab64f",
+          "0x4Ec0EADC99fE3360C87d997c8df434b9DbFe77bc"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+          "tx": "0x3dd90ad31499c70105ab645dec5481fb4820b46f39eeed30250e8e32e5818882",
+          "block": 63338326,
+          "event": "Matched",
+          "timestamp": 1795589534,
+          "matchUsdc": "2"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x4ec0eadc99fe3360c87d997c8df434b9dbfe77bc",
+          "tx": "0x22ae06758f70afb5ff830387239dd9227635c562981b980c1ad0551a89c4083e",
+          "block": 63338328,
+          "event": "Matched",
+          "timestamp": 1795589534,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+        "tx": "0x3dd90ad31499c70105ab645dec5481fb4820b46f39eeed30250e8e32e5818882",
+        "block": 63338326,
+        "event": "Matched",
+        "timestamp": 1795589534,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 2,
+      "expected": "one gift is matched independently by two sponsors: 2 (1:1) and 1 (0.5:1)"
+    },
+    {
+      "label": "two-sponsors-base",
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0x9fa61f38ee9807adf50b659221592759c2312b4fdec7d159adc62b9f5a35e686",
+        "block": 63338387,
+        "logIndex": 18,
+        "amountUsdc": "2",
+        "timestamp": 1795589546
+      },
+      "key": "0x2c1b10835e28199528601b2242f748bc9a33ce96bff3c2b9baba740d26cafbee",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0x3463ac468716ff962cb70754f6a03ac72bf7a960f6549c0b0a501ed39854e77c",
+        "block": 9198477,
+        "timestamp": 1795589545,
+        "pledges": [
+          "0x409bA1Fa9F1E082D43Fa327367feC499f98ab64f",
+          "0x4Ec0EADC99fE3360C87d997c8df434b9DbFe77bc"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+          "tx": "0x8961ee203b0830347d8bf762a1d480e4b25bdfe06d4c6ec251e2c04955114fe8",
+          "block": 63338390,
+          "event": "Matched",
+          "timestamp": 1795589546,
+          "matchUsdc": "2"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x4ec0eadc99fe3360c87d997c8df434b9dbfe77bc",
+          "tx": "0x8e30ef90d474c90f7dff0cd76e2cd15b6909686473f9d8edaaaaaf1474ea270d",
+          "block": 63338392,
+          "event": "Matched",
+          "timestamp": 1795589547,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+        "tx": "0x8961ee203b0830347d8bf762a1d480e4b25bdfe06d4c6ec251e2c04955114fe8",
+        "block": 63338390,
+        "event": "Matched",
+        "timestamp": 1795589546,
+        "matchUsdc": "2"
+      },
+      "latencySeconds": 1,
+      "expected": "one gift is matched independently by two sponsors: 2 (1:1) and 1 (0.5:1)"
+    },
+    {
+      "label": "per-donor-cap-clips",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0x747d2bd14d93cee1c606d2c5badcaef5f7c736c02e259de15468ce21b136422b",
+        "block": 68737129,
+        "logIndex": 4,
+        "amountUsdc": "4",
+        "timestamp": 1795589557
+      },
+      "key": "0x26008d647e5f47e13f2b7fe0c6d6c1d65504549461432ef2fb370154ef507cfe",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0xbd18cff4a203185760130af22a7ec5d3e4bba51bb2e4ff570c72e634c12062e7",
+        "block": 9198488,
+        "timestamp": 1795589556,
+        "pledges": [
+          "0x409bA1Fa9F1E082D43Fa327367feC499f98ab64f",
+          "0x4Ec0EADC99fE3360C87d997c8df434b9DbFe77bc"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+          "tx": "0xf7285d1b1cd0a4188626516992b8748b5dfcc08cb0d22e9f738aadde30b977ca",
+          "block": 63338449,
+          "event": "Matched",
+          "timestamp": 1795589558,
+          "matchUsdc": "4"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x4ec0eadc99fe3360c87d997c8df434b9dbfe77bc",
+          "tx": "0x02188d8f63e2ad4b2f7a69d3cecd397cf1a2158ff72447c7e6d28b7dc7892d05",
+          "block": 63338450,
+          "event": "Matched",
+          "timestamp": 1795589558,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+        "tx": "0xf7285d1b1cd0a4188626516992b8748b5dfcc08cb0d22e9f738aadde30b977ca",
+        "block": 63338449,
+        "event": "Matched",
+        "timestamp": 1795589558,
+        "matchUsdc": "4"
+      },
+      "latencySeconds": 1
+    },
+    {
+      "label": "wallet-refill-pays-owed-gift",
+      "expected": "a gift skipped because the matcher's wallet was short is owed; USDC arriving in the wallet makes the reactive contract send it again by itself, and it is matched (ADR-022)",
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0x6f49b292f38e41d7402993c0f9ed60525906f2acae080c0a3b6ca167a0ac6b0c",
+        "amountUsdc": "4"
+      },
+      "key": "0x6d9a5999e098c923a1a23e10ed3b218b04afefeee825cc89b0b10a0885ebbcf8",
+      "pledge": "0x409bA1Fa9F1E082D43Fa327367feC499f98ab64f",
+      "steps": [
+        {
+          "what": "sponsor A moves 13 USDC out of its wallet, leaving 1 (less than the 4 USDC match)",
+          "chain": "baseSepolia",
+          "tx": "0x9456b225af5b7685dbe6c6388ce23e8ba3f37ad160bb1b3ad9a5c396178fe72f"
+        },
+        {
+          "what": "a donor gives 4 USDC on Ethereum Sepolia",
+          "chain": "sepolia",
+          "tx": "0x6f49b292f38e41d7402993c0f9ed60525906f2acae080c0a3b6ca167a0ac6b0c"
+        },
+        {
+          "what": "Lasna forwards the gift to sponsor A",
+          "chain": "lasna",
+          "tx": "0x26ba01a93257592a3dc168546cf2329a2cfec4929f533d0573d224bf2d07567d",
+          "block": 9198567
+        },
+        {
+          "what": "sponsor A: MatchSkipped(InsufficientBalance) + MatchOwed (owed 14 days)",
+          "chain": "baseSepolia",
+          "tx": "0x6e35011aecafa577ab2b8c77942cb15552c671092bdb1dc003d1ee5c355e587b",
+          "block": 63338869
+        },
+        {
+          "what": "Lasna holds the owed gift (GiftHeld)",
+          "chain": "lasna",
+          "tx": "0x53946a2da928d019e613c728ff8d5a92bb0ac3774c31f1efed44f624d43e77fc",
+          "block": 9198568
+        },
+        {
+          "what": "13 USDC arrives in the matcher's wallet (a plain transfer)",
+          "chain": "baseSepolia",
+          "tx": "0x1cbdaec2908f8ea181ce76848c047066b3e13bae294e917f7adb75b3858055cb",
+          "block": 63339162
+        },
+        {
+          "what": "Lasna sees Transfer(-> matcher) and re-sends the held gift",
+          "chain": "lasna",
+          "tx": "0xf058a969f9ccbeba3c948c184c0f7d8c2c42b4336df43b7a5b4a95f3321f08e7",
+          "block": 9198623
+        },
+        {
+          "what": "sponsor A: Matched 4 USDC, late, same origin key",
+          "chain": "baseSepolia",
+          "tx": "0xb1e98eef0027a35567f74f05ee4b04ac7f95182566511767d8ee80262cc88672",
+          "block": 63339167
+        }
+      ],
+      "observed": {
+        "result": "owedCount 1 -> 0 and matchCount +1 about 5 s after the refill; no click, no keeper",
+        "context": "the matcher wallet was made short on purpose: 13 of its 14 USDC moved out first"
+      }
+    },
+    {
+      "label": "reapproval-pays-owed-gift",
+      "expected": "allowance revoked: the gift is owed; re-approving makes the reactive contract re-send it and it is matched (ADR-022)",
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0x5d42cad2d7f61f5af0418e4978fc3e45588ed0901c67441549f4e518c968a20b",
+        "amountUsdc": "2"
+      },
+      "key": "0x77ff929fed2925f561c882a33c901dacd9901e9b4b000377fd9f1d92729695df",
+      "pledge": "0x409bA1Fa9F1E082D43Fa327367feC499f98ab64f",
+      "setup": {
+        "revokeTx": "0xafe3b739cc228bdf165a6ae96c127e7f9b5280027f192bba2bf676ca091942a7",
+        "reapproveTx": "0xec53eb0b3bc2accdfe18f7f2ff9043bac7f258bee53218f8a1af1fa0152b022f"
+      },
+      "steps": [
+        {
+          "what": "the matcher revokes the pledge's allowance (approve 0)",
+          "chain": "baseSepolia",
+          "tx": "0xafe3b739cc228bdf165a6ae96c127e7f9b5280027f192bba2bf676ca091942a7"
+        },
+        {
+          "what": "a donor gives 2 USDC to the cause",
+          "chain": "sepolia",
+          "tx": "0x5d42cad2d7f61f5af0418e4978fc3e45588ed0901c67441549f4e518c968a20b"
+        },
+        {
+          "what": "Lasna sees the gift and forwards it to the pledge",
+          "chain": "lasna",
+          "tx": "0xa3ea123b4ec40eb1a4d9c6ccaecae5f320e5ad4975bf8d15a098f59d4c6c501a"
+        },
+        {
+          "what": "the pledge can't pull the match: MatchSkipped(InsufficientAllowance) + MatchOwed, owed for 14 days",
+          "chain": "baseSepolia",
+          "tx": "0x0ada0b100c7ca4a806aa1aa5235db525ac1e9726ddadba541ed88c93f6e5d69f"
+        },
+        {
+          "what": "Lasna holds the owed gift (GiftHeld)",
+          "chain": "lasna",
+          "tx": "0x09e4d56cf63d866d368a39b80bc56b1818153875112f0ad6d196efbf744533f7"
+        },
+        {
+          "what": "the matcher re-approves 50 USDC (nothing else)",
+          "chain": "baseSepolia",
+          "tx": "0xec53eb0b3bc2accdfe18f7f2ff9043bac7f258bee53218f8a1af1fa0152b022f"
+        },
+        {
+          "what": "Lasna sees the Approval and re-sends the held gift",
+          "chain": "lasna",
+          "tx": "0xf68f29a0d2a9fc9848a7a860c10084ce344be54a8a9b2fe46e9668f322457629"
+        },
+        {
+          "what": "the pledge pays the 2 USDC match, late, for the same gift",
+          "chain": "baseSepolia",
+          "tx": "0xca08a48e5038c47586375863d54934af3cfc8114d9721abf023d2227e9e6c503"
+        }
+      ],
+      "observed": {
+        "result": "owedCount 1 -> 0 about 6 s after the re-approval; sponsor B sent no callback (donor at its per-donor cap in the Lasna mirror)"
+      }
+    },
+    {
+      "label": "challenge-unlocked-across-three-chains",
+      "expected": "a challenge grant is paid once when gifts on any watched chain, summed on Lasna, reach the goal from enough different donors (ADR-024)",
+      "challenge": "0x0d24ba3b2B0bc97a9ccf47416143Dc7fBEd0dF2B",
+      "rules": {
+        "goalUsdc": "3",
+        "grantUsdc": "3",
+        "maxPerDonorUsdc": "1",
+        "minDonors": 3,
+        "circleOnly": false
+      },
+      "gifts": [
+        {
+          "chain": "unichainSepolia",
+          "chainId": 1301,
+          "tx": "0x4240a2758e59c51dc73050a259c71eda8b338ffecce068834532347af565a4d6",
+          "amountUsdc": "1",
+          "donor": "0x995D174C8b0c4F70817EaA59aDb8A3e20faF659c"
+        },
+        {
+          "chain": "sepolia",
+          "chainId": 11155111,
+          "tx": "0x2bfae4facfeda3b33dc96ff3f853baa9e212eb4644e0fe9a60188a9d9e531c6b",
+          "amountUsdc": "1",
+          "donor": "0x339CE69477343634817dC0791eC843739dE4A070"
+        },
+        {
+          "chain": "baseSepolia",
+          "chainId": 84532,
+          "tx": "0x7dd4441397fbabf5bdd0f951cf2948c204a7bdc99a575c0c48666e1bf0976f62",
+          "amountUsdc": "1",
+          "donor": "0x42C00f813fB7B0bF6BBB8288ED0E36aCEeeb0a37"
+        }
+      ],
+      "steps": [
+        {
+          "what": "Lasna counts gift #1 from donor 1: raised 1 of 3 USDC, 1 of 3 donors",
+          "chain": "lasna",
+          "tx": "0x59f0c91c76611e809f2f8cc602d2c4874acb398221c273f7fbcf905248877ebf",
+          "block": 9198207,
+          "originKey": "0x806e21e92795d5dc454e968f2a7ebd484dfb8b65cfac84cdaa531c28a1a3fe3a"
+        },
+        {
+          "what": "Lasna counts gift #2 from donor 2: raised 2 of 3 USDC, 2 of 3 donors",
+          "chain": "lasna",
+          "tx": "0xc5d389dc0fee9cf57c372ae960380008f57347ef2358e65380231ee26f1a99a6",
+          "block": 9198241,
+          "originKey": "0x0d72810f5a05c7f5e69c156b4b162912a948176c9bfd48f0fe40f32adb32771b"
+        },
+        {
+          "what": "Lasna counts gift #3 from donor 3: raised 3 of 3 USDC, 3 of 3 donors",
+          "chain": "lasna",
+          "tx": "0x068e80cdce93f3322f21f0d6cd6dca0026115f1febb1791faab467570edbf2da",
+          "block": 9198271,
+          "originKey": "0xf98b266242746e2a1ef80c49210d35a50bdde21f4ff9cf6b11992dc8b42b8224"
+        },
+        {
+          "what": "challenge pays the 3 USDC grant (ChallengeUnlocked)",
+          "chain": "baseSepolia",
+          "tx": "0xc55832bbb2c8e258dd19ffe26729f2aeeb7ce161d693cf2ef9119ffae8ca1ffc",
+          "block": 63337284
+        }
+      ],
+      "observed": {
+        "result": "raised 1 -> 2 -> 3 USDC from three different wallets across Unichain, Ethereum and Base Sepolia; grant of 3 USDC paid once; the RC retired the challenge and dropped its subscriptions and cron feed"
+      }
+    },
+    {
+      "label": "low-gas-holds-then-top-up-releases",
+      "expected": "when a pledge's gas tank covers < 5 callbacks it emits GasLow; the reactive contract holds new gifts on Lasna instead of sending callbacks that could put the pledge in debt, and a top-up (TankToppedUp) releases them (ADR-022)",
+      "pledge": "0x1c001746071d38De7132D68438e1bDF91e657EB4",
+      "gifts": [
+        {
+          "chain": "unichainSepolia",
+          "chainId": 1301,
+          "tx": "0xcb73e4384993ea8c0b8de5448959516b66bbdb7a57313c75a5084cabfc72b274",
+          "amountUsdc": "1",
+          "outcome": "matched; GasLow (tank 0.000005 ETH)"
+        },
+        {
+          "chain": "unichainSepolia",
+          "chainId": 1301,
+          "tx": "0x085374877b67179601dfce8ba838b82ec08110c42437778978c60409e12c958f",
+          "amountUsdc": "1",
+          "outcome": "held on Lasna, then matched after the top-up"
+        }
+      ],
+      "setup": {
+        "topUpTx": "0x6e6ab6946dff782bd9da812ffb123f28f3a5072415c9761f473ea197dd9a9a7b"
+      },
+      "steps": [
+        {
+          "what": "a donor gives 1 USDC on Unichain",
+          "chain": "unichainSepolia",
+          "tx": "0xcb73e4384993ea8c0b8de5448959516b66bbdb7a57313c75a5084cabfc72b274"
+        },
+        {
+          "what": "Lasna forwards it to the pledge",
+          "chain": "lasna",
+          "tx": "0xd50fa727bf7560d3d2b756f4b942610d501a0c1b19a49c72a38bf1daa4c34100"
+        },
+        {
+          "what": "the pledge matches it, then sees its 0.000005 ETH tank covers < 5 callbacks: GasLow",
+          "chain": "baseSepolia",
+          "tx": "0x3da5ccd99fd64c7cb99a843320428020cd0682cc3269b0d3a91a16c34b7f3f9b"
+        },
+        {
+          "what": "a second gift of 1 USDC on Unichain",
+          "chain": "unichainSepolia",
+          "tx": "0x085374877b67179601dfce8ba838b82ec08110c42437778978c60409e12c958f"
+        },
+        {
+          "what": "Lasna holds it instead of sending a callback that could put the pledge in debt (GiftHeld)",
+          "chain": "lasna",
+          "tx": "0x9c6dd96737a1d9a857f73fda3fa8cf2543cd6281cdd26a74c6b49e76ebac626d"
+        },
+        {
+          "what": "the matcher sends 0.001 ETH to the pledge: TankToppedUp",
+          "chain": "baseSepolia",
+          "tx": "0x6e6ab6946dff782bd9da812ffb123f28f3a5072415c9761f473ea197dd9a9a7b"
+        },
+        {
+          "what": "Lasna releases the held gift",
+          "chain": "lasna",
+          "tx": "0xfc430a9b81a33fc7aec8397f438d36085008e5f8be2075c02b3881f1652ce250"
+        },
+        {
+          "what": "the pledge pays the match",
+          "chain": "baseSepolia",
+          "tx": "0x2da47b72640529e1064cd5b6cd5e8e0a2503b89d23fc29969afcb2c85de5d412"
+        }
+      ],
+      "observed": {
+        "result": "gift 2 held (no callback) while gasLow; 0.001 ETH top-up -> TankToppedUp -> released and matched ~9 s later; gasLow cleared"
+      }
+    },
+    {
+      "label": "single-wallet-raise-does-not-unlock",
+      "expected": "one wallet can give a lot but cannot unlock a challenge alone: the per-donor ceiling counts at most 1 USDC of a 3 USDC gift, and the grant needs 3 distinct donors",
+      "challenge": "0xA146AfB3e83C535fE7C1eFcaFe99C4f1bCA7799A",
+      "rules": {
+        "goalUsdc": "3",
+        "grantUsdc": "1",
+        "maxPerDonorUsdc": "1",
+        "minDonors": 3,
+        "circleOnly": false
+      },
+      "gifts": [
+        {
+          "chain": "unichainSepolia",
+          "chainId": 1301,
+          "tx": "0x5c5c2aba6530631aebe85ca107e72cb5e2419a15af61f8f2c07a410563fdb882",
+          "amountUsdc": "3",
+          "donor": "0x995D174C8b0c4F70817EaA59aDb8A3e20faF659c",
+          "outcome": "counted 1 of 3 USDC (ceiling 1 USDC per donor)"
+        },
+        {
+          "chain": "baseSepolia",
+          "chainId": 84532,
+          "tx": "0x80b59dbeae73b3d0bf2c0a79aae91a0b2e76d5dfd5c30a014e2a5476261c411f",
+          "amountUsdc": "2",
+          "donor": "0x995D174C8b0c4F70817EaA59aDb8A3e20faF659c",
+          "outcome": "counted 0: this donor is at the ceiling, no ChallengeProgress"
+        }
+      ],
+      "steps": [
+        {
+          "what": "one donor gives 3 USDC in a single gift on Unichain",
+          "chain": "unichainSepolia",
+          "tx": "0x5c5c2aba6530631aebe85ca107e72cb5e2419a15af61f8f2c07a410563fdb882"
+        },
+        {
+          "what": "Lasna counts only 1 USDC of it: ChallengeProgress counted=1, raised=1, donors=1",
+          "chain": "lasna",
+          "tx": "0x99bf4932b470010c757c9ea4afd73c3fc5580ca75abef98b81f42dea87421db5",
+          "block": 9198067,
+          "originKey": "0xf099565a55a2105cf4afa56d93d5fe71cfc12a4311865bd783dddb6b05b6b8bd"
+        },
+        {
+          "what": "the same donor gives 2 more USDC on Base: nothing more is counted, no ChallengeProgress",
+          "chain": "baseSepolia",
+          "tx": "0x80b59dbeae73b3d0bf2c0a79aae91a0b2e76d5dfd5c30a014e2a5476261c411f",
+          "originKey": "0x83e9fd7a3f4875afd93d7aab3f81b83b8621bf022a7ee5350ce53b93ac354ffc"
+        }
+      ],
+      "observed": {
+        "result": "raised stays at 1 of 3 USDC with 1 of 3 donors; no unlock callback was requested (challenge still Open after several minutes)"
+      }
+    },
+    {
+      "label": "circle-challenge-ignores-outsiders",
+      "expected": "a circle challenge counts only gifts from the donors listed in its circle; an outsider can give, but nothing is counted and no ChallengeProgress is emitted; the two circle members unlock it",
+      "challenge": "0x16992376b8ba4fA2A2451a0e9A192Ac35BBc5F44",
+      "rules": {
+        "goalUsdc": "2",
+        "grantUsdc": "1",
+        "maxPerDonorUsdc": "1",
+        "minDonors": 2,
+        "circleOnly": true,
+        "circle": [
+          "0x995D174C8b0c4F70817EaA59aDb8A3e20faF659c",
+          "0x42C00f813fB7B0bF6BBB8288ED0E36aCEeeb0a37"
+        ]
+      },
+      "gifts": [
+        {
+          "chain": "baseSepolia",
+          "chainId": 84532,
+          "tx": "0x6f1c6e2eb532ade18aedf9afc41fa0428396c906869c0ade4c996bfc83c56b35",
+          "amountUsdc": "1",
+          "donor": "0x339CE69477343634817dC0791eC843739dE4A070",
+          "outcome": "outsider: not counted, no ChallengeProgress"
+        },
+        {
+          "chain": "baseSepolia",
+          "chainId": 84532,
+          "tx": "0x32bb66d37d39114b906a1142e94a45482fe11c9cf15561860381b5574793d041",
+          "amountUsdc": "1",
+          "donor": "0x995D174C8b0c4F70817EaA59aDb8A3e20faF659c"
+        },
+        {
+          "chain": "baseSepolia",
+          "chainId": 84532,
+          "tx": "0xce38a55d20c7a7907467b2b07ba9dad48cc42279bc6c53edf45c4ed5359a052d",
+          "amountUsdc": "1",
+          "donor": "0x42C00f813fB7B0bF6BBB8288ED0E36aCEeeb0a37"
+        }
+      ],
+      "steps": [
+        {
+          "what": "an outsider (not in the circle) gives 1 USDC: Lasna emits no ChallengeProgress",
+          "chain": "baseSepolia",
+          "tx": "0x6f1c6e2eb532ade18aedf9afc41fa0428396c906869c0ade4c996bfc83c56b35"
+        },
+        {
+          "what": "circle member 1 gives 1 USDC and Lasna counts it: raised 1 of 2 USDC, 1 of 2 donors",
+          "chain": "baseSepolia",
+          "tx": "0x32bb66d37d39114b906a1142e94a45482fe11c9cf15561860381b5574793d041"
+        },
+        {
+          "what": "Lasna counts it (ChallengeProgress)",
+          "chain": "lasna",
+          "tx": "0x658b9dd3e77fe0f4f64259a1a63b06f6a91199ed542bbf2d04430c9525d4bc4c",
+          "block": 9198356,
+          "originKey": "0x6f90ee5dc3f1398d9303982123651afb987218c3d3fecc833ca322cda1cf5a25"
+        },
+        {
+          "what": "circle member 2 gives 1 USDC",
+          "chain": "baseSepolia",
+          "tx": "0xce38a55d20c7a7907467b2b07ba9dad48cc42279bc6c53edf45c4ed5359a052d"
+        },
+        {
+          "what": "Lasna counts it: raised 2 of 2 USDC, 2 of 2 donors",
+          "chain": "lasna",
+          "tx": "0x85c66391aee1892dbf22d95a602ad7984d6e5e61236b354be9099f94896e1eda",
+          "block": 9198387,
+          "originKey": "0x56dc36adb922243a918f3fd3fc09ba3f0fe0f5eacc58d466dbf517422466e052"
+        },
+        {
+          "what": "challenge pays the 1 USDC grant (ChallengeUnlocked)",
+          "chain": "baseSepolia",
+          "tx": "0x50785456dcab02248f08d5519671f29e1ede49f203aaee3c7c3b1cbae32e1f1b",
+          "block": 63337907
+        }
+      ],
+      "observed": {
+        "result": "the outsider gift produced no ChallengeProgress at all; the two listed donors raised 1 -> 2 USDC and the 1 USDC grant was paid once"
+      }
+    },
+    {
+      "label": "live-gift-announced-while-watching",
+      "gift": {
+        "chain": "baseSepolia",
+        "chainId": 84532,
+        "tx": "0xdddf9100448df5af170655f33e3c3c85459910420ed658b88bee133588fb5a33",
+        "block": 63341051,
+        "logIndex": 4,
+        "amountUsdc": "1",
+        "timestamp": 1795590079
+      },
+      "key": "0xa0e3de1f46c484113fd213690b5af8f1c6738d3749b5fefdb83ae896b7d44298",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0xbbbb42539e9663b48ed3caf21b195fd65d8d2335c03e417dad3e58ec9275124e",
+        "block": 9198972,
+        "timestamp": 1795590078,
+        "pledges": [
+          "0x409bA1Fa9F1E082D43Fa327367feC499f98ab64f"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+          "tx": "0x552f9b2979421ecf74cbc31a653c27270424c96d8aad660517b42baa369dc203",
+          "block": 63341056,
+          "event": "Matched",
+          "timestamp": 1795590080,
+          "matchUsdc": "1"
+        }
+      ],
+      "callback": {
+        "chain": "baseSepolia",
+        "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+        "tx": "0x552f9b2979421ecf74cbc31a653c27270424c96d8aad660517b42baa369dc203",
+        "block": 63341056,
+        "event": "Matched",
+        "timestamp": 1795590080,
+        "matchUsdc": "1"
+      },
+      "latencySeconds": 1,
+      "expected": "a gift that lands while a page is open is announced by a toast (\"New gift \u00b7 matched +1.00 USDC \u00b7 receipt \u2192\") and sends a violet pulse down the hero's Lasna line, without a reload"
+    }
+  ]
 }
