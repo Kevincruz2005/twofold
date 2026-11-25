@@ -7,7 +7,7 @@ Explorers: Base Sepolia `https://sepolia.basescan.org`, Lasna `https://lasna.rea
 
 ## Contracts
 
-`TwofoldReactive`, `TwofoldChallengeReactive` and `TwofoldChallengeFactory` are an exact match on Sourcify; `TwofoldFactory` verifies as a (non-exact) `match`.
+All four contracts are an exact match on Sourcify.
 
 | Contract | Chain | Address | Deploy tx |
 |---|---|---|---|

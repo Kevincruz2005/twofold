@@ -108,7 +108,7 @@ The repository also builds with zero `forge lint` warnings; every suppression ha
 
 ## Verify it yourself
 
-- Sources: all four contracts are verified on [Sourcify](https://sourcify.dev) (Lasna and Base Sepolia): three as an **exact match**, `TwofoldFactory` as a `match` (same bytecode, metadata hash differs).
+- Sources: all four contracts are verified on [Sourcify](https://sourcify.dev) (Lasna and Base Sepolia) as an **exact match**.
 - `pnpm verify` re-derives every invariant above from public RPCs and writes `deployments/verification-report.md`.
 - `forge test` runs the whole suite in about two seconds.
 
