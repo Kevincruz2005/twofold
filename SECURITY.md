@@ -36,7 +36,7 @@ or pause someone else's pledge. The only owner powers are one-time wiring (`setF
 
 ## Invariants (tested, and re-checked on chain)
 
-`contracts/test` has unit, fuzz, invariant (256 runs × depth 64), end-to-end and gas tests (320 in total, 99.7% of lines and 91.7% of branches in `src/`). The e2e
+`contracts/test` has unit, fuzz, invariant (256 runs × depth 64), end-to-end and gas tests (339 in total, 99.5% of lines and 92.0% of branches in `src/`). The e2e
 simulator delivers a log only if it matches a subscription that is still active and can deliver every callback twice.
 `pnpm verify` rebuilds every pledge and challenge from events and checks, on chain:
 
@@ -108,7 +108,7 @@ The repository also builds with zero `forge lint` warnings; every suppression ha
 
 ## Verify it yourself
 
-- Sources: all four contracts are an **exact match** on [Sourcify](https://sourcify.dev) (Lasna and Base Sepolia).
+- Sources: all four contracts are verified on [Sourcify](https://sourcify.dev) (Lasna and Base Sepolia): three as an **exact match**, `TwofoldFactory` as a `match` (same bytecode, metadata hash differs).
 - `pnpm verify` re-derives every invariant above from public RPCs and writes `deployments/verification-report.md`.
 - `forge test` runs the whole suite in about two seconds.
 

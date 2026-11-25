@@ -235,7 +235,7 @@ only, not yet externally audited.
 
 ```bash
 pnpm install
-cd contracts && forge build && forge test          # 320 tests (99.7% line coverage): unit, fuzz, invariant, e2e simulator, gas
+cd contracts && forge build && forge test          # 339 tests (99.5% line coverage): unit, fuzz, invariant, e2e simulator, gas
 cd .. && pnpm --filter app dev                      # http://localhost:3000 — /tour, /proof, /new, /new/challenge, /dashboard
 pnpm verify                                         # re-check every invariant on chain → deployments/verification-report.md
 
