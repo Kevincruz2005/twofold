@@ -148,6 +148,9 @@ No wallet is needed to look around; a wallet is needed only to pledge, give or m
 
 | Page | What it is for |
 |---|---|
+| `/` | the landing page: a hero where each gift is a folded sheet that swings open to its match, then the three promises, how a promise keeps itself, and the proof |
+| `/explore` | the app's front door: lookup, the latest gifts with their twins, every promise and every challenge grant |
+| `/docs` and 8 guides | how it works (with a 3D scroll story), for sponsors, donors and causes, challenge grants, verify it yourself, contracts, safety and limits |
 | `/tour` | the 60-second check: every claim with its live run, step by step |
 | `/proof` | the soak (rounds every 6 hours, latency per chain) and the on-chain verification verdict |
 | `/c/<cause>` | a cause's sponsors and challenge grants, and what a gift there unlocks right now |
@@ -157,8 +160,10 @@ No wallet is needed to look around; a wallet is needed only to pledge, give or m
 | `/new`, `/new/challenge` | create a pledge (with presets) or a challenge grant, without writing a contract |
 | `/me` | a sponsor's dashboard: pause, resume, edit caps, circle, re-approve, top up, forgive, close |
 
-Lighthouse accessibility: **100** on `/`, `/tour`, `/proof`, `/new`, `/new/challenge`, `/g` and a cause page (measured
-2026-11-24 on the production build). Every chip and outcome is written in words; colour only reinforces it.
+Lighthouse accessibility: **100** on all 21 pages checked (landing, explore, tour, proof, both wizards, lookup, receipt,
+dashboard, cause, pledge, challenge and the docs), measured 2026-11-25 on the production build; CI re-checks twelve of them on
+every push. Performance on the landing page: 99 (LCP 0.8 s, no layout shift to speak of). Every chip and outcome is written in
+words; colour only reinforces it, and all motion stops under `prefers-reduced-motion`.
 
 ## Deployments (v2, testnets)
 
