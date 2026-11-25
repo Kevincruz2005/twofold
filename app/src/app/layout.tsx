@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Mono, Inter } from "next/font/google";
 import type { ReactNode } from "react";
-import { Header } from "@/components/Header";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -25,8 +26,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${display.variable} ${inter.variable} ${mono.variable}`}>
       <body className="min-h-screen bg-beige text-body antialiased">
         <Providers>
-          <Header />
+          <SiteHeader />
           {children}
+          <SiteFooter />
         </Providers>
       </body>
     </html>
