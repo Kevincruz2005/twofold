@@ -90,13 +90,13 @@ export function ChallengeWizard() {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-neutral-700">
+      <p className="text-sm text-body">
         Use a real cause only with its published addresses. For a demo, use a clearly fictional cause.{" "}
         <button type="button" className="underline" onClick={() => setForm(DEMO_CHALLENGE)}>
           Fill in the demo cause
         </button>
       </p>
-      <p className="rounded border border-neutral-200 bg-neutral-50 p-3 text-sm" aria-live="polite">
+      <p className="rounded-btn bg-stone p-3 text-sm" aria-live="polite">
         <span className="font-medium">Your promise: </span>
         {goal && grant
           ? `I give ${usd(grant)} to ${form.name.trim() || "the cause"} once donors raise ${usd(goal)} on Ethereum, Base or Unichain by ${form.deadline || "the deadline"} (UTC).`
@@ -170,9 +170,7 @@ export function ChallengeWizard() {
         <p className="text-sm">Connect a wallet to create the challenge.</p>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-neutral-600">
-            Two wallet confirmations: create the challenge, then approve the grant.
-          </p>
+          <p className="text-sm text-muted">Two wallet confirmations: create the challenge, then approve the grant.</p>
           <div>
             <Button onClick={submit} disabled={busy}>
               {busy ? "Working…" : "Create challenge"}
@@ -194,7 +192,7 @@ export function ChallengeWizard() {
                   </a>
                 </>
               )}
-              {t.error && <span className="text-red-700"> {t.error}</span>}
+              {t.error && <span className="text-err"> {t.error}</span>}
             </li>
           ))}
         </ol>

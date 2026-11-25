@@ -19,13 +19,13 @@ export function ChallengeCard({ address }: { address: string }) {
     <article className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-semibold">{c.name}</h1>
-          <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs font-medium">
+          <h1 className="text-[clamp(32px,3.6vw,48px)] font-medium leading-[1.08]">{c.name}</h1>
+          <span className="inline-flex h-7 items-center rounded-chip bg-stone px-2.5 text-xs font-medium text-ink">
             {challengeChip(c, now)}
           </span>
         </div>
         <p className="text-lg">{challengeSentence(c)}</p>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted">
           Sponsor{" "}
           <a className="font-mono underline" href={baseAddressUrl(c.sponsor)} target="_blank" rel="noreferrer">
             {short(c.sponsor)}
@@ -43,7 +43,7 @@ export function ChallengeCard({ address }: { address: string }) {
 
       <section aria-label="Progress" className="flex flex-col gap-2">
         <Progress label="Raised across Ethereum, Base and Unichain" value={c.raised} max={c.goal} />
-        <p className="text-sm text-neutral-700">
+        <p className="text-sm text-body">
           Only the Reactive contract on Lasna sees gifts on every chain, so it keeps this total and asks the challenge
           to pay {usd(c.grant)} the moment the goal is reached. Gifts below {usd(c.minGift)} and gifts from matchers or
           sponsors don&apos;t count.
@@ -57,7 +57,7 @@ export function ChallengeCard({ address }: { address: string }) {
           </p>
         )}
         {c.owedUntil && c.status === "Active" && (
-          <p className="text-sm text-amber-900">
+          <p className="text-sm text-warn">
             The goal was reached but the sponsor&apos;s USDC was short. The grant is paid automatically when funds
             return, until {new Date(c.owedUntil * 1000).toISOString().slice(0, 10)}.
           </p>
@@ -65,24 +65,19 @@ export function ChallengeCard({ address }: { address: string }) {
       </section>
 
       <section aria-labelledby="gifts-h" className="flex flex-col gap-2">
-        <h2 id="gifts-h" className="text-xl font-semibold">
+        <h2 id="gifts-h" className="text-2xl font-medium leading-[1.2]">
           Gifts counted
         </h2>
         {c.gifts.length === 0 ? (
-          <p className="text-sm text-neutral-600">No gifts counted yet. The first one will appear here.</p>
+          <p className="text-sm text-muted">No gifts counted yet. The first one will appear here.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-neutral-200 rounded border border-neutral-200">
+          <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-white">
             {c.gifts.map((g) => (
               <li key={g.key} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 <span>
                   gift #{g.count} · <span className="font-medium">{usdc(g.amount)}</span> · raised {usdc(g.raised)}
                 </span>
-                <a
-                  className="font-mono text-neutral-600 underline"
-                  href={lasnaTxUrl(g.tx)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a className="font-mono text-muted underline" href={lasnaTxUrl(g.tx)} target="_blank" rel="noreferrer">
                   counted on Lasna {short(g.tx)}
                 </a>
               </li>

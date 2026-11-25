@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Cause · Twofold" };
 
 export default function Cause({ params }: { params: { cause: string } }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
+    <main className="mx-auto flex w-full max-w-[920px] flex-col gap-10 px-[clamp(16px,4vw,64px)] py-12">
       <CausePage cause={params.cause} />
     </main>
   );

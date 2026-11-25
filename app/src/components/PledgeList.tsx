@@ -15,15 +15,15 @@ export function PledgeList() {
   return (
     <ul className="flex flex-col gap-3">
       {pledges.map((p) => (
-        <li key={p.address} className="rounded-lg border border-neutral-200 p-4">
+        <li key={p.address} className="rounded-[24px] border border-line bg-white p-5 md:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Link href={`/p/${p.address}`} className="font-medium underline-offset-4 hover:underline">
               {p.name}
             </Link>
             <StatusChip status={statusChip(p, now)} />
           </div>
-          <p className="mt-1 text-sm text-neutral-700">{ruleSentence(p.rules)}</p>
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="mt-1 text-sm text-body">{ruleSentence(p.rules)}</p>
+          <p className="mt-1 text-xs text-muted">
             {p.matchCount} {p.matchCount === 1 ? "match" : "matches"} · {usdc(p.totalSpent)} matched · pledge{" "}
             {short(p.address)}
           </p>

@@ -32,8 +32,8 @@ export function GiftReceipt({ chainId, tx }: { chainId: number; tx: string }) {
         const { twins, counted } = outcomesFor(l.key, pledges, challenges);
         const lasna = twins.find((t) => t.twin.forwardedTx)?.twin.forwardedTx;
         return (
-          <article key={l.key} className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4">
-            <h2 className="text-xl font-semibold">
+          <article key={l.key} className="flex flex-col gap-3 rounded-[24px] border border-line bg-white p-5 md:p-6">
+            <h2 className="text-2xl font-medium leading-[1.2]">
               {usdc(l.value)} to {short(l.to)} on {o!.label}
             </h2>
             <ol className="flex flex-col gap-2 text-sm">

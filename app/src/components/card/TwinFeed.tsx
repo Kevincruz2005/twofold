@@ -21,13 +21,22 @@ export const SKIP_TEXT: Record<SkipReasonName | "Forgiven", string> = {
   Forgiven: "owed, then released by the matcher",
 };
 
+/** A tiny coin: gold = the gift, sky = a match, dashed = owed, grey = skipped. Meaning is always also in the words. */
+const Dot = ({ tone }: { tone: "gift" | "match" | "owed" | "skipped" }) => (
+  <span
+    aria-hidden="true"
+    className={`mr-2 inline-block h-2.5 w-2.5 rounded-full border border-ink/60 align-middle ${
+      { gift: "bg-gold", match: "bg-sky", owed: "border-dashed bg-gold-pale", skipped: "bg-line" }[tone]
+    }`}
+  />
+);
+
 export function TwinFeed({ twins, limit }: { twins: Twin[]; limit?: number }) {
   const shown = limit ? twins.slice(0, limit) : twins;
-  if (shown.length === 0)
-    return <p className="text-sm text-neutral-600">No gifts yet. The first one will appear here.</p>;
+  if (shown.length === 0) return <p className="text-sm text-muted">No gifts yet. The first one will appear here.</p>;
   return (
     <ul
-      className="flex flex-col divide-y divide-neutral-200 rounded border border-neutral-200"
+      className="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-white"
       aria-label="Gifts and their matches"
     >
       {shown.map((t) => {
@@ -38,6 +47,7 @@ export function TwinFeed({ twins, limit }: { twins: Twin[]; limit?: number }) {
             className="grid grid-cols-1 gap-1 p-3 text-sm sm:grid-cols-[1fr_auto_1fr] sm:items-center"
           >
             <span>
+              <Dot tone="gift" />
               <a className="font-medium underline-offset-4 hover:underline" href={`/g/${t.originChainId}/${t.giftTx}`}>
                 gift {usdc(t.giftAmount)}
               </a>{" "}
@@ -51,22 +61,23 @@ export function TwinFeed({ twins, limit }: { twins: Twin[]; limit?: number }) {
                 {short(t.giftTx)}
               </a>
             </span>
-            <span aria-hidden="true" className="hidden text-center text-neutral-400 sm:block">
+            <span aria-hidden="true" className="hidden text-center text-muted sm:block">
               ⇄
             </span>
             <span>
+              <Dot tone={t.outcome.kind === "matched" ? "match" : t.outcome.kind === "owed" ? "owed" : "skipped"} />
               {t.outcome.kind === "matched" ? (
                 <span className="font-medium">
                   match {usdc(t.outcome.amount)}
-                  {t.outcome.late && <span className="font-normal text-neutral-600"> · paid when funds returned</span>}
+                  {t.outcome.late && <span className="font-normal text-muted"> · paid when funds returned</span>}
                 </span>
               ) : t.outcome.kind === "owed" ? (
-                <span className="font-medium text-amber-900">
+                <span className="font-medium text-warn">
                   owed: the {t.outcome.short === "balance" ? "matcher's USDC balance" : "allowance"} ran short. Paid
                   automatically on a refill, until {new Date(t.outcome.owedUntil * 1000).toISOString().slice(0, 10)}
                 </span>
               ) : (
-                <span className="font-medium text-amber-900">skipped: {SKIP_TEXT[t.outcome.reason]}</span>
+                <span className="font-medium text-warn">skipped: {SKIP_TEXT[t.outcome.reason]}</span>
               )}{" "}
               · {DEST_CHAIN.name} ·{" "}
               <a className="font-mono underline" href={baseTxUrl(t.tx)} target="_blank" rel="noreferrer">
@@ -75,9 +86,9 @@ export function TwinFeed({ twins, limit }: { twins: Twin[]; limit?: number }) {
               {t.forwardedTx && (
                 <>
                   {" "}
-                  <span className="text-neutral-500">via Lasna</span>{" "}
+                  <span className="text-muted">via Lasna</span>{" "}
                   <a
-                    className="font-mono text-neutral-500 underline"
+                    className="font-mono text-muted underline"
                     href={lasnaTxUrl(t.forwardedTx)}
                     target="_blank"
                     rel="noreferrer"

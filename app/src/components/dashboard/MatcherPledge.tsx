@@ -55,7 +55,7 @@ export function MatcherPledge({
 
   return (
     <article
-      className="flex flex-col gap-4 rounded-lg border border-neutral-200 p-4"
+      className="flex flex-col gap-4 rounded-[24px] border border-line bg-white p-5 md:p-6"
       aria-labelledby={`h-${p.address}`}
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -66,15 +66,12 @@ export function MatcherPledge({
         </h2>
         <StatusChip status={status} />
       </header>
-      <p className="text-sm text-neutral-700">{ruleSentence(p.rules)}</p>
+      <p className="text-sm text-body">{ruleSentence(p.rules)}</p>
       {healthPanel}
 
       {owedNow.length > 0 && (
-        <section
-          aria-label="Owed gifts"
-          className="flex flex-col gap-2 rounded border border-amber-200 bg-amber-50 p-3 text-sm"
-        >
-          <p className="font-medium text-amber-950">
+        <section aria-label="Owed gifts" className="flex flex-col gap-2 rounded-btn bg-warn-bg p-3 text-sm">
+          <p className="font-medium text-warn">
             You owe {owedNow.length} {owedNow.length === 1 ? "gift" : "gifts"}. They are paid automatically as soon as
             you re-approve or add USDC; or release one so it is never matched.
           </p>
@@ -190,7 +187,7 @@ export function MatcherPledge({
       )}
 
       {editing && !ended && (
-        <section aria-label="Edit rules" className="flex flex-col gap-3 rounded border border-neutral-200 p-3">
+        <section aria-label="Edit rules" className="flex flex-col gap-3 rounded-btn border border-line bg-white p-3">
           <div className="flex flex-col gap-1">
             <label htmlFor={`ratio-${p.address}`} className="text-sm font-medium">
               Ratio
@@ -199,7 +196,7 @@ export function MatcherPledge({
               id={`ratio-${p.address}`}
               value={edit.ratioBps}
               onChange={(e) => setEdit({ ...edit, ratioBps: Number(e.target.value) })}
-              className="w-40 rounded border border-neutral-300 px-2 py-1.5 text-sm"
+              className="w-40 rounded-btn border border-line bg-white px-3 py-2 text-sm"
             >
               {RATIO_OPTIONS.map((r) => (
                 <option key={r.bps} value={r.bps}>
@@ -264,7 +261,7 @@ export function MatcherPledge({
             checked={edit.circleOnly}
             onChange={(v) => setEdit({ ...edit, circleOnly: v })}
           />
-          <p className="text-xs text-neutral-600">
+          <p className="text-xs text-muted">
             The cause, its addresses and the payout address can&apos;t change. To change them, close this pledge and
             create a new one.
           </p>
@@ -298,9 +295,9 @@ export function MatcherPledge({
             value={circleText}
             onChange={(e) => setCircleText(e.target.value)}
             rows={4}
-            className="rounded border border-neutral-300 px-2 py-1 font-mono text-xs"
+            className="rounded-btn border border-line bg-white px-3 py-1.5 font-mono text-xs"
           />
-          <p className="text-xs text-neutral-600">
+          <p className="text-xs text-muted">
             {diff.add.length} to add, {diff.remove.length} to remove
             {diff.add.length + diff.remove.length > 20 ? " (at most 20 per save)" : ""}.
           </p>
@@ -323,7 +320,7 @@ export function MatcherPledge({
         </section>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
         {p.status !== "Closed" ? (
           <Button
             variant="secondary"

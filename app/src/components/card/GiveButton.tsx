@@ -62,7 +62,7 @@ export function GiveButton({ watch, minGift }: { watch: WatchView[]; minGift: bi
       </Button>
     );
   return (
-    <section aria-label="Give" className="flex flex-col gap-3 rounded border border-neutral-200 p-3">
+    <section aria-label="Give" className="flex flex-col gap-3 rounded-btn border border-line bg-white p-3">
       <fieldset className="flex flex-wrap gap-3 text-sm">
         <legend className="mb-1 text-sm font-medium">Give on</legend>
         {watch.map((x) => (
@@ -112,7 +112,7 @@ export function GiveButton({ watch, minGift }: { watch: WatchView[]; minGift: bi
             {short(state.hash)}
           </a>
         )}
-        {state.error && <span className="text-red-700"> {state.error}</span>}
+        {state.error && <span className="text-err"> {state.error}</span>}
       </p>
     </section>
   );

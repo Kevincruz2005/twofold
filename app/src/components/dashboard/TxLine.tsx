@@ -14,7 +14,7 @@ export function TxLine({ tx }: { tx?: TxStatus }) {
           </a>
         </>
       )}
-      {tx.error && <span className="text-red-700"> {tx.error}</span>}
+      {tx.error && <span className="text-err"> {tx.error}</span>}
     </p>
   );
 }

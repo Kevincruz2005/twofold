@@ -29,11 +29,11 @@ export function PledgeCard({ address }: { address: string }) {
     <article className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-semibold">{p.name}</h1>
+          <h1 className="text-[clamp(32px,3.6vw,48px)] font-medium leading-[1.08]">{p.name}</h1>
           <StatusChip status={status} />
         </div>
         <p className="text-lg">{ruleSentence(p.rules)}</p>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted">
           Matcher{" "}
           <a className="font-mono underline" href={baseAddressUrl(p.matcher)} target="_blank" rel="noreferrer">
             {short(p.matcher)}
@@ -65,7 +65,7 @@ export function PledgeCard({ address }: { address: string }) {
       </section>
 
       <section aria-labelledby="feed-h" className="flex flex-col gap-2">
-        <h2 id="feed-h" className="text-xl font-semibold">
+        <h2 id="feed-h" className="text-2xl font-medium leading-[1.2]">
           Gifts and their twin matches
         </h2>
         <TwinFeed twins={p.twins} />

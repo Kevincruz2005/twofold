@@ -16,7 +16,7 @@ export function LiveFeed({ limit = 8 }: { limit?: number }) {
   return (
     <div className="flex flex-col gap-2">
       <TwinFeed twins={all.map((x) => x.t)} />
-      <p className="text-xs text-neutral-600">
+      <p className="text-xs text-muted">
         Matched for:{" "}
         {[...new Map(all.map((x) => [x.p.address, x.p])).values()].map((p, i) => (
           <span key={p.address}>

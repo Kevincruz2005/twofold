@@ -17,7 +17,7 @@ export function SponsorChallenge({ c, now }: { c: ChallengeState; now: number })
   const { run, last, busy } = useTx();
   return (
     <article
-      className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4"
+      className="flex flex-col gap-3 rounded-[24px] border border-line bg-white p-5 md:p-6"
       aria-labelledby={`h-${c.address}`}
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -26,11 +26,11 @@ export function SponsorChallenge({ c, now }: { c: ChallengeState; now: number })
             Challenge · {c.name}
           </Link>
         </h2>
-        <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs font-medium">
+        <span className="inline-flex h-7 items-center rounded-chip bg-stone px-2.5 text-xs font-medium text-ink">
           {challengeChip(c, now)}
         </span>
       </header>
-      <p className="text-sm text-neutral-700">{challengeSentence(c)}</p>
+      <p className="text-sm text-body">{challengeSentence(c)}</p>
       <Progress label="Raised across chains" value={c.raised} max={c.goal} />
       {c.status !== "Closed" && (
         <div>

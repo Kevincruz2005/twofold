@@ -172,24 +172,24 @@ export function CreateWizard() {
           <li
             key={s}
             aria-current={s === step ? "step" : undefined}
-            className={`rounded-full border px-3 py-1 ${s === step ? "border-neutral-900 font-semibold" : "border-neutral-300 text-neutral-600"}`}
+            className={`rounded-full border px-3 py-1 ${s === step ? "border-ink font-semibold" : "border-line text-muted"}`}
           >
             {i + 1}. {s}
           </li>
         ))}
       </ol>
 
-      <p className="rounded border border-neutral-200 bg-neutral-50 p-3 text-sm" aria-live="polite">
+      <p className="rounded-btn bg-stone p-3 text-sm" aria-live="polite">
         <span className="font-medium">Your promise: </span>
         {ruleSentence(rulesOfForm(form))}
       </p>
 
       {step === "Cause" && (
         <section aria-labelledby="cause-h" className="flex flex-col gap-4">
-          <h2 id="cause-h" className="text-xl font-semibold">
+          <h2 id="cause-h" className="text-2xl font-medium leading-[1.2]">
             Cause
           </h2>
-          <p className="text-sm text-neutral-700">
+          <p className="text-sm text-body">
             Use a real cause only with its published addresses. For a demo, use a clearly fictional cause.{" "}
             <button type="button" className="underline" onClick={() => setForm(DEMO_FORM)}>
               Fill in the demo cause
@@ -216,7 +216,7 @@ export function CreateWizard() {
 
       {step === "Rules" && (
         <section aria-labelledby="rules-h" className="flex flex-col gap-4">
-          <h2 id="rules-h" className="text-xl font-semibold">
+          <h2 id="rules-h" className="text-2xl font-medium leading-[1.2]">
             Rules
           </h2>
           <fieldset className="flex flex-col gap-2">
@@ -228,14 +228,14 @@ export function CreateWizard() {
                   type="button"
                   title={p.hint}
                   onClick={() => setForm(p.apply)}
-                  className="rounded-full border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                  className="rounded-full border border-line bg-white px-3.5 py-1.5 text-sm hover:bg-stone focus:outline-none focus:ring-2 focus:ring-ink"
                 >
                   {p.label}
                 </button>
               ))}
               <a
                 href="/new/challenge"
-                className="rounded-full border border-dashed border-neutral-400 px-3 py-1 text-sm hover:bg-neutral-50"
+                className="rounded-full border border-dashed border-outline px-3.5 py-1.5 text-sm hover:bg-stone"
               >
                 A lump sum when a goal is met →
               </a>
@@ -258,7 +258,7 @@ export function CreateWizard() {
               id="ratio"
               value={form.ratioBps}
               onChange={(e) => set("ratioBps", Number(e.target.value))}
-              className="w-40 rounded border border-neutral-300 px-2 py-1.5 text-sm"
+              className="w-40 rounded-btn border border-line bg-white px-3 py-2 text-sm"
               aria-describedby="ratio-hint"
             >
               {RATIO_OPTIONS.map((r) => (
@@ -267,7 +267,7 @@ export function CreateWizard() {
                 </option>
               ))}
             </select>
-            <p id="ratio-hint" className="text-xs text-neutral-600">
+            <p id="ratio-hint" className="text-xs text-muted">
               1:1 is the default: bigger ratios don&apos;t raise more.
             </p>
           </div>
@@ -350,17 +350,15 @@ export function CreateWizard() {
 
       {step === "Chains" && (
         <section aria-labelledby="chains-h" className="flex flex-col gap-4">
-          <h2 id="chains-h" className="text-xl font-semibold">
+          <h2 id="chains-h" className="text-2xl font-medium leading-[1.2]">
             Chains
           </h2>
-          <p className="text-sm text-neutral-700">
-            Gifts to the cause on each chain you turn on are matched on Base Sepolia.
-          </p>
-          {shown("chains") && <p className="text-sm text-red-700">{shown("chains")}</p>}
+          <p className="text-sm text-body">Gifts to the cause on each chain you turn on are matched on Base Sepolia.</p>
+          {shown("chains") && <p className="text-sm text-err">{shown("chains")}</p>}
           {ORIGINS.map((o) => {
             const id = o.chain.id;
             return (
-              <div key={id} className="flex flex-col gap-2 rounded border border-neutral-200 p-3">
+              <div key={id} className="flex flex-col gap-2 rounded-btn border border-line bg-white p-3">
                 <Checkbox
                   id={`chain-${id}`}
                   label={o.label}
@@ -393,17 +391,17 @@ export function CreateWizard() {
 
       {step === "Confirm" && (
         <section aria-labelledby="confirm-h" className="flex flex-col gap-4">
-          <h2 id="confirm-h" className="text-xl font-semibold">
+          <h2 id="confirm-h" className="text-2xl font-medium leading-[1.2]">
             Confirm
           </h2>
           <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-neutral-600">Cause</dt>
+            <dt className="text-muted">Cause</dt>
             <dd>{form.name}</dd>
-            <dt className="text-neutral-600">Payout (Base Sepolia)</dt>
+            <dt className="text-muted">Payout (Base Sepolia)</dt>
             <dd className="font-mono">{form.payoutCause}</dd>
             {ORIGINS.filter((o) => form.chains[o.chain.id]).map((o) => (
               <div key={o.chain.id} className="contents">
-                <dt className="text-neutral-600">{o.label}</dt>
+                <dt className="text-muted">{o.label}</dt>
                 <dd className="font-mono">{form.causeByChain[o.chain.id]}</dd>
               </div>
             ))}
@@ -434,9 +432,9 @@ export function CreateWizard() {
             />
           </div>
           {causeFull && (
-            <p className="text-sm text-red-700">One of these causes already has the maximum of 8 pledges. (code 8)</p>
+            <p className="text-sm text-err">One of these causes already has the maximum of 8 pledges. (code 8)</p>
           )}
-          <p className="text-sm text-neutral-700">
+          <p className="text-sm text-body">
             {form.circleOnly ? "Three" : "Two"} wallet confirmations: create the pledge, approve USDC
             {form.circleOnly ? ", set the circle" : ""}.
           </p>
@@ -467,13 +465,13 @@ export function CreateWizard() {
                       </a>
                     </>
                   )}
-                  {t.error && <span className="text-red-700"> {t.error}</span>}
+                  {t.error && <span className="text-err"> {t.error}</span>}
                 </li>
               ))}
             </ol>
           )}
           {pledge && txs.every((t) => t.status === "done") && (
-            <p className="rounded border border-emerald-300 bg-emerald-50 p-3 text-sm">
+            <p className="rounded-btn bg-ok-bg p-3 text-ok text-sm">
               Your pledge is live.{" "}
               <Link href={`/p/${pledge}`} className="font-medium underline">
                 Open its card

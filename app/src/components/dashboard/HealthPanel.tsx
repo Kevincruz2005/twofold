@@ -16,22 +16,22 @@ export function HealthPanel({ p, now, health }: { p: PledgeState; now: number; h
     <section aria-label="Health" className="flex flex-col gap-2">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
         <div>
-          <dt className="text-neutral-600">Allowance left</dt>
+          <dt className="text-muted">Allowance left</dt>
           <dd>{health.allowance === undefined ? "…" : usd(health.allowance)}</dd>
         </div>
         <div>
-          <dt className="text-neutral-600">Your USDC</dt>
+          <dt className="text-muted">Your USDC</dt>
           <dd>{health.balance === undefined ? "…" : usd(health.balance)}</dd>
         </div>
         <div>
-          <dt className="text-neutral-600">Gas tank</dt>
+          <dt className="text-muted">Gas tank</dt>
           <dd>
             {eth(health.tankWei)}
-            {left !== undefined && <span className="text-neutral-600"> (~{left.toString()} matches)</span>}
+            {left !== undefined && <span className="text-muted"> (~{left.toString()} matches)</span>}
           </dd>
         </div>
         <div>
-          <dt className="text-neutral-600">Gas debt</dt>
+          <dt className="text-muted">Gas debt</dt>
           <dd>{eth(health.debtWei)}</dd>
         </div>
       </dl>
@@ -41,7 +41,7 @@ export function HealthPanel({ p, now, health }: { p: PledgeState; now: number; h
             <li
               key={w.text}
               role={w.level === "stop" ? "alert" : undefined}
-              className={`rounded border px-2 py-1 text-sm ${w.level === "stop" ? "border-red-300 bg-red-50 text-red-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}
+              className={`rounded-btn border px-3 py-1.5 text-sm ${w.level === "stop" ? "border-err/30 bg-err-bg text-err" : "border-warn/30 bg-warn-bg text-warn"}`}
             >
               <span className="font-medium">{w.level === "stop" ? "Action needed: " : "Heads up: "}</span>
               {w.text}

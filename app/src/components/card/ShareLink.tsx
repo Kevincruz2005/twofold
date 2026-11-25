@@ -11,11 +11,11 @@ export function ShareLink({ path }: { path: string }) {
         aria-label="Link to this pledge"
         readOnly
         value={url}
-        className="w-full rounded border border-neutral-300 px-2 py-1 font-mono text-xs"
+        className="w-full rounded-btn border border-line bg-white px-3 py-1.5 font-mono text-xs"
       />
       <button
         type="button"
-        className="rounded border border-neutral-300 px-2 py-1 hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+        className="rounded-btn border border-line bg-white px-3 py-1.5 hover:bg-stone focus:outline-none focus:ring-2 focus:ring-ink"
         onClick={async () => {
           await navigator.clipboard.writeText(url);
           setCopied(true);

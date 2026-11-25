@@ -35,8 +35,8 @@ export function CausePage({ cause }: { cause: string }) {
   return (
     <article className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold">{name}</h1>
-        <p className="text-sm text-neutral-600">
+        <h1 className="text-[clamp(32px,3.6vw,48px)] font-medium leading-[1.08]">{name}</h1>
+        <p className="text-sm text-muted">
           Cause{" "}
           <a className="font-mono underline" href={baseAddressUrl(c)} target="_blank" rel="noreferrer">
             {short(c)}
@@ -46,8 +46,11 @@ export function CausePage({ cause }: { cause: string }) {
         </p>
       </header>
 
-      <section aria-labelledby="unlock-h" className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4">
-        <h2 id="unlock-h" className="text-xl font-semibold">
+      <section
+        aria-labelledby="unlock-h"
+        className="flex flex-col gap-3 rounded-[24px] border border-line bg-white p-5 md:p-6"
+      >
+        <h2 id="unlock-h" className="text-2xl font-medium leading-[1.2]">
           What your gift unlocks right now
         </h2>
         <div className="max-w-xs">
@@ -70,32 +73,35 @@ export function CausePage({ cause }: { cause: string }) {
             "Enter an amount."
           )}
         </p>
-        <p className="text-xs text-neutral-600">
+        <p className="text-xs text-muted">
           From each sponsor&apos;s ratio and remaining caps. Sponsors fund matches from their own wallets, so a match
           can be owed for up to 14 days if a wallet runs short. Give on Ethereum, Base or Unichain Sepolia: all count.
         </p>
       </section>
 
       <section aria-label="Totals" className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-        <p className="rounded border border-neutral-200 p-3">
-          <span className="block text-2xl font-semibold">{usdc(matchedTotal)}</span>matched over {giftsMatched} gifts
+        <p className="rounded-btn border border-line bg-white p-3">
+          <span className="block text-[clamp(26px,2.6vw,34px)] font-medium leading-[1.15]">{usdc(matchedTotal)}</span>
+          matched over {giftsMatched} gifts
         </p>
-        <p className="rounded border border-neutral-200 p-3">
-          <span className="block text-2xl font-semibold">{usdc(grants)}</span>from challenge grants
+        <p className="rounded-btn border border-line bg-white p-3">
+          <span className="block text-[clamp(26px,2.6vw,34px)] font-medium leading-[1.15]">{usdc(grants)}</span>from
+          challenge grants
         </p>
-        <p className="rounded border border-neutral-200 p-3">
-          <span className="block text-2xl font-semibold">{pv.sponsors}</span>sponsors matching now
+        <p className="rounded-btn border border-line bg-white p-3">
+          <span className="block text-[clamp(26px,2.6vw,34px)] font-medium leading-[1.15]">{pv.sponsors}</span>sponsors
+          matching now
         </p>
       </section>
 
       <section aria-labelledby="sponsors-h" className="flex flex-col gap-2">
-        <h2 id="sponsors-h" className="text-xl font-semibold">
+        <h2 id="sponsors-h" className="text-2xl font-medium leading-[1.2]">
           Sponsors
         </h2>
         {pv.each.length === 0 && <p className="text-sm">No matching sponsors yet.</p>}
         <ul className="flex flex-col gap-2">
           {pv.each.map(({ pledge: p, match }) => (
-            <li key={p.address} className="flex flex-col gap-1 rounded border border-neutral-200 p-3 text-sm">
+            <li key={p.address} className="flex flex-col gap-1 rounded-btn border border-line bg-white p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link className="font-medium underline" href={`/p/${p.address}`}>
                   Sponsor {short(p.matcher)}
@@ -103,7 +109,7 @@ export function CausePage({ cause }: { cause: string }) {
                 <StatusChip status={statusChip(p, now)} />
               </div>
               <span>{ruleSentence(p.rules)}</span>
-              <span className="text-neutral-600">
+              <span className="text-muted">
                 Would add {usd(match)} to a {usd(value)} gift · {usdc(p.totalSpent)} matched so far
               </span>
             </li>
@@ -113,16 +119,16 @@ export function CausePage({ cause }: { cause: string }) {
 
       {onCause.length > 0 && (
         <section aria-labelledby="ch-h" className="flex flex-col gap-2">
-          <h2 id="ch-h" className="text-xl font-semibold">
+          <h2 id="ch-h" className="text-2xl font-medium leading-[1.2]">
             Challenge grants
           </h2>
           {onCause.map((x) => (
-            <div key={x.address} className="flex flex-col gap-2 rounded border border-neutral-200 p-3 text-sm">
+            <div key={x.address} className="flex flex-col gap-2 rounded-btn border border-line bg-white p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link className="font-medium underline" href={`/challenge/${x.address}`}>
                   Sponsor {short(x.sponsor)}
                 </Link>
-                <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs">
+                <span className="inline-flex h-7 items-center rounded-chip bg-stone px-2.5 text-xs text-ink">
                   {challengeChip(x, now)}
                 </span>
               </div>

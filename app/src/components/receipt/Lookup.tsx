@@ -57,7 +57,7 @@ export function Lookup() {
         </Button>
       </div>
       {donor && (
-        <ul className="flex flex-col divide-y divide-neutral-200 rounded border border-neutral-200 text-sm">
+        <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-white text-sm">
           {twinsOfDonor(donor, pledges).length === 0 && <li className="p-3">No gifts from {short(donor)} yet.</li>}
           {twinsOfDonor(donor, pledges).map(({ pledge, twin }) => (
             <li key={`${pledge.address}-${twin.key}`} className="flex flex-col gap-1 p-3">
@@ -68,7 +68,7 @@ export function Lookup() {
                 </Link>{" "}
                 · <Outcome twin={twin} />
               </span>
-              <span className="text-neutral-600">
+              <span className="text-muted">
                 <Link className="underline" href={`/g/${twin.originChainId}/${twin.giftTx}`}>
                   full receipt
                 </Link>{" "}
