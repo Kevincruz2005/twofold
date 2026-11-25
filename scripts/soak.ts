@@ -29,7 +29,7 @@ import { findTwin } from "./lib/twin.js";
 import { erc20Abi, originKey, usdc } from "./lib/twofold.js";
 
 /** The soak pledge and its fictional cause (deployments/testnet.json, label "soak"). */
-const SOAK_PLEDGE: Address = "0x00bcDFEfCe988E2562BbBC331A36153ecB0E4169";
+const SOAK_PLEDGE: Address = "0xc4fCFB1AF12c0f382656A67a7cbdC4DA0d740AA0";
 const SYSTEM: Address = "0x8888888888888888888888888888888888888888";
 const ONE = parseUnits("1", 6);
 const DUST = parseUnits("0.1", 6);
