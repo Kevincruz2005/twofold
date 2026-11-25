@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "updatedAt": "2026-11-25T07:06:02.696Z",
+  "updatedAt": "2026-11-25T11:41:59.000Z",
   "note": "Twofold on testnets, with donor rules for challenge grants (per-donor ceiling, minimum donors, circle-only). Every filter also checks the chain ID.",
   "lasna": {
     "chainId": 5318007,
@@ -151,13 +151,19 @@
       "rules": {
         "ratioBps": 10000,
         "perGiftCap": "5",
-        "periodCap": "20",
+        "periodCap": "100",
         "periodDays": 30,
         "totalCap": "0",
         "minGift": "1",
         "circleOnly": false,
         "perDonorCap": "0"
-      }
+      },
+      "configUpdates": [
+        {
+          "tx": "0xb3433b52ebae5bdeec021d976a90c01c22e7e77356728e6a9e57fd7d862d2b57",
+          "what": "monthly cap raised from 20 to 100 USDC for the demo"
+        }
+      ]
     },
     {
       "label": "sponsor-b-half-match-donor-cap",
@@ -1039,6 +1045,124 @@
       "approveTx": "0xe4b7bc1afada3a7a6c68aea3d932f4095f1677837bba334d782c770f7bbcb6e4",
       "closeTx": "0xcf2c52db4744e5f2fe5ac740d1e1b9a8223ddbe89b2258879e8431caf9c8fe67",
       "note": "wizard 'Only these addresses' circle=[donor], goal 1, grant 1; shown with Circle chip; cancelled unfunded, tank refunded"
+    }
+  ],
+  "rehearsals": [
+    {
+      "label": "rehearsal-two-sponsors",
+      "expected": "one 2 USDC gift on Unichain Sepolia: sponsor A matches 2, sponsor B (half match) matches 1",
+      "donor": "0x42C00f813fB7B0bF6BBB8288ED0E36aCEeeb0a37",
+      "gift": {
+        "chain": "unichainSepolia",
+        "chainId": 1301,
+        "tx": "0x31ba2d24da01955b18588e0d2b27ffc5d1393f28ecb214e61d6f2b9f782a1fb5",
+        "block": 68754309,
+        "logIndex": 0,
+        "amountUsdc": "2",
+        "timestamp": 1795606737
+      },
+      "key": "0xe1131572e979081fa0c217e14bfe31e6c0b55ca494c1d1036066a826da936f86",
+      "reactive": {
+        "chain": "lasna",
+        "tx": "0xf7a5d963626df70f1e6ac13d4508b85e91705f32fd7e07f5bbd11c235c1466fa",
+        "block": 9214314,
+        "timestamp": 1795606736,
+        "pledges": [
+          "0x409bA1Fa9F1E082D43Fa327367feC499f98ab64f",
+          "0x4Ec0EADC99fE3360C87d997c8df434b9DbFe77bc"
+        ]
+      },
+      "callbacks": [
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x409ba1fa9f1e082d43fa327367fec499f98ab64f",
+          "tx": "0x503c5eaa8cab62d9344454759addcd2bfa61aa8ab129069101aecc8fcad05e45",
+          "block": 63424349,
+          "event": "Matched",
+          "timestamp": 1795606738,
+          "matchUsdc": "2"
+        },
+        {
+          "chain": "baseSepolia",
+          "pledge": "0x4ec0eadc99fe3360c87d997c8df434b9dbfe77bc",
+          "tx": "0xc5d2c9ac56b5819d61165b8a713534ad7fb32930e7b58c749a0f67e820b37a80",
+          "block": 63424350,
+          "event": "Matched",
+          "timestamp": 1795606738,
+          "matchUsdc": "1"
+        }
+      ],
+      "latencySeconds": 1
+    },
+    {
+      "label": "rehearsal-reapproval",
+      "expected": "allowance revoked: gift owed; re-approving 40 USDC pays it automatically",
+      "donor": "0x42C00f813fB7B0bF6BBB8288ED0E36aCEeeb0a37",
+      "gift": {
+        "chain": "sepolia",
+        "chainId": 11155111,
+        "tx": "0x8e76b931ddd8eec65901170a624ea1650355ddd625e23580ec491da3f14a952a",
+        "block": 12209310,
+        "logIndex": 134,
+        "amountUsdc": "2",
+        "timestamp": 1795606764
+      },
+      "key": "0x67d4c60415a82bc3c5a3a5fd29e4e1f3d3c55c62a59aaf6cb42a3d300b6bfdd6",
+      "pledge": "0x409bA1Fa9F1E082D43Fa327367feC499f98ab64f",
+      "setup": {
+        "revokeTx": "0x9dfb016149af69f680346d9d8bb06f2deb3ad09858ec959f54aaaf295789714d",
+        "reapproveTx": "0x21074a728d97ba5e0e32ee22c8af494bc9b407e45714dc09b373aa794e7e149c"
+      },
+      "steps": [
+        {
+          "what": "the matcher revokes the pledge's allowance (approve 0)",
+          "chain": "baseSepolia",
+          "tx": "0x9dfb016149af69f680346d9d8bb06f2deb3ad09858ec959f54aaaf295789714d"
+        },
+        {
+          "what": "a donor gives 2 USDC to the cause",
+          "chain": "sepolia",
+          "tx": "0x8e76b931ddd8eec65901170a624ea1650355ddd625e23580ec491da3f14a952a"
+        },
+        {
+          "what": "Lasna sees the gift and forwards it to both pledges",
+          "chain": "lasna",
+          "tx": "0xabaa372d7747d25d44af4c8dd1ee94ad3b1aeefdb7d01a54723a9ef2cc6df1ff"
+        },
+        {
+          "what": "sponsor A can't pull the match: MatchSkipped(InsufficientAllowance) + MatchOwed",
+          "chain": "baseSepolia",
+          "tx": "0x8bd938319f1905d588ca09d4a39e1a03427392d8260f2f1ac546b6f3c08826c3"
+        },
+        {
+          "what": "sponsor B matches 1 meanwhile",
+          "chain": "baseSepolia",
+          "tx": "0xe3d900f19abcc30c700c321a55010205aac5949c700da90e3d68a847728a88ea"
+        },
+        {
+          "what": "Lasna holds the owed gift (GiftHeld)",
+          "chain": "lasna",
+          "tx": "0xcf1e371f87a118493dbd3396ff8e2f9a1d1c85b6505cb0083d9aea88a471acbd"
+        },
+        {
+          "what": "the matcher re-approves 40 USDC (nothing else)",
+          "chain": "baseSepolia",
+          "tx": "0x21074a728d97ba5e0e32ee22c8af494bc9b407e45714dc09b373aa794e7e149c"
+        },
+        {
+          "what": "Lasna sees the Approval and re-sends the held gift",
+          "chain": "lasna",
+          "tx": "0x7d2490eed16f5b304a69bb0bc51b597c60644f552174c00ce276fe75bd782124"
+        },
+        {
+          "what": "the pledge pays the 2 USDC match, late, for the same gift (Matched)",
+          "chain": "baseSepolia",
+          "tx": "0x24c6082a09502dd6735d1ed6956684f1242d168bb1de2f581973b4f44ae32445"
+        }
+      ],
+      "observed": {
+        "result": "owedCount 1 -> 0 within about 3 s of the re-approval; Matched block timestamp 1 s after the re-approval block; first gift twin latency 2 s"
+      }
     }
   ]
 }
