@@ -44,8 +44,11 @@ function pct(xs: number[], p: number): number | undefined {
 /** Totals, per-chain p50/p95 latency and every gift that was not as expected. Pure. */
 export function summarize(rounds: SoakRound[]): SoakSummary {
   const all = rounds.flatMap((r) => r.results.map((x) => ({ r, x })));
-  const gifts = all.filter(({ x }) => !x.dust);
-  const dust = all.filter(({ x }) => x.dust);
+  // the runner errored before a gift tx existed: nothing was recorded as given, so it is listed but not counted as a miss
+  const unrecorded = (x: SoakRound["results"][number]) => !!x.error && !x.gift;
+  const sent = all.filter(({ x }) => !unrecorded(x));
+  const gifts = sent.filter(({ x }) => !x.dust);
+  const dust = sent.filter(({ x }) => x.dust);
   const byChain = ["unichainSepolia", "sepolia", "baseSepolia"].map((chain) => {
     const g = gifts.filter(({ x }) => x.chain === chain);
     const lat = g.flatMap(({ x }) => (x.ok && typeof x.latencySeconds === "number" ? [x.latencySeconds] : []));
@@ -67,7 +70,9 @@ export function summarize(rounds: SoakRound[]): SoakSummary {
         started: r.started,
         chain: x.chain,
         dust: x.dust,
-        detail: x.error ?? x.event ?? "no callback",
+        detail: unrecorded(x)
+          ? `the soak runner's RPC failed before a gift was recorded, so it is not counted (${x.error})`
+          : (x.error ?? x.event ?? "no callback"),
         gift: x.gift,
       })),
   };

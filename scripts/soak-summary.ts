@@ -55,8 +55,11 @@ const pct = (xs: number[], p: number) => {
 };
 const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-4)}`;
 
-const gifts = rounds.flatMap((r) => r.results.filter((x) => !x.dust));
-const dust = rounds.flatMap((r) => r.results.filter((x) => x.dust));
+// the runner errored before a gift tx existed: nothing was recorded as given, so it is listed but not counted as a miss
+const unrecorded = (x: { error?: string; gift?: string }) => !!x.error && !x.gift;
+const sent = rounds.flatMap((r) => r.results.filter((x) => !unrecorded(x)));
+const gifts = sent.filter((x) => !x.dust);
+const dust = sent.filter((x) => x.dust);
 const matched = gifts.filter((x) => x.ok);
 const first = rounds[0]?.started ?? "—";
 const last = rounds[rounds.length - 1]?.started ?? "—";
@@ -89,9 +92,11 @@ if (failures.length) {
   for (const f of failures)
     lines.push(
       `- round ${f.round} (${f.started}) ${labels[f.chain] ?? f.chain} ${f.dust ? "dust" : "gift"}: ` +
-        (f.error
-          ? `error: ${f.error}`
-          : `${f.event ?? "no callback"}${f.gift ? ` · [gift](${explorers[f.chain]}/tx/${f.gift})` : ""}`),
+        (unrecorded(f)
+          ? `the soak runner's RPC failed before a gift was recorded, so it is not counted (${f.error})`
+          : f.error
+            ? `error: ${f.error}`
+            : `${f.event ?? "no callback"}${f.gift ? ` · [gift](${explorers[f.chain]}/tx/${f.gift})` : ""}`),
     );
   lines.push("");
 }
