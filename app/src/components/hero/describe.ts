@@ -1,4 +1,4 @@
-import { SKIP_TEXT } from "@/components/card/TwinFeed";
+import { SKIP_TEXT } from "@/lib/skipText";
 import { amountText } from "@/lib/format";
 import type { GiftEvent } from "@/lib/feed";
 import type { SkipReasonName } from "@/lib/state";

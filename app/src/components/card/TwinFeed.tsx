@@ -1,25 +1,9 @@
 import { DEST_CHAIN, originById } from "@/lib/chains";
 import { baseTxUrl, lasnaTxUrl, originTxUrl, short, usdc } from "@/lib/format";
-import type { SkipReasonName, Twin } from "@/lib/state";
+import { SKIP_TEXT } from "@/lib/skipText";
+import type { Twin } from "@/lib/state";
 
 /** Plain-language skip reasons for the feed. */
-export const SKIP_TEXT: Record<SkipReasonName | "Forgiven", string> = {
-  Duplicate: "already handled",
-  NotActive: "pledge was paused or ended",
-  Expired: "after the end date",
-  TargetNotWatched: "not a watched cause",
-  BelowMinGift: "below the smallest gift matched",
-  DonorExcluded: "from a matcher, a pledge or the cause itself",
-  NotInCircle: "donor not in the circle",
-  PeriodCapReached: "monthly cap reached",
-  TotalCapReached: "total cap reached",
-  InsufficientAllowance: "matcher's allowance too low",
-  InsufficientBalance: "matcher's balance too low",
-  TransferFailed: "the USDC transfer failed",
-  DonorCapReached: "this donor reached the per-donor cap",
-  OwedExpired: "owed, but not refilled within 14 days",
-  Forgiven: "owed, then released by the matcher",
-};
 
 /** A tiny coin: gold = the gift, sky = a match, dashed = owed, grey = skipped. Meaning is always also in the words. */
 const Dot = ({ tone }: { tone: "gift" | "match" | "owed" | "skipped" }) => (

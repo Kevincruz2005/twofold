@@ -1,4 +1,4 @@
-import { SKIP_TEXT } from "@/components/card/TwinFeed";
+import { SKIP_TEXT } from "@/lib/skipText";
 import { usdc } from "@/lib/format";
 import type { Twin } from "@/lib/state";
 
