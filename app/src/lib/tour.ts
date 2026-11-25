@@ -45,7 +45,7 @@ interface RecordedRun {
 
 const runs = (raw as { runs: RecordedRun[] }).runs;
 const byLabel = (l: string) => runs.find((r) => r.label === l);
-const SPONSOR_A = "0xf9fd14ee8dba7ac7cdd9df6815d2a29808eb7ac9";
+const SPONSOR_A = "0x409ba1fa9f1e082d43fa327367fec499f98ab64f";
 
 /** Steps of a run recorded by record-run.ts: gift → Lasna → every callback. */
 function twinSteps(r: RecordedRun): TourStep[] {
@@ -138,6 +138,28 @@ export function tourChapters(): TourChapter[] {
         ...stored(ch),
       ],
       result: ch.observed?.result,
+    });
+  const single = byLabel("single-wallet-raise-does-not-unlock");
+  if (single)
+    out.push({
+      id: "single-wallet",
+      title: "One wallet can't fake a raise",
+      claim:
+        "A challenge can ask for several donors and cap what one wallet counts, so one rich wallet can't unlock it alone.",
+      why: "Lasna keeps the running total and the donor list: it counts at most the per-donor ceiling from each wallet and the grant needs the minimum number of distinct donors, so a single 3 USDC gift counted only 1 USDC and nothing was requested. The challenge on Base re-checks the same rules before paying.",
+      steps: [...stored(single)],
+      result: single.observed?.result,
+    });
+  const circle = byLabel("circle-challenge-ignores-outsiders");
+  if (circle)
+    out.push({
+      id: "circle",
+      title: "Only the listed donors can unlock a circle challenge",
+      claim:
+        "A circle challenge counts only gifts from the donors its sponsor listed; anyone else can give, but it counts for nothing.",
+      why: "Lasna checks the donor against the circle before it counts a gift, so an outsider's gift leaves no ChallengeProgress at all; the challenge on Base re-checks the circle before it pays.",
+      steps: stored(circle),
+      result: circle.observed?.result,
     });
   const cron = byLabel("cron-expires-missed-challenge");
   if (cron)
