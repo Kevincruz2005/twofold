@@ -40,3 +40,5 @@ jobs:
       - run: pnpm --filter app test
       - run: pnpm --filter @twofold/scripts test
       - run: pnpm --filter app build
+      # serves the build and fails if any page scores below 100 on the accessibility audit
+      - run: node .github/scripts/a11y.mjs
