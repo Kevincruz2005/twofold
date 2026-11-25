@@ -14,7 +14,7 @@ import { statusChip } from "@/lib/status";
 import { Progress } from "../card/Progress";
 import { ShareLink } from "../card/ShareLink";
 import { StatusChip } from "../StatusChip";
-import { challengeChip, challengeSentence } from "../challenge/challengeText";
+import { challengeChip, challengeSentence, circleChip, donorSummary } from "../challenge/challengeText";
 import { TextField } from "../wizard/fields";
 
 /** One cause: every sponsor and challenge on it, what a gift unlocks right now, and what it has received. */
@@ -133,9 +133,15 @@ export function CausePage({ cause }: { cause: string }) {
                 <span className="inline-flex h-7 items-center rounded-chip bg-stone px-2.5 text-xs text-ink">
                   {challengeChip(x, now)}
                 </span>
+                {x.circleOnly && (
+                  <span className="inline-flex h-7 items-center rounded-chip border border-line px-2.5 text-xs">
+                    {circleChip(x)}
+                  </span>
+                )}
               </div>
               <span>{challengeSentence(x)}</span>
               <Progress label="Raised across chains" value={x.raised} max={x.goal} />
+              <span className="text-xs text-muted">{donorSummary(x)}</span>
             </div>
           ))}
         </section>

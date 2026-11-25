@@ -5,7 +5,7 @@ import { getAddress, isAddress } from "viem";
 import { useChallenges } from "@/hooks/useChallenges";
 import { baseAddressUrl, baseTxUrl, lasnaTxUrl, short, usd, usdc } from "@/lib/format";
 import { Progress } from "../card/Progress";
-import { challengeChip, challengeSentence } from "./challengeText";
+import { challengeChip, challengeSentence, circleChip, donorRuleText, donorSummary } from "./challengeText";
 
 /** A challenge grant: its promise, progress summed across chains on Lasna, every counted gift and the unlock. */
 export function ChallengeCard({ address }: { address: string }) {
@@ -24,6 +24,11 @@ export function ChallengeCard({ address }: { address: string }) {
           <span className="inline-flex h-7 items-center rounded-chip bg-stone px-2.5 text-xs font-medium text-ink">
             {challengeChip(c, now)}
           </span>
+          {c.circleOnly && (
+            <span className="inline-flex h-7 items-center rounded-chip border border-line px-2.5 text-xs font-medium">
+              {circleChip(c)}
+            </span>
+          )}
         </div>
         <p className="text-lg">{challengeSentence(c)}</p>
         <p className="text-sm text-muted">
@@ -44,6 +49,8 @@ export function ChallengeCard({ address }: { address: string }) {
 
       <section aria-label="Progress" className="flex flex-col gap-2">
         <Progress label="Raised across Ethereum, Base and Unichain" value={c.raised} max={c.goal} />
+        <p className="text-sm font-medium">{donorSummary(c)}</p>
+        <p className="text-sm text-body">{donorRuleText(c)}</p>
         <p className="text-sm text-body">
           Only the Reactive contract on Lasna sees gifts on every chain, so it keeps this total and asks the challenge
           to pay {usd(c.grant)} the moment the goal is reached. Gifts below {usd(c.minGift)} and gifts from matchers or
@@ -76,7 +83,8 @@ export function ChallengeCard({ address }: { address: string }) {
             {c.gifts.map((g) => (
               <li key={g.key} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 <span>
-                  gift #{g.count} · <span className="font-medium">{usdc(g.amount)}</span> · raised {usdc(g.raised)}
+                  gift #{g.count} from {short(g.donor)} · <span className="font-medium">{usdc(g.amount)}</span>
+                  {g.counted < g.amount && <> (counted {usdc(g.counted)})</>} · raised {usdc(g.raised)}
                 </span>
                 <a className="font-mono text-muted underline" href={lasnaTxUrl(g.tx)} target="_blank" rel="noreferrer">
                   counted on Lasna {short(g.tx)}

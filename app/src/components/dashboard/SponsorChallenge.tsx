@@ -8,7 +8,7 @@ import { DEST_CHAIN } from "@/lib/chains";
 import type { ChallengeState } from "@/lib/challenges";
 import { wagmiConfig } from "@/lib/wagmi";
 import { Progress } from "../card/Progress";
-import { challengeChip, challengeSentence } from "../challenge/challengeText";
+import { challengeChip, challengeSentence, circleChip, donorSummary } from "../challenge/challengeText";
 import { Button } from "../wizard/fields";
 import { TxLine } from "./TxLine";
 
@@ -29,9 +29,15 @@ export function SponsorChallenge({ c, now }: { c: ChallengeState; now: number })
         <span className="inline-flex h-7 items-center rounded-chip bg-stone px-2.5 text-xs font-medium text-ink">
           {challengeChip(c, now)}
         </span>
+        {c.circleOnly && (
+          <span className="inline-flex h-7 items-center rounded-chip border border-line px-2.5 text-xs">
+            {circleChip(c)}
+          </span>
+        )}
       </header>
       <p className="text-sm text-body">{challengeSentence(c)}</p>
       <Progress label="Raised across chains" value={c.raised} max={c.goal} />
+      <p className="text-xs text-muted">{donorSummary(c)}</p>
       {c.status !== "Closed" && (
         <div>
           <Button
