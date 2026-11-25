@@ -199,6 +199,10 @@ h3 {
   font-size: 0.875em;
   color: var(--ink);
 }
+/* 42-character addresses in running text must wrap on a phone instead of widening the page */
+.doc :not(pre) > code {
+  overflow-wrap: anywhere;
+}
 .doc pre {
   margin-top: 1rem;
   overflow-x: auto;
