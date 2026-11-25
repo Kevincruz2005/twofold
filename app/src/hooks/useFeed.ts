@@ -2,10 +2,10 @@
 
 import { useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { createPublicClient, http, type Hex } from "viem";
-import { originById, DEST_CHAIN, RPC } from "@/lib/chains";
+import { DEST_CHAIN } from "@/lib/chains";
 import { buildFeed, feedMode, pickHeroEvents, toGiftEvents, type FeedMode, type GiftEvent } from "@/lib/feed";
 import { SAMPLE_FEED } from "@/lib/sample-feed";
+import { txTime } from "@/lib/txTime";
 import { useChallenges } from "./useChallenges";
 import { useTwofold } from "./useTwofold";
 
@@ -14,15 +14,6 @@ export function useFeedMode(): FeedMode {
   const [mode, setMode] = useState<FeedMode>("live");
   useEffect(() => setMode(feedMode(window.location.search)), []);
   return mode;
-}
-
-/** Block time (seconds) of a transaction, or undefined when the RPC has pruned it. */
-async function txTime(chainId: number, hash: Hex): Promise<number | undefined> {
-  const chain = chainId === DEST_CHAIN.id ? DEST_CHAIN : originById(chainId)?.chain;
-  if (!chain) return undefined;
-  const client = createPublicClient({ chain, transport: http(RPC[chainId]) });
-  const r = await client.getTransactionReceipt({ hash });
-  return Number((await client.getBlock({ blockNumber: r.blockNumber })).timestamp);
 }
 
 /** Gift → first on-time match, in ms, from block timestamps of the two transactions. Unknown → left undefined. */
