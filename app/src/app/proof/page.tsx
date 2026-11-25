@@ -2,6 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CodeBox } from "@/components/landing/CodeBox";
+import { PageHeader, Tile } from "@/components/ui/Tile";
+import { reportStats } from "@/lib/reportStats";
 import { parseSoak, summarize } from "@/lib/soak";
 
 export const metadata: Metadata = {
@@ -28,61 +31,73 @@ function read(name: string): string {
   return existsSync(p) ? readFileSync(p, "utf8") : "";
 }
 
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <Tile tone="white" className="flex flex-col gap-1 !p-5 md:!p-6">
+      <p className="text-[clamp(32px,3.4vw,48px)] font-light leading-none tracking-[-0.04em] text-ink tabular-nums">
+        {value}
+      </p>
+      <p className="text-sm text-body">{label}</p>
+    </Tile>
+  );
+}
+
 export default function ProofPage() {
   const s = summarize(parseSoak(read("soak.jsonl")));
-  const verdict = read("verification-report.md")
+  const report = read("verification-report.md");
+  const r = reportStats(report);
+  const verdict = report
     .split("\n")
     .find((l) => l.startsWith("**Result:"))
     ?.replace(/\*\*/g, "");
   const fmt = (t?: string) => (t ? t.slice(0, 16).replace("T", " ") + " UTC" : "—");
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold">Proof it keeps running</h1>
-        <p className="text-neutral-700">
-          Every 6 hours a GitHub Actions job gives 1 USDC to a fictional soak cause on each origin chain (and 0.10 USDC
-          of dust every other round, which must be ignored), then follows each gift through Lasna to its match on Base
-          Sepolia. No one clicks anything in between. Once a day the job re-runs the full on-chain verification.
-        </p>
-      </header>
+    <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-12 px-[clamp(16px,4vw,64px)] py-12">
+      <PageHeader kicker="Proof" title="Proof it keeps running">
+        Every 6 hours a GitHub Actions job gives 1 USDC to a fictional soak cause on each origin chain (and 0.10 USDC of
+        dust every other round, which must be ignored), then follows each gift through Lasna to its match on Base
+        Sepolia. No one clicks anything in between. Once a day the job re-runs the full on-chain verification.
+      </PageHeader>
 
-      <section aria-labelledby="soak-h" className="flex flex-col gap-3">
-        <h2 id="soak-h" className="text-xl font-semibold">
+      <section aria-labelledby="soak-h" className="flex flex-col gap-5">
+        <h2 id="soak-h" className="text-2xl font-medium leading-[1.2]">
           Soak
         </h2>
-        <p className="text-lg">
-          <span className="font-semibold">
-            {s.matched}/{s.gifts} gifts matched
-          </span>{" "}
-          over {s.rounds} rounds · {s.dustIgnored}/{s.dust} dust gifts correctly ignored
-        </p>
-        <p className="text-sm text-neutral-600">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <Stat value={`${s.matched}/${s.gifts}`} label="gifts matched" />
+          <Stat value={String(s.rounds)} label="rounds run unattended" />
+          <Stat value={`${s.dustIgnored}/${s.dust}`} label="dust gifts correctly ignored" />
+          <Stat value={r.medianSeconds === undefined ? "—" : `${r.medianSeconds} s`} label="median gift to match" />
+        </div>
+        <p className="text-sm text-muted">
           From {fmt(s.first)} to {fmt(s.last)}.
         </p>
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-neutral-200">
-              <th className="py-1 font-medium">Origin chain</th>
-              <th className="py-1 font-medium">Matched</th>
-              <th className="py-1 font-medium">p50 gift → match</th>
-              <th className="py-1 font-medium">p95</th>
-            </tr>
-          </thead>
-          <tbody>
-            {s.byChain.map((c) => (
-              <tr key={c.chain} className="border-b border-neutral-100">
-                <td className="py-1">{LABEL[c.chain]}</td>
-                <td className="py-1">
-                  {c.matched}/{c.gifts}
-                </td>
-                <td className="py-1">{c.p50 === undefined ? "—" : `${c.p50} s`}</td>
-                <td className="py-1">{c.p95 === undefined ? "—" : `${c.p95} s`}</td>
+        <div className="overflow-x-auto rounded-[20px] border border-line bg-white">
+          <table className="w-full min-w-[480px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-line text-muted">
+                <th className="px-5 py-3 font-medium">Origin chain</th>
+                <th className="px-5 py-3 font-medium">Matched</th>
+                <th className="px-5 py-3 font-medium">p50 gift → match</th>
+                <th className="px-5 py-3 font-medium">p95</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {s.byChain.map((c) => (
+                <tr key={c.chain} className="border-b border-line last:border-0">
+                  <td className="px-5 py-3 text-ink">{LABEL[c.chain]}</td>
+                  <td className="px-5 py-3 tabular-nums">
+                    {c.matched}/{c.gifts}
+                  </td>
+                  <td className="px-5 py-3 tabular-nums">{c.p50 === undefined ? "—" : `${c.p50} s`}</td>
+                  <td className="px-5 py-3 tabular-nums">{c.p95 === undefined ? "—" : `${c.p95} s`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {s.failures.length > 0 && (
-          <div className="flex flex-col gap-1 text-sm">
+          <div className="flex flex-col gap-2 rounded-[20px] bg-warn-bg p-5 text-sm text-warn">
             <p className="font-medium">Not as expected (shown, not hidden):</p>
             <ul className="list-disc pl-5">
               {s.failures.map((f, i) => (
@@ -109,20 +124,27 @@ export default function ProofPage() {
         )}
       </section>
 
-      <section aria-labelledby="verify-h" className="flex flex-col gap-2">
-        <h2 id="verify-h" className="text-xl font-semibold">
+      <section
+        aria-labelledby="verify-h"
+        className="on-ink flex flex-col gap-5 rounded-[24px] bg-ink p-6 text-stone md:rounded-tile md:p-10"
+      >
+        <h2 id="verify-h" className="text-2xl font-medium leading-[1.2]">
           On-chain verification
         </h2>
-        <p>{verdict ?? "Not generated yet."}</p>
-        <p className="text-sm text-neutral-700">
-          <code>pnpm verify</code> rebuilds every pledge and challenge from events only, fetches each gift&apos;s origin
-          log and each match&apos;s transaction, and checks 16 invariants: caps, the fixed payee, one match per gift, no
-          self-matching, owed gifts paid inside their window, per-donor caps, challenges expired only after their
-          deadline, and challenge goals recounted from the origin chains without trusting Lasna.
+        <p className="text-[clamp(18px,1.8vw,24px)] text-white">{verdict ?? "Not generated yet."}</p>
+        <p className="max-w-3xl text-sm leading-relaxed text-stone/85">
+          <code className="font-mono text-gold">pnpm verify</code> rebuilds every pledge and challenge from events only,
+          fetches each gift&apos;s origin log and each match&apos;s transaction, and checks {r.total || 16} invariants (
+          {r.total ? `${r.passing} passing` : "—"}): caps, the fixed payee, one match per gift, no self-matching, owed
+          gifts paid inside their window, per-donor caps, challenges expired only after their deadline, and challenge
+          goals recounted from the origin chains without trusting Lasna.
         </p>
+        <div className="max-w-md">
+          <CodeBox command="pnpm verify" />
+        </div>
         <p className="text-sm">
           See also the{" "}
-          <Link className="underline" href="/tour">
+          <Link className="text-white underline underline-offset-4" href="/tour">
             60-second check
           </Link>
           .
