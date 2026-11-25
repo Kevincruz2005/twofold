@@ -29,7 +29,7 @@ const config: Config = {
         sky: { DEFAULT: c("sky"), light: c("sky-light"), pale: c("sky-pale"), text: c("sky-text") },
         peach: c("peach"),
         mint: c("mint"),
-        violet: c("violet"),
+        violet: { DEFAULT: c("violet"), pale: c("violet-pale"), text: c("violet-text"), light: c("violet-light") },
         ok: { DEFAULT: c("ok"), bg: c("ok-bg") },
         warn: { DEFAULT: c("warn"), bg: c("warn-bg") },
         err: { DEFAULT: c("err"), bg: c("err-bg") },

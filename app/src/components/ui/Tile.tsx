@@ -55,7 +55,7 @@ export function Band({
   labelledBy?: string;
   className?: string;
 }) {
-  const fill = { beige: "bg-beige", stone: "bg-stone", ink: "on-ink bg-ink text-stone" }[tone];
+  const fill = { beige: "bg-beige", stone: "bg-stone", ink: "on-ink grain bg-ink text-stone" }[tone];
   return (
     <section id={id} aria-labelledby={labelledBy} className={`${fill} ${className}`}>
       <div className="mx-auto max-w-[1440px] px-[clamp(16px,4vw,64px)] py-16 md:py-24">{children}</div>

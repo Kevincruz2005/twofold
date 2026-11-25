@@ -25,7 +25,10 @@
 
   --peach: #ffd7c2;
   --mint: #cdefd9;
-  --violet: #5f5de7;
+  --violet: #5f5de7; /* Reactive: the Lasna line, ring and pulses */
+  --violet-pale: #eeedfd;
+  --violet-text: #4543c4;
+  --violet-light: #a9a8f5; /* violet on the ink band */
 
   --ok: #0f6b3a;
   --ok-bg: #e3f5ea;
@@ -35,6 +38,9 @@
   --err-bg: #fdecea;
 
   --focus: #343433;
+
+  /* paper grain: a faint noise laid over the hero, the ink bands and the sheets */
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .2 0 0 0 0 .2 0 0 0 0 .2 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -235,4 +241,23 @@ h3 {
 }
 .doc tr:last-child td {
   border-bottom: 0;
+}
+
+/* Paper grain on a section: add the class; children stay above it. Decorative, so it never takes a click. */
+.grain {
+  position: relative;
+  isolation: isolate;
+}
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--grain);
+  opacity: 0.05;
+}
+.on-ink.grain::before {
+  filter: invert(1);
+  opacity: 0.07;
 }
