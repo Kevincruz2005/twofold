@@ -26,8 +26,10 @@ import { usdc } from "./lib/twofold.js";
 import {
   originId,
   verify,
+  recountGifts,
   verifyChallenges,
   type ChallengeRec,
+  type Gift,
   type Check,
   type MatchTx,
   type OriginLog,
@@ -39,7 +41,7 @@ import {
 const abi = parseAbi([
   "struct WatchTarget { uint256 chainId; address token; address cause; }",
   "struct PledgeConfig { address payoutCause; uint16 ratioBps; uint256 perGiftCap; uint256 periodCap; uint32 periodLength; uint256 totalCap; uint64 endTime; uint256 minGift; bool circleOnly; uint256 perDonorCap; WatchTarget[] watch; string metadataURI; }",
-  "struct ChallengeConfig { address payoutCause; uint256 goal; uint256 grant; uint64 deadline; uint256 minGift; WatchTarget[] watch; string metadataURI; }",
+  "struct ChallengeConfig { address payoutCause; uint256 goal; uint256 grant; uint64 deadline; uint256 minGift; uint256 maxPerDonor; uint32 minDonors; bool circleOnly; address[] circle; WatchTarget[] watch; string metadataURI; }",
   "event PledgeCreated(address indexed pledge, address indexed matcher, PledgeConfig config)",
   "event Matched(bytes32 indexed key, uint256 indexed originChainId, address indexed donor, address token, uint256 originTxHash, uint256 originLogIndex, uint256 giftAmount, uint256 matchAmount, uint256 periodStart, uint256 periodSpent, uint256 totalSpent)",
   "event MatchSkipped(bytes32 indexed key, uint256 indexed originChainId, address indexed donor, uint256 originTxHash, uint256 originLogIndex, uint256 giftAmount, uint8 reason)",
@@ -333,8 +335,14 @@ async function collectChallenges(v: Version): Promise<(ChallengeRec & { createdT
   const out: (ChallengeRec & { createdTx: Hex })[] = [];
   const created = await logs(base, v.challengeFactory, BigInt(v.challengeFactoryBlock), o.baseSepolia.logsRange);
   const sponsors = new Set<string>();
-  const cfgs: { ch: ChallengeRec & { createdTx: Hex }; block: bigint; minGift: bigint; watch: RulesRec["watch"] }[] =
-    [];
+  const cfgs: {
+    ch: ChallengeRec & { createdTx: Hex };
+    block: bigint;
+    minGift: bigint;
+    circleOnly: boolean;
+    circle: Address[];
+    watch: RulesRec["watch"];
+  }[] = [];
   for (const l of created) {
     const ev = decode(l);
     if (ev?.eventName !== "ChallengeCreated" || !l.transactionHash || l.blockNumber === null) continue;
@@ -349,11 +357,15 @@ async function collectChallenges(v: Version): Promise<(ChallengeRec & { createdT
         grant: cfg.grant,
         unlocks: [],
         deadline: Number(cfg.deadline),
+        maxPerDonor: cfg.maxPerDonor,
+        minDonors: cfg.minDonors,
         expiries: [],
         createdTx: l.transactionHash,
       },
       block: l.blockNumber,
       minGift: cfg.minGift,
+      circleOnly: cfg.circleOnly,
+      circle: [...cfg.circle],
       watch: cfg.watch.map((w) => ({ chainId: Number(w.chainId), token: w.token, cause: w.cause })),
     });
   }
@@ -364,7 +376,7 @@ async function collectChallenges(v: Version): Promise<(ChallengeRec & { createdT
     BigInt(v.challengeFactoryBlock),
     o.baseSepolia.logsRange,
   );
-  for (const { ch, block, minGift, watch } of cfgs) {
+  for (const { ch, block, minGift, circleOnly, circle, watch } of cfgs) {
     for (const l of evs) {
       if (getAddress(l.address) !== getAddress(ch.address)) continue;
       const ev = decode(l);
@@ -380,22 +392,20 @@ async function collectChallenges(v: Version): Promise<(ChallengeRec & { createdT
       const t = await baseTx(u.tx);
       ch.unlockTx = t.matchTx;
       const from = Number((await base.getBlock({ blockNumber: block })).timestamp);
-      ch.recount = await recount(watch, minGift, from, t.time, sponsors);
+      const gifts = await recount(watch, from, t.time, sponsors);
+      const r = recountGifts(gifts, { minGift, maxPerDonor: ch.maxPerDonor ?? 0n, circleOnly, circle });
+      ch.recount = r.raised;
+      ch.recountDonors = r.donors;
     }
     out.push(ch);
   }
   return out;
 }
 
-/** USDC sent to the watched causes between two times, by senders that never count, gifts >= minGift only. */
-async function recount(
-  watch: RulesRec["watch"],
-  minGift: bigint,
-  from: number,
-  to: number,
-  sponsors: Set<string>,
-): Promise<bigint> {
-  let sum = 0n;
+/** Transfers to the watched causes between two times, by senders that never count (the rules are applied later). */
+async function recount(watch: RulesRec["watch"], from: number, to: number, sponsors: Set<string>): Promise<Gift[]> {
+  const gifts: Gift[] = [];
+  const times = new Map<string, number>();
   for (const w of watch) {
     const oc = chainById.get(w.chainId);
     if (!oc) continue;
@@ -418,15 +428,21 @@ async function recount(
           sender === "0x0000000000000000000000000000000000000000" ||
           sender === getAddress(w.cause) ||
           allMatchersAndPledges.has(sender) ||
-          sponsors.has(sender) ||
-          value < minGift
+          sponsors.has(sender)
         )
           continue;
-        sum += value;
+        const bn = l.blockNumber ?? 0n;
+        const key = `${w.chainId}:${bn}`;
+        let time = times.get(key);
+        if (time === undefined) {
+          time = Number((await client.getBlock({ blockNumber: bn })).timestamp);
+          times.set(key, time);
+        }
+        gifts.push({ from: sender, value, time, chainId: w.chainId, logIndex: l.logIndex ?? 0 });
       }
     }
   }
-  return sum;
+  return gifts;
 }
 
 const results: Collected[] = [];

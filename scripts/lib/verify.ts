@@ -297,10 +297,57 @@ export interface ChallengeRec {
    * logs, independently of the reactive contract (I-15).
    */
   recount?: bigint;
+  /** Distinct donors with a counted gift in the recount (I-15 needs at least `minDonors`). */
+  recountDonors?: number;
+  /** Donor rules from ChallengeCreated: ceiling per donor (0 = none) and distinct donors needed (default 1). */
+  maxPerDonor?: bigint;
+  minDonors?: number;
   /** The challenge's deadline (unix seconds) and the reactive contract's grace after it (I-16). */
   deadline?: number;
   /** ChallengeExpired events with their Base Sepolia transaction and block time (I-16: at most one, never early). */
   expiries?: { tx: Hex; time: number; matchTx?: MatchTx }[];
+}
+
+/** One origin-chain Transfer to a watched cause, already stripped of senders that never count. */
+export interface Gift {
+  from: Address;
+  value: bigint;
+  /** Block timestamp (unix seconds), chain id and log index: the order the ceiling is applied in. */
+  time: number;
+  chainId: number;
+  logIndex: number;
+}
+
+/**
+ * Recounts what a challenge should have counted, from origin logs alone: gifts below `minGift` are dust, `circleOnly`
+ * drops senders outside `circle`, and each sender counts only up to `maxPerDonor` in total across chains.
+ * Gifts are ordered by (time, chainId, logIndex), which is only approximate across chains (Lasna orders by when it saw
+ * each log), so the sender who crosses the ceiling can differ by up to one `maxPerDonor` in the total: callers compare
+ * the reactive contract's number with that tolerance.
+ */
+export function recountGifts(
+  gifts: Gift[],
+  rules: { minGift: bigint; maxPerDonor: bigint; circleOnly: boolean; circle: Address[] },
+): { raised: bigint; donors: number } {
+  const circle = new Set(rules.circle.map((a) => getAddress(a)));
+  const per = new Map<string, bigint>();
+  let raised = 0n;
+  const ordered = [...gifts].sort((a, b) => a.time - b.time || a.chainId - b.chainId || a.logIndex - b.logIndex);
+  for (const g of ordered) {
+    const from = getAddress(g.from);
+    if (g.value < rules.minGift) continue;
+    if (rules.circleOnly && !circle.has(from)) continue;
+    const prior = per.get(from) ?? 0n;
+    let part = g.value;
+    if (rules.maxPerDonor > 0n) {
+      const room = rules.maxPerDonor > prior ? rules.maxPerDonor - prior : 0n;
+      if (part > room) part = room;
+    }
+    if (part === 0n) continue;
+    per.set(from, prior + part);
+    raised += part;
+  }
+  return { raised, donors: per.size };
 }
 
 /** Seconds after the deadline before a challenge may expire (TwofoldChallenge.LATE_GRACE). */
@@ -313,7 +360,7 @@ export function verifyChallenges(challenges: ChallengeRec[], callbackProxy: Addr
   const I14 = c("I-14", "the only USDC movement in an unlock is transferFrom(sponsor → payoutCause, grant)");
   const I15 = c(
     "I-15",
-    "an unlocked challenge's goal is met by gifts recounted from origin chains, independently of Lasna",
+    "an unlocked challenge's goal and donor count are met by gifts recounted from origin chains, applying the donor rules, independently of Lasna",
   );
   const I16 = c(
     "I-16",
@@ -360,7 +407,19 @@ export function verifyChallenges(challenges: ChallengeRec[], callbackProxy: Addr
     I15.checked++;
     if (u.raised < ch.goal) I15.failures.push(`${tag}: reported raised ${u.raised} < goal ${ch.goal}`);
     if (ch.recount === undefined) I15.failures.push(`${tag}: origin recount unavailable`);
-    else if (ch.recount < ch.goal) I15.failures.push(`${tag}: origin recount ${ch.recount} < goal ${ch.goal}`);
+    else {
+      if (ch.recount < ch.goal) I15.failures.push(`${tag}: origin recount ${ch.recount} < goal ${ch.goal}`);
+      const need = ch.minDonors ?? 1;
+      if (ch.recountDonors !== undefined && ch.recountDonors < need)
+        I15.failures.push(`${tag}: origin recount found ${ch.recountDonors} donors, the challenge needs ${need}`);
+      // Cross-chain order is approximate, so the ceiling can fall on a different gift: allow one maxPerDonor of drift.
+      const slack = ch.maxPerDonor ?? 0n;
+      const gap = u.raised > ch.recount ? u.raised - ch.recount : ch.recount - u.raised;
+      if (slack > 0n && gap > slack)
+        I15.failures.push(
+          `${tag}: reported raised ${u.raised} differs from the origin recount ${ch.recount} by ${gap}`,
+        );
+    }
   }
   return [I13, I14, I15, I16];
 }

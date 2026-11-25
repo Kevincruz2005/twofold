@@ -4,6 +4,8 @@ import {
   originId,
   verify,
   verifyChallenges,
+  recountGifts,
+  type Gift,
   LATE_GRACE,
   type ChallengeRec,
   type MatchTx,
@@ -269,5 +271,77 @@ describe("verifyChallenges", () => {
     ).toHaveLength(1);
     expect(fails({ ...expired, deadline: undefined })).toHaveLength(1);
     expect(fails({ ...good, deadline, expiries: expired.expiries })).toHaveLength(1);
+  });
+});
+
+describe("recountGifts and the donor rules (I-15)", () => {
+  const SPONSOR: Address = "0x00000000000000000000000000000000000000e5";
+  const A = "0x00000000000000000000000000000000000000a1" as const;
+  const B = "0x00000000000000000000000000000000000000b2" as const;
+  const C = "0x00000000000000000000000000000000000000c3" as const;
+  const open = { minGift: 1_000_000n, maxPerDonor: 0n, circleOnly: false, circle: [] as `0x${string}`[] };
+  const gift = (from: `0x${string}`, value: bigint, time: number, chainId = 1, logIndex = 0): Gift => ({
+    from,
+    value,
+    time,
+    chainId,
+    logIndex,
+  });
+
+  it("drops dust and counts distinct donors", () => {
+    const r = recountGifts([gift(A, 5_000_000n, 1), gift(A, 500_000n, 2), gift(B, 2_000_000n, 3)], open);
+    expect(r).toEqual({ raised: 7_000_000n, donors: 2 });
+  });
+
+  it("clips each donor at the ceiling across chains, in time order", () => {
+    const rules = { ...open, maxPerDonor: 4_000_000n };
+    const r = recountGifts(
+      [
+        gift(A, 3_000_000n, 1, 11155111),
+        gift(A, 3_000_000n, 2, 84532),
+        gift(A, 9_000_000n, 3, 1301),
+        gift(B, 1_000_000n, 4),
+      ],
+      rules,
+    );
+    expect(r).toEqual({ raised: 5_000_000n, donors: 2 });
+  });
+
+  it("orders ties by chain id then log index", () => {
+    const rules = { ...open, maxPerDonor: 4_000_000n };
+    const early = recountGifts(
+      [gift(A, 3_000_000n, 5, 2), gift(B, 3_000_000n, 5, 1), gift(A, 3_000_000n, 5, 1, 7)],
+      rules,
+    );
+    expect(early).toEqual({ raised: 7_000_000n, donors: 2 });
+  });
+
+  it("circle-only ignores everyone outside the circle", () => {
+    const rules = { ...open, circleOnly: true, circle: [A, B] };
+    const r = recountGifts([gift(A, 2_000_000n, 1), gift(C, 50_000_000n, 2), gift(B, 1_000_000n, 3)], rules);
+    expect(r).toEqual({ raised: 3_000_000n, donors: 2 });
+  });
+
+  const rec: ChallengeRec = {
+    address: "0x00000000000000000000000000000000000000d4",
+    sponsor: SPONSOR,
+    payoutCause: CAUSE,
+    goal: 3_000_000n,
+    grant: 3_000_000n,
+    unlocks: [{ tx: "0xaa", raised: 3_000_000n }],
+    unlockTx: { to: PROXY, usdcTransfers: [{ from: SPONSOR, to: CAUSE, value: 3_000_000n }] },
+    recount: 3_000_000n,
+  };
+  const fails = (ch: ChallengeRec) => verifyChallenges([ch], PROXY).flatMap((k) => k.failures);
+
+  it("fails when the recount found fewer distinct donors than required", () => {
+    expect(fails({ ...rec, minDonors: 3, recountDonors: 3 })).toEqual([]);
+    expect(fails({ ...rec, minDonors: 3, recountDonors: 1 })).toHaveLength(1);
+  });
+
+  it("allows one maxPerDonor of drift between the reported raised and the recount, no more", () => {
+    const withCap = { ...rec, maxPerDonor: 1_000_000n, minDonors: 1, recountDonors: 2 };
+    expect(fails({ ...withCap, unlocks: [{ tx: "0xaa", raised: 4_000_000n }] })).toEqual([]);
+    expect(fails({ ...withCap, unlocks: [{ tx: "0xaa", raised: 4_500_000n }] })).toHaveLength(1);
   });
 });
