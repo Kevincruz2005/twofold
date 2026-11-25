@@ -217,14 +217,14 @@ contract can trigger a payment; the pledge re-checks every rule, so the Lasna mi
 **Limits:** USDC only; native ETH gifts emit no log and aren't seen; an owed gift expires after 14 days; gifts during a pause
 are not matched later; a cause colluding with a donor, or recycling its own funds, can fake gifts: for matching the caps bound
 the loss, but a challenge grant has no cap, so one donor can unlock it (offer challenges only to causes you trust); testnets
-only, not audited.
+only, not yet externally audited.
 
 ## Run it
 
 ```bash
 pnpm install
 cd contracts && forge build && forge test          # 320 tests (99.7% line coverage): unit, fuzz, invariant, e2e simulator, gas
-cd .. && pnpm --filter app dev                      # http://localhost:3000 — /tour, /proof, /new, /new/challenge, /me
+cd .. && pnpm --filter app dev                      # http://localhost:3000 — /tour, /proof, /new, /new/challenge, /dashboard
 pnpm verify                                         # re-check every invariant on chain → deployments/verification-report.md
 
 # with testnet keys in .env (never committed)

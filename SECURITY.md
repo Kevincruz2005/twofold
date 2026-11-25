@@ -83,7 +83,7 @@ challenges, or a round-trip guard on the cause's outgoing transfers.
 
 **Other known limits (not defended).** Round-trip giving through a third address cannot be told apart from real giving on
 chain; for matching, caps bound the damage. Gifts made while a pledge is paused are
-not matched later (by design). A gift sent in the same block as a pledge's creation may be missed if Lasna had not yet
+not matched later (by design). Lasna holds at most 16 gifts per promise while it waits for a refill; more are dropped (and logged). A gift sent in the same block as a pledge's creation may be missed if Lasna had not yet
 subscribed. More than 5 pledges on one cause all low on gas in the same moment drop that gift for the extra ones
 (`HeldGiftDropped`, ADR-022).
 
@@ -110,4 +110,4 @@ The repository also builds with zero `forge lint` warnings; every suppression ha
 - `pnpm verify` re-derives every invariant above from public RPCs and writes `deployments/verification-report.md`.
 - `forge test` runs the whole suite in about two seconds.
 
-Report a problem by opening an issue. This is testnet software from a hackathon and has not been audited.
+Report a problem by opening an issue. This is testnet software and is not yet externally audited.
