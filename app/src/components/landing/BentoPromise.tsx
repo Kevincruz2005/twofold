@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CoinPair, CoinRing, CoinStack, DotField, Sliders, WalletCoin } from "@/components/illustrations";
 import { Band, SectionHeading, Tile } from "@/components/ui/Tile";
-import { Reveal } from "./Reveal";
+import { Unfold } from "@/components/motion/Unfold";
 
 function Card({
   title,
@@ -35,7 +35,7 @@ function Card({
 export function BentoPromise() {
   return (
     <Band tone="beige" labelledBy="promise-h">
-      <Reveal className="flex flex-col gap-10">
+      <Unfold className="flex flex-col gap-10">
         <div data-reveal>
           <SectionHeading kicker="What you can promise" id="promise-h">
             Three promises, one habit: say it once.
@@ -65,7 +65,7 @@ export function BentoPromise() {
             Donors just send USDC. The cause changes nothing.
           </Card>
         </div>
-      </Reveal>
+      </Unfold>
     </Band>
   );
 }

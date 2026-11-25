@@ -4,7 +4,7 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Logo } from "./Logo";
+import { TwinMark } from "./motion/TwinMark";
 import { buttonClass } from "./ui/Button";
 import { TestnetChip } from "./ui/Chip";
 
@@ -81,9 +81,9 @@ export function SiteHeader() {
       >
         <Link
           href="/"
-          className="flex items-center gap-2 font-display text-[22px] font-medium tracking-[-0.02em] text-ink"
+          className="group flex items-center gap-2 font-display text-[22px] font-medium tracking-[-0.02em] text-ink"
         >
-          <Logo />
+          <TwinMark />
           Twofold
         </Link>
         <ul className="hidden items-center gap-8 text-sm font-medium lg:flex">

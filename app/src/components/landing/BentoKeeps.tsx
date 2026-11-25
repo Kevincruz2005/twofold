@@ -2,7 +2,7 @@ import { Clock, Coin, Lanes, Switches } from "@/components/illustrations";
 import { Band, SectionHeading, Tile } from "@/components/ui/Tile";
 import { TxLink } from "@/components/ui/TxLink";
 import { explorerTx, tourChapters } from "@/lib/tour";
-import { Reveal } from "./Reveal";
+import { Unfold } from "@/components/motion/Unfold";
 
 /** The recorded owed → refilled run from /tour: a dashed coin, then the same gift paid. Real transactions. */
 function OwedLedger() {
@@ -37,7 +37,7 @@ function OwedLedger() {
 export function BentoKeeps() {
   return (
     <Band tone="ink" labelledBy="keeps-h">
-      <Reveal className="flex flex-col gap-10">
+      <Unfold className="flex flex-col gap-10">
         <div data-reveal>
           <SectionHeading kicker="It keeps itself" id="keeps-h">
             If you run short, the promise waits for you.
@@ -90,7 +90,7 @@ export function BentoKeeps() {
             </Tile>
           </div>
         </div>
-      </Reveal>
+      </Unfold>
     </Band>
   );
 }

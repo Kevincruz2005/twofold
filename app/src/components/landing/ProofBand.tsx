@@ -5,7 +5,7 @@ import { Band, SectionHeading } from "@/components/ui/Tile";
 import { CodeBox } from "./CodeBox";
 import { CountUp } from "./CountUp";
 import { ProofReceipts } from "./ProofReceipts";
-import { Reveal } from "./Reveal";
+import { Unfold } from "@/components/motion/Unfold";
 
 /** The committed report, read when the page is built (the daily CI report refreshes it). */
 function report(): string {
@@ -13,11 +13,11 @@ function report(): string {
   return existsSync(p) ? readFileSync(p, "utf8") : "";
 }
 
-function Stat({ value, label, suffix }: { value?: number; label: string; suffix?: string }) {
+function Stat({ value, label, suffix, twin }: { value?: number; label: string; suffix?: string; twin?: boolean }) {
   return (
     <div className="flex flex-col gap-1">
       <p className="font-sans text-[clamp(44px,5vw,72px)] font-light leading-none tracking-[-0.05em] text-ink">
-        {value === undefined ? "—" : <CountUp value={value} />}
+        {value === undefined ? "—" : <CountUp value={value} twin={twin} />}
         {value !== undefined && suffix && (
           <span className="ml-1 text-[0.4em] tracking-normal text-muted">{suffix}</span>
         )}
@@ -32,13 +32,13 @@ export function ProofBand() {
   const s = reportStats(report());
   return (
     <Band tone="stone" labelledBy="proof-h">
-      <Reveal className="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+      <Unfold className="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
         <div data-reveal className="flex flex-col gap-8">
           <SectionHeading kicker="Proof" id="proof-h">
             Don&apos;t trust it. Check it.
           </SectionHeading>
           <div className="grid grid-cols-3 gap-4">
-            <Stat value={s.matches} label="matches re-checked on chain" />
+            <Stat value={s.matches} twin label="matches re-checked on chain" />
             <Stat value={s.medianSeconds} suffix="s" label="median gift to match" />
             <Stat
               value={s.total ? s.passing : undefined}
@@ -54,7 +54,7 @@ export function ProofBand() {
         <div data-reveal>
           <ProofReceipts />
         </div>
-      </Reveal>
+      </Unfold>
     </Band>
   );
 }

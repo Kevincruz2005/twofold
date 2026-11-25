@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useRef } from "react";
+import { usePulse } from "./motion/usePulse";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, DrawSVGPlugin);
 
@@ -32,9 +33,10 @@ export function TourPath({ from, to = "Match on Base" }: { from: string; to?: st
     },
     { scope: ref },
   );
+  usePulse(ref);
   const nodes = [
     { x: 70, fill: "var(--gold)", label: from },
-    { x: 300, fill: "var(--white)", label: "Reactive on Lasna" },
+    { x: 300, fill: "var(--violet)", label: "Reactive on Lasna" },
     { x: 530, fill: "var(--sky)", label: to },
   ];
   return (

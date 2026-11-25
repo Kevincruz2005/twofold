@@ -8,10 +8,10 @@ import { useRef, type ReactNode } from "react";
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /**
- * Children marked `data-reveal` rise and fade in, staggered, when the block scrolls into view. Content is visible without
- * JavaScript and under reduced motion (the animation only runs when the visitor has not asked for less motion).
+ * Twofold's entrance: children marked `data-reveal` swing down from a top hinge, like a folded sheet opening, staggered,
+ * when the block scrolls into view. Content is visible without JavaScript and under reduced motion.
  */
-export function Reveal({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Unfold({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useGSAP(
     () => {
@@ -19,8 +19,11 @@ export function Reveal({ children, className = "" }: { children: ReactNode; clas
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.from("[data-reveal]", {
           opacity: 0,
-          y: 28,
-          duration: 0.7,
+          rotateX: -70,
+          y: 10,
+          transformOrigin: "50% 0%",
+          transformPerspective: 900,
+          duration: 0.6,
           ease: "power3.out",
           stagger: 0.08,
           scrollTrigger: { trigger: ref.current, start: "top 85%", once: true },
