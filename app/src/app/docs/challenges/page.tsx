@@ -48,7 +48,7 @@ export default function Challenges() {
       <p>
         Matching gifts are different: each gift triggers only a capped match, so the loss is bounded. The grant itself
         can only ever go to the cause the sponsor chose; the risk is paying for a raise that did not really happen.
-        Gifts from sponsors, matchers, the cause itself and the zero address never count.
+        Gifts from sponsors, promise contracts, the cause itself and the zero address never count.
       </p>
     </>
   );

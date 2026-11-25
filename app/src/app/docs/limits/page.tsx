@@ -100,7 +100,7 @@ export default function Limits() {
             </tr>
             <tr>
               <td>A sponsor gives to their own cause to drain another sponsor</td>
-              <td>Matchers, pledges and sponsors are excluded on Lasna and again on Base.</td>
+              <td>Sponsors and promise contracts are excluded on Lasna and again on Base.</td>
             </tr>
             <tr>
               <td>Spam dust transfers</td>
