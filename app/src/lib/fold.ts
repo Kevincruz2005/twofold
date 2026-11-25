@@ -1,4 +1,4 @@
-import type { GiftKind } from "./feed";
+import type { GiftEvent, GiftKind } from "./feed";
 
 /** Pure maths for the hero belt: where each sheet is, how far it has unfolded and how it is lit. No DOM, no time. */
 
@@ -55,7 +55,7 @@ export function shading(theta: number, p: number) {
   const a = (Math.abs(theta) * Math.PI) / 180;
   return {
     front: 0.32 * Math.sin(a) ** 1.4,
-    back: 0.1 + 0.18 * (1 - Math.abs(theta) / 180),
+    back: 0.04 + 0.16 * (1 - Math.abs(theta) / 180),
     /** 0..1 position of the white streak across the front; it crosses once between p = 0.3 and 0.8. */
     streak: clamp((p - 0.3) / 0.5),
     crease: p > 0,
@@ -76,3 +76,10 @@ export function counterIndex(ps: readonly number[]): number {
   });
   return best >= 0 ? best : ps.indexOf(Math.max(...ps));
 }
+
+/** What the fold maths needs to know about an event. */
+export const sheetStateOf = (e: GiftEvent): SheetState => ({
+  kind: e.kind,
+  paidLater: e.matches.some((m) => m.paidLaterTx),
+  unlocked: e.challenge?.unlocked,
+});
