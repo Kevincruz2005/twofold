@@ -72,8 +72,17 @@ shared operating cost, not a risk to sponsors' funds. Mitigations in place: dust
 limits who can trigger matches, and reserves are monitored by `status.ts` and every soak round. A production deployment
 would add per-pledge fees or fund the reactive contract per cause.
 
-**Known limits (not defended).** Collusion between a donor and a sponsor's friends, or round-trip giving through a third
-address, cannot be told apart from real giving on chain; caps bound the damage. Gifts made while a pledge is paused are
+**Fake raises on challenge grants (not defended).** Lasna can only see that USDC arrived at the cause's address, not whether
+the donors were real. A cause colluding with a donor, or recycling its own funds (send in from wallet A, move it back out),
+can reach a challenge's goal and unlock the whole grant. For matching gifts the caps bound the loss, because each fake gift
+only triggers a capped match; a challenge grant has no such cap, so one donor can supply the whole goal. The grant can still
+only go to the cause the sponsor chose; the risk is paying for a raise that did not happen. The app and the docs say so, and
+sponsors should offer challenges only to causes they trust. Possible mitigations, not built: a per-donor ceiling with a
+minimum number of distinct donors (cheap for a determined cause to get around with free wallets), circle mode for
+challenges, or a round-trip guard on the cause's outgoing transfers.
+
+**Other known limits (not defended).** Round-trip giving through a third address cannot be told apart from real giving on
+chain; for matching, caps bound the damage. Gifts made while a pledge is paused are
 not matched later (by design). A gift sent in the same block as a pledge's creation may be missed if Lasna had not yet
 subscribed. More than 5 pledges on one cause all low on gas in the same moment drop that gift for the extra ones
 (`HeldGiftDropped`, ADR-022).

@@ -210,8 +210,9 @@ funds leave a sponsor's wallet only as a capped payment to their own fixed cause
 contract can trigger a payment; the pledge re-checks every rule, so the Lasna mirror is an optimisation, not an authority.
 
 **Limits:** USDC only; native ETH gifts emit no log and aren't seen; an owed gift expires after 14 days; gifts during a pause
-are not matched later; collusion or round-trip giving can't be told apart from real giving (caps bound it); testnets only,
-not audited.
+are not matched later; a cause colluding with a donor, or recycling its own funds, can fake gifts: for matching the caps bound
+the loss, but a challenge grant has no cap, so one donor can unlock it (offer challenges only to causes you trust); testnets
+only, not audited.
 
 ## Run it
 
