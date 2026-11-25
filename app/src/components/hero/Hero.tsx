@@ -14,8 +14,8 @@ export function Hero() {
           <span className="font-normal">folded into two.</span>
         </h1>
         <p className="max-w-[34rem] text-pretty text-[clamp(15px,1.15vw,18px)] leading-[1.55] text-body">
-          Promise once to match a cause. When a USDC gift arrives on Ethereum, Base or Unichain Sepolia, Reactive asks
-          your promise to match it, and it pays from your wallet. Testnet, unaudited.
+          Promise once to match a cause. When a USDC gift arrives on Ethereum, Base or Unichain, Reactive asks your
+          promise to match it, and it pays from your wallet. Live on testnets, unaudited.
         </p>
         <div className="mt-1 flex flex-wrap gap-3">
           <Button href="/new">Make a promise</Button>
