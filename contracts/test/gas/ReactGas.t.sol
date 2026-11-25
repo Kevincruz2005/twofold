@@ -165,7 +165,7 @@ contract ReactGasTest is ReactiveFixture {
         assertLt(_measureLog(l, "Matched feedback gas ="), BUDGET);
     }
 
-    // ---- v2 held-gift paths (ADR-022) -------------------------------------------------------------------------
+    // ---- held-gift paths -------------------------------------------------------------------------
 
     /// @dev Marks pledge `p` short on gas (so new gifts are held instead of sent).
     function _gasLow(address p) internal {

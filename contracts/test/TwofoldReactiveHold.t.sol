@@ -6,7 +6,7 @@ import {IReactive} from "@reactive/src/interfaces/IReactive.sol";
 import {TwofoldReactive} from "src/TwofoldReactive.sol";
 import {PledgeConfig, SkipReason} from "src/lib/TwofoldTypes.sol";
 
-/// @notice v2 (ADR-022): the reactive contract holds gifts a pledge can't pay yet and sends them by itself when the
+/// @notice The reactive contract holds gifts a pledge can't pay yet and sends them by itself when the
 ///         matcher re-approves, receives USDC, tops up the tank or resumes. Nothing is lost silently.
 contract TwofoldReactiveHeldTest is ReactiveFixture {
     function setUp() public override {

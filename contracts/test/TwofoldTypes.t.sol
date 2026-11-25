@@ -48,7 +48,7 @@ contract TwofoldTypesTest is Test {
             ITwofoldEvents.GiftForwarded.selector,
             keccak256("GiftForwarded(address,bytes32,uint256,uint256,uint256,uint256)")
         );
-        // v2 (ADR-022)
+        // owed gifts and per-donor caps
         assertEq(
             ITwofoldEvents.MatchOwed.selector,
             keccak256("MatchOwed(bytes32,uint256,address,address,address,uint256,uint256,uint256,uint64)")

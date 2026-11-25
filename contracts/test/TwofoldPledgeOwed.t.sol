@@ -6,7 +6,7 @@ import {PledgeFixture} from "./utils/PledgeFixture.sol";
 import {TwofoldPledge} from "src/TwofoldPledge.sol";
 import {PledgeConfig, SkipReason} from "src/lib/TwofoldTypes.sol";
 
-/// @notice v2 (ADR-022): gifts skipped for short funds are owed and paid on a later delivery; the window, forgive,
+/// @notice Gifts skipped for short funds are owed and paid on a later delivery; the window, forgive,
 ///         pause and caps behave as specified.
 contract TwofoldPledgeOwedTest is PledgeFixture {
     uint256 internal constant TX = 0xD0E0;
@@ -189,7 +189,7 @@ contract TwofoldPledgeOwedTest is PledgeFixture {
     }
 }
 
-/// @notice v2: an optional per-donor cap per period, counted across every chain (every match settles here).
+/// @notice An optional per-donor cap per period, counted across every chain (every match settles here).
 contract TwofoldPledgeDonorCapTest is PledgeFixture {
     function setUp() public override {
         super.setUp();
@@ -249,7 +249,7 @@ contract TwofoldPledgeDonorCapTest is PledgeFixture {
     }
 }
 
-/// @notice v2: the pledge warns before its gas tank runs out, and a top-up clears the warning.
+/// @notice The pledge warns before its gas tank runs out, and a top-up clears the warning.
 contract TwofoldPledgeTankTest is PledgeFixture {
     function test_gasLowWhenTheTankCoversFewerThanFiveCallbacks() public {
         _fund(100e6, 100e6);

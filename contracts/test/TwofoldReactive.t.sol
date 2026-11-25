@@ -101,7 +101,7 @@ contract TwofoldReactiveCreationTest is ReactiveFixture {
 
     function test_pledgeCreatedSubscribesExactTuples() public {
         _createPledge(pledge, matcher, _config());
-        // 1 factory + 3 gift + feedback + approval + the matcher's refill feed (v2)
+        // 1 factory + 3 gift + feedback + approval + the matcher's refill feed
         assertEq(sys.subCount(), 7);
         _assertSub(sys.subAt(1), ETH_SEPOLIA, USDC_ETH, TRANSFER, IGNORE, uint256(uint160(causeEth)), IGNORE);
         _assertSub(sys.subAt(2), BASE_SEPOLIA, USDC_BASE, TRANSFER, IGNORE, uint256(uint160(causeBase)), IGNORE);
@@ -473,7 +473,7 @@ contract TwofoldReactiveFeedbackTest is ReactiveFixture {
         _skipped(key, SkipReason.InsufficientAllowance);
         assertTrue(rc.getMirror(pledge).needsFunds);
         _gift(3e6);
-        assertEq(sys.callbackCount(), 2, "v2: still sent, so the pledge records it as owed on-chain (ADR-022)");
+        assertEq(sys.callbackCount(), 2, "still sent, so the pledge records it as owed on-chain");
 
         _approval(matcher, pledge, 0);
         assertTrue(rc.getMirror(pledge).needsFunds, "zero approval is not a re-approval");

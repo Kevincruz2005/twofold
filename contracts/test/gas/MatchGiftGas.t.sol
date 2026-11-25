@@ -57,9 +57,9 @@ contract MatchGiftGasTest is PledgeFixture {
         assertLe(((worst + 30_000) * 3) / 2, 480_000);
     }
 
-    /// v2 worst case (ADR-022/023): the same as above, but the gift is an OWED gift being paid late (owedUntil and
+    /// Worst case: the same as above, but the gift is an OWED gift being paid late (owedUntil and
     /// owedCount cleared) under a per-donor cap (the donor's first match writes two new slots), plus the tank check.
-    function test_gasWorstCaseV2() public {
+    function test_gasWorstCaseOwedLate() public {
         PledgeConfig memory cfg = _config();
         cfg.totalCap = 5e6;
         cfg.perDonorCap = 10e6;
@@ -81,7 +81,7 @@ contract MatchGiftGasTest is PledgeFixture {
         (ok,) = proxy.deliver(address(pledge), rc, p);
         uint256 worst = before - gasleft();
         assertTrue(ok);
-        console2.log("matchGift, v2 WORST: owed paid late + per-donor first + needsFunds cleared + exhaust", worst);
+        console2.log("matchGift, WORST: owed paid late + per-donor first + needsFunds cleared + exhaust", worst);
         assertEq(pledge.owedCount(), 0);
         assertEq(uint8(pledge.status()), 2);
         assertLe(((worst + 30_000) * 3) / 2, 480_000, "1.5x the worst still fits the 480k callback gas limit");
