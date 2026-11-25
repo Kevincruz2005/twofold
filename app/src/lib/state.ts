@@ -39,7 +39,7 @@ export interface RulesView {
   endTime: number;
   minGift: bigint;
   circleOnly: boolean;
-  /** Max matched per donor per period, across chains (v2). 0 = none. */
+  /** Max matched per donor per period, across chains. 0 = none. */
   perDonorCap: bigint;
   chainIds: number[];
 }
@@ -76,7 +76,7 @@ export interface PledgeState {
   needsFunds: boolean;
   /** What the last funds skip was short of, while `needsFunds` is set. */
   fundsShortfall: "allowance" | "balance" | null;
-  /** v2: the gas tank covers fewer than 5 callbacks; new gifts are held on Lasna until a top-up. */
+  /** The gas tank covers fewer than 5 callbacks; new gifts are held on Lasna until a top-up. */
   gasLow: boolean;
   periodStart: bigint;
   periodSpent: bigint;

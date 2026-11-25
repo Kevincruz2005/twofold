@@ -7,7 +7,7 @@ export interface RulesRec {
   perGiftCap: bigint;
   periodCap: bigint;
   totalCap: bigint;
-  /** v2: max matched per donor per period, across chains (0 or absent = none). */
+  /** Max matched per donor per period, across chains (0 or absent = none). */
   perDonorCap?: bigint;
   watch: { chainId: number; token: Address; cause: Address }[];
 }
@@ -122,8 +122,8 @@ export function verify(input: VerifyInput): Report {
     8: c("I-8", "every match was delivered through the callback proxy"),
     9: c("I-9", "the pledge's USDC balance is 0"),
     10: c("I-10", "the only USDC movement in a match tx is transferFrom(matcher → payoutCause, m)"),
-    11: c("I-11", "a gift paid after being owed is paid by its owedUntil (v2)"),
-    14: c("I-14", "within each period, a donor's matches ≤ perDonorCap whenever it is set (v2)"),
+    11: c("I-11", "a gift paid after being owed is paid by its owedUntil"),
+    14: c("I-14", "within each period, a donor's matches ≤ perDonorCap whenever it is set"),
   };
   const matchers = new Set(input.pledges.map((p) => getAddress(p.matcher)));
   const pledgeSet = new Set(input.pledges.map((p) => getAddress(p.address)));
@@ -278,7 +278,7 @@ export function verify(input: VerifyInput): Report {
   return { checks, passed: checks.every((k) => k.failures.length === 0), matches, skips };
 }
 
-// ---- challenge grants (v2, ADR-024) ------------------------------------------------------------------------------
+// ---- challenge grants ------------------------------------------------------------------------------
 
 /** One challenge, as rebuilt from its factory and its own events, with an independent recount of its goal. */
 export interface ChallengeRec {

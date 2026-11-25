@@ -23,7 +23,7 @@ describe("format", () => {
     expect(usdc(20_000_000n)).toBe("20 USDC");
   });
 
-  it("states a per-donor cap in the promise (v2)", () => {
+  it("states a per-donor cap in the promise", () => {
     expect(ruleSentence({ ...demo, perDonorCap: 10_000_000n })).toBe(
       "Matches 1:1, up to $5 per gift, $20 a month and $10 per donor a month, from anyone, on Ethereum, Base and Unichain (testnets).",
     );

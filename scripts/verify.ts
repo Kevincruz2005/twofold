@@ -36,8 +36,6 @@ import {
   type RulesRec,
 } from "./lib/verify.js";
 
-const V1_CONFIG =
-  "(address payoutCause, uint16 ratioBps, uint256 perGiftCap, uint256 periodCap, uint32 periodLength, uint256 totalCap, uint64 endTime, uint256 minGift, bool circleOnly, (uint256 chainId, address token, address cause)[] watch, string metadataURI)";
 const abi = parseAbi([
   "struct WatchTarget { uint256 chainId; address token; address cause; }",
   "struct PledgeConfig { address payoutCause; uint16 ratioBps; uint256 perGiftCap; uint256 periodCap; uint32 periodLength; uint256 totalCap; uint64 endTime; uint256 minGift; bool circleOnly; uint256 perDonorCap; WatchTarget[] watch; string metadataURI; }",
@@ -58,12 +56,6 @@ const abi = parseAbi([
   "event Transfer(address indexed from, address indexed to, uint256 value)",
   "function balanceOf(address) view returns (uint256)",
 ]);
-/** v1 events carry the old config layout (no perDonorCap), so they have their own signatures. */
-const abiV1 = parseAbi([
-  `event PledgeCreated(address indexed pledge, address indexed matcher, ${V1_CONFIG} config)`,
-  `event ConfigUpdated(${V1_CONFIG} config)`,
-]);
-
 const outPath = (() => {
   const i = process.argv.indexOf("--out");
   return i > 0 && process.argv[i + 1] ? process.argv[i + 1]! : "deployments/verification-report.md";
@@ -76,9 +68,8 @@ const baseUsdc = d.baseSepolia.usdc;
 const base = createPublicClient({ chain: baseSepolia, transport: http(o.baseSepolia.logsRpc) }) as PublicClient;
 const las = createPublicClient({ chain: lasna, transport: http() }) as PublicClient;
 
-/** A deployment generation: v2 at the top of testnet.json, earlier ones under `previous`. */
+/** The deployment recorded at the top of testnet.json. */
 interface Version {
-  label: string;
   factory: Address;
   factoryBlock: number;
   reactive: Address;
@@ -89,24 +80,21 @@ interface Version {
 const deployedAt = z.object({ address, block: z.number().int() }).passthrough();
 const versionSchema = z
   .object({
-    version: z.string(),
     lasna: z.object({ TwofoldReactive: deployedAt }).passthrough(),
     baseSepolia: z.object({ TwofoldFactory: deployedAt, TwofoldChallengeFactory: deployedAt.optional() }).passthrough(),
   })
   .passthrough();
-const current = versionSchema.parse({ version: (d as { version?: string }).version ?? "current", ...d });
+const parsed = versionSchema.parse(d);
 const versions: Version[] = [
-  current,
-  ...z.array(versionSchema).parse((d as { previous?: unknown }).previous ?? []),
-].map((v) => ({
-  label: v.version,
-  factory: v.baseSepolia.TwofoldFactory.address,
-  factoryBlock: v.baseSepolia.TwofoldFactory.block,
-  reactive: v.lasna.TwofoldReactive.address,
-  reactiveBlock: v.lasna.TwofoldReactive.block,
-  challengeFactory: v.baseSepolia.TwofoldChallengeFactory?.address,
-  challengeFactoryBlock: v.baseSepolia.TwofoldChallengeFactory?.block,
-}));
+  {
+    factory: parsed.baseSepolia.TwofoldFactory.address,
+    factoryBlock: parsed.baseSepolia.TwofoldFactory.block,
+    reactive: parsed.lasna.TwofoldReactive.address,
+    reactiveBlock: parsed.lasna.TwofoldReactive.block,
+    challengeFactory: parsed.baseSepolia.TwofoldChallengeFactory?.address,
+    challengeFactoryBlock: parsed.baseSepolia.TwofoldChallengeFactory?.block,
+  },
+];
 
 async function logs(client: PublicClient, addr: Address | Address[], from: bigint, range: bigint) {
   const head = await client.getBlockNumber();
@@ -118,16 +106,13 @@ async function logs(client: PublicClient, addr: Address | Address[], from: bigin
   return out;
 }
 
-/** Decodes with the v2 ABI, then the v1 one (old config layout). */
+/** Decodes a log with the ABI above; undefined for events this script does not read. */
 function decode(l: { data: Hex; topics: [Hex, ...Hex[]] | [] }) {
-  for (const a of [abi, abiV1] as const) {
-    try {
-      return decodeEventLog({ abi: a, data: l.data, topics: l.topics });
-    } catch {
-      // try the next layout
-    }
+  try {
+    return decodeEventLog({ abi, data: l.data, topics: l.topics });
+  } catch {
+    return undefined;
   }
-  return undefined;
 }
 
 function rulesOf(cfg: {
@@ -158,7 +143,7 @@ const usdcByChain: Record<number, Address> = {
 };
 type MatchedEv = Extract<PledgeEvent, { kind: "Matched" }>;
 
-/** Everything one version's report needs. */
+/** Everything the report needs. */
 interface Collected {
   version: Version;
   pledges: PledgeRec[];
@@ -171,11 +156,11 @@ interface Collected {
   challenges: (ChallengeRec & { createdTx: Hex })[];
 }
 
-/** Every matcher and pledge across versions: their transfers never count toward a challenge goal. */
+/** Every matcher and pledge: their transfers never count toward a challenge goal. */
 const allMatchersAndPledges = new Set<string>();
 
 async function collect(v: Version): Promise<Collected> {
-  console.error(`[${v.label}] reading PledgeCreated…`);
+  console.error(`reading PledgeCreated…`);
   const pledges: PledgeRec[] = [];
   for (const l of await logs(base, v.factory, BigInt(v.factoryBlock), o.baseSepolia.logsRange)) {
     const ev = decode(l);
@@ -192,7 +177,7 @@ async function collect(v: Version): Promise<Collected> {
     });
   }
 
-  console.error(`[${v.label}] reading events of ${pledges.length} pledges…`);
+  console.error(`reading events of ${pledges.length} pledges…`);
   const pledgeLogs = pledges.length
     ? await logs(
         base,
@@ -247,7 +232,7 @@ async function collect(v: Version): Promise<Collected> {
     if (rec) p.events.push(rec);
   }
 
-  console.error(`[${v.label}] reading GiftForwarded on Lasna…`);
+  console.error(`reading GiftForwarded on Lasna…`);
   const forwarded = new Map<string, Hex>();
   for (const l of await logs(las, v.reactive, BigInt(v.reactiveBlock), 5_000n)) {
     const ev = decode(l);
@@ -259,7 +244,7 @@ async function collect(v: Version): Promise<Collected> {
   const matchTx = new Map<string, MatchTx>();
   const giftTime = new Map<string, number>();
   const matchTime = new Map<string, number>();
-  console.error(`[${v.label}] checking origin logs and match transactions…`);
+  console.error(`checking origin logs and match transactions…`);
   for (const p of pledges) {
     p.usdcBalance = await base.readContract({ address: baseUsdc, abi, functionName: "balanceOf", args: [p.address] });
     for (const e of p.events) {
@@ -344,7 +329,7 @@ async function blockAt(client: PublicClient, time: number): Promise<bigint> {
 /** Challenges of a version, with their unlock transaction and an independent recount of the goal (I-15…I-18). */
 async function collectChallenges(v: Version): Promise<(ChallengeRec & { createdTx: Hex })[]> {
   if (!v.challengeFactory || v.challengeFactoryBlock === undefined) return [];
-  console.error(`[${v.label}] reading challenges…`);
+  console.error(`reading challenges…`);
   const out: (ChallengeRec & { createdTx: Hex })[] = [];
   const created = await logs(base, v.challengeFactory, BigInt(v.challengeFactoryBlock), o.baseSepolia.logsRange);
   const sponsors = new Set<string>();
@@ -468,13 +453,13 @@ lines.push(
 const totalMatches = results.reduce((n, r) => n + r.matches, 0);
 const totalPledges = results.reduce((n, r) => n + r.pledges.length, 0);
 lines.push(
-  `**Result: ${passed ? "all invariants hold" : "FAILURES FOUND"}.** ${results.map((r) => r.version.label).join(" + ")}: ${totalPledges} pledges, ${totalMatches} matches, ${results.flatMap((r) => r.challenges).length} challenge grants.`,
+  `**Result: ${passed ? "all invariants hold" : "FAILURES FOUND"}.** ${totalPledges} pledges, ${totalMatches} matches, ${results.flatMap((r) => r.challenges).length} challenge grants.`,
   "",
 );
 const latencies: number[] = [];
 for (const r of results) {
   lines.push(
-    `## ${r.version.label}: factory \`${r.version.factory}\` · reactive \`${r.version.reactive}\``,
+    `## Contracts: factory \`${r.version.factory}\` · reactive \`${r.version.reactive}\``,
     "",
     `${r.pledges.length} pledges, ${r.matches} matches, ${r.skips} ${r.skips === 1 ? "skip" : "skips"}.`,
     "",

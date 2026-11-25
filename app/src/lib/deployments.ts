@@ -9,7 +9,7 @@ export interface Deployments {
   reactiveBlock: bigint;
   callbackProxy: Address;
   usdc: { [chainId: number]: Address };
-  /** v2 challenge grants (ADR-024). */
+  /** Challenge grants. */
   challengeFactory: Address;
   challengeFactoryBlock: bigint;
   challengeReactive: Address;

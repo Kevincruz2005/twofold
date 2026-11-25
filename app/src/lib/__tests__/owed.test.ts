@@ -5,7 +5,7 @@ import { created, KEY_A, matched, owed, PLEDGE, simple, skipped } from "./fixtur
 
 const run = (logs: Parameters<typeof reduce>[1]) => reduce([created()], logs).get(PLEDGE)!;
 
-describe("v2 owed gifts and gas (ADR-022)", () => {
+describe("owed gifts and gas", () => {
   it("shows one owed twin for MatchOwed + MatchSkipped, labelled with the shortfall", () => {
     const p = run([owed(KEY_A, 2_000_000_000n, 110n), skipped(KEY_A, 10, 110n)]);
     expect(p.twins).toHaveLength(1);

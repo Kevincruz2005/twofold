@@ -77,10 +77,10 @@ function twinSteps(r: RecordedRun): TourStep[] {
 const stored = (r: RecordedRun | undefined): TourStep[] =>
   (r?.steps ?? []).map((s) => ({ what: s.what, chain: s.chain as TourStep["chain"], tx: s.tx }));
 
-/** The judge tour: each v2 claim, the run that proves it, every transaction in order. Static, from testnet.json. */
+/** The judge tour: each claim, the run that proves it, every transaction in order. Static, from testnet.json. */
 export function tourChapters(): TourChapter[] {
   const out: TourChapter[] = [];
-  const two = ["v2-two-sponsors-unichain", "v2-two-sponsors-sepolia", "v2-two-sponsors-base"].map(byLabel);
+  const two = ["two-sponsors-unichain", "two-sponsors-sepolia", "two-sponsors-base"].map(byLabel);
   if (two.every(Boolean))
     out.push({
       id: "two-sponsors",
@@ -90,8 +90,8 @@ export function tourChapters(): TourChapter[] {
       steps: two.flatMap((r) => twinSteps(r!)),
       result: `Latency gift → match: ${two.map((r) => `${r!.latencySeconds} s`).join(", ")}.`,
     });
-  const cap = byLabel("v2-per-donor-cap-clips");
-  const refill = byLabel("v2-wallet-refill-pays-owed-gift");
+  const cap = byLabel("per-donor-cap-clips");
+  const refill = byLabel("wallet-refill-pays-owed-gift");
   if (refill)
     out.push({
       id: "refill",
@@ -102,7 +102,7 @@ export function tourChapters(): TourChapter[] {
       steps: stored(refill),
       result: refill.observed?.result,
     });
-  const reapprove = byLabel("v2-reapproval-pays-owed-gift");
+  const reapprove = byLabel("reapproval-pays-owed-gift");
   if (reapprove)
     out.push({
       id: "reapprove",
@@ -112,7 +112,7 @@ export function tourChapters(): TourChapter[] {
       steps: stored(reapprove),
       result: reapprove.observed?.result,
     });
-  const gas = byLabel("v2-low-gas-holds-then-top-up-releases");
+  const gas = byLabel("low-gas-holds-then-top-up-releases");
   if (gas)
     out.push({
       id: "gas",
@@ -122,7 +122,7 @@ export function tourChapters(): TourChapter[] {
       steps: stored(gas),
       result: gas.observed?.result,
     });
-  const ch = byLabel("v2-challenge-unlocked-across-three-chains");
+  const ch = byLabel("challenge-unlocked-across-three-chains");
   if (ch)
     out.push({
       id: "challenge",
@@ -139,7 +139,7 @@ export function tourChapters(): TourChapter[] {
       ],
       result: ch.observed?.result,
     });
-  const cron = byLabel("v2-cron-expires-missed-challenge");
+  const cron = byLabel("cron-expires-missed-challenge");
   if (cron)
     out.push({
       id: "cron",
