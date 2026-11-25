@@ -1,10 +1,11 @@
 "use client";
 
-import { ConnectButton } from "@rainbow-me/rainbowkit";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { TwinMark } from "./motion/TwinMark";
+import { WalletReadyContext } from "./wallet/ready";
 import { buttonClass } from "./ui/Button";
 import { TestnetChip } from "./ui/Chip";
 
@@ -17,44 +18,53 @@ const LINKS = [
   { href: "/docs", label: "Docs" },
 ];
 
-/** Wallet pill, top-right. Connected: chain dot + address; it opens the wallet modal (account, network, disconnect). */
-function WalletPill() {
+function ConnectStub({ onClick, onIntent }: { onClick?: () => void; onIntent?: () => void }) {
   return (
-    <ConnectButton.Custom>
-      {({ account, chain, mounted, openConnectModal, openChainModal, openAccountModal }) => {
-        if (!mounted || !account || !chain)
-          return (
-            <button
-              type="button"
-              onClick={openConnectModal}
-              disabled={!mounted}
-              className={buttonClass("primary", "sm")}
-              aria-label="Connect wallet"
-            >
-              <span className="hidden sm:inline">Connect wallet</span>
-              <span className="sm:hidden">Connect</span>
-            </button>
-          );
-        if (chain.unsupported)
-          return (
-            <button type="button" onClick={openChainModal} className={buttonClass("secondary", "sm")}>
-              Wrong network
-            </button>
-          );
-        return (
-          <button
-            type="button"
-            onClick={openAccountModal}
-            className={buttonClass("primary", "sm")}
-            aria-label={`Wallet ${account.displayName}`}
-          >
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-gold" />
-            {account.displayName}
-          </button>
-        );
-      }}
-    </ConnectButton.Custom>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!onClick}
+      onPointerEnter={onIntent}
+      onFocus={onIntent}
+      className={buttonClass("primary", "sm")}
+      aria-label="Connect wallet"
+    >
+      <span className="hidden sm:inline">Connect wallet</span>
+      <span className="sm:hidden">Connect</span>
+    </button>
   );
+}
+
+const loading = () => <ConnectStub />;
+const WalletRoot = dynamic(() => import("./wallet/WalletRoot"), { ssr: false, loading });
+const LazyPill = dynamic(() => import("./wallet/WalletPillLive"), { ssr: false, loading });
+const EagerPill = dynamic(() => import("./wallet/WalletPillLive"));
+
+/** Same button as the live pill, with no wallet code behind it: the stack loads on first use (or at once for a returning wallet). */
+function LeanPill() {
+  const [want, setWant] = useState<"" | "idle" | "click">("");
+  useEffect(() => {
+    let returning = false;
+    try {
+      returning = !!localStorage.getItem("wagmi.recentConnectorId");
+    } catch {
+      /* storage blocked: wait for a click */
+    }
+    if (!returning) return;
+    const id = window.setTimeout(() => setWant((w) => w || "idle"), 1500);
+    return () => window.clearTimeout(id);
+  }, []);
+  if (want)
+    return (
+      <WalletRoot>
+        <LazyPill openOnMount={want === "click"} />
+      </WalletRoot>
+    );
+  return <ConnectStub onClick={() => setWant("click")} onIntent={() => void import("./wallet/WalletRoot")} />;
+}
+
+function WalletPill() {
+  return useContext(WalletReadyContext) ? <EagerPill /> : <LeanPill />;
 }
 
 export function SiteHeader() {

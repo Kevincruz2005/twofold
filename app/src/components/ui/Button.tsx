@@ -17,7 +17,14 @@ const SIZE = { md: "h-12 px-[22px] text-[15px]", sm: "h-10 px-4 text-sm" };
 export const buttonClass = (variant: ButtonVariant = "primary", size: keyof typeof SIZE = "md") =>
   `${BASE} ${VARIANT[variant]} ${SIZE[size]}`;
 
-type Common = { children: ReactNode; variant?: ButtonVariant; size?: keyof typeof SIZE; className?: string };
+type Common = {
+  children: ReactNode;
+  variant?: ButtonVariant;
+  size?: keyof typeof SIZE;
+  className?: string;
+  /** `false` skips Next's viewport prefetch (the hero's links would pull the wallet routes' JS on first paint). */
+  prefetch?: boolean;
+};
 
 /** A pill button; pass `href` for a link, `onClick` / `type` for a button. */
 export function Button(
@@ -26,7 +33,7 @@ export function Button(
   const cls = `${buttonClass(props.variant, props.size)} ${props.className ?? ""}`;
   if (props.href)
     return (
-      <Link href={props.href} className={cls}>
+      <Link href={props.href} prefetch={props.prefetch} className={cls}>
         {props.children}
       </Link>
     );

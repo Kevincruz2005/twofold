@@ -18,8 +18,10 @@ export function Hero() {
           promise to match it, and it pays from your wallet. Live on testnets.
         </p>
         <div className="mt-1 flex flex-wrap gap-3">
-          <Button href="/new">Make a promise</Button>
-          <Button href="/tour" variant="secondary">
+          <Button href="/new" prefetch={false}>
+            Make a promise
+          </Button>
+          <Button href="/tour" variant="secondary" prefetch={false}>
             See it run
           </Button>
         </div>

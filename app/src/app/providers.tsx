@@ -1,22 +1,21 @@
 "use client";
 
-import "@rainbow-me/rainbowkit/styles.css";
-import { lightTheme, RainbowKitProvider } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { WagmiProvider } from "wagmi";
-import { wagmiConfig } from "@/lib/wagmi";
+import { isLeanPath, WalletReadyContext } from "@/components/wallet/ready";
 
-/** Ink accent: RainbowKit's default blue fails WCAG AA contrast with white text (4.17:1); ink on white is 12.5:1. */
-const theme = lightTheme({ accentColor: "#343433", accentColorForeground: "#ffffff", borderRadius: "large" });
+const WalletRoot = dynamic(() => import("@/components/wallet/WalletRoot"));
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 4_000 } } }));
+  const lean = isLeanPath(usePathname());
   return (
-    <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider theme={theme}>{children}</RainbowKitProvider>
-      </QueryClientProvider>
-    </WagmiProvider>
+    <QueryClientProvider client={queryClient}>
+      <WalletReadyContext.Provider value={!lean}>
+        {lean ? children : <WalletRoot>{children}</WalletRoot>}
+      </WalletReadyContext.Provider>
+    </QueryClientProvider>
   );
 }
