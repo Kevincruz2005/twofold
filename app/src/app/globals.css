@@ -82,7 +82,8 @@ h3 {
   }
 }
 
-/* Illustration micro-motion: a slow bob, a coin travelling a lane, a clock hand. Off under reduced motion (see above). */
+/* Illustration micro-motion: a slow bob, a coin travelling a lane, a clock hand. It plays while you hover the tile it
+   belongs to, not forever; reduced motion switches it off (see above). */
 @keyframes bob {
   0%,
   100% {
@@ -92,12 +93,6 @@ h3 {
     transform: translateY(-4px);
   }
 }
-.bob {
-  animation: bob 3.2s var(--ease) infinite;
-}
-.bob-late {
-  animation-delay: -1.6s;
-}
 @keyframes flow {
   from {
     transform: translateX(0);
@@ -106,9 +101,6 @@ h3 {
     transform: translateX(120px);
   }
 }
-.flow {
-  animation: flow 3.4s var(--ease) infinite;
-}
 @keyframes hand {
   to {
     transform: rotate(360deg);
@@ -116,15 +108,20 @@ h3 {
 }
 .hand {
   transform-origin: 60px 60px;
-  animation: hand 12s linear infinite;
 }
-
-/* Ink bands set light headings; white tiles inside them switch back. */
-.on-ink :is(h1, h2, h3) {
-  color: #fff;
+.group:hover .bob,
+.group:focus-within .bob {
+  animation: bob 3.2s var(--ease) infinite;
 }
-.on-ink .on-light :is(h1, h2, h3) {
-  color: var(--ink);
+.group:hover .bob-late,
+.group:focus-within .bob-late {
+  animation-delay: -1.6s;
+}
+.group:hover .flow {
+  animation: flow 3.4s var(--ease) infinite;
+}
+.group:hover .hand {
+  animation: hand 6s linear infinite;
 }
 
 /* The live promise sentence flashes where it just changed. */

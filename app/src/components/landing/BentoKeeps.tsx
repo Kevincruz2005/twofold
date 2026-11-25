@@ -44,7 +44,7 @@ export function BentoKeeps() {
           </SectionHeading>
         </div>
         <div className="grid gap-4 md:grid-cols-12 md:auto-rows-[250px]">
-          <div data-reveal className="md:col-span-6 md:row-span-2">
+          <div data-reveal className="group md:col-span-6 md:row-span-2">
             <Tile tone="white" className="flex h-full flex-col gap-5">
               <div>
                 <h3 className="text-[26px] font-medium leading-[1.15]">Owed, not dropped</h3>
@@ -56,7 +56,7 @@ export function BentoKeeps() {
               <OwedLedger />
             </Tile>
           </div>
-          <div data-reveal className="md:col-span-6">
+          <div data-reveal className="group md:col-span-6">
             <Tile tone="white" className="flex h-full items-center gap-5">
               <div className="w-1/2 max-w-[240px] shrink-0">
                 <Lanes />
@@ -67,7 +67,7 @@ export function BentoKeeps() {
               </div>
             </Tile>
           </div>
-          <div data-reveal className="md:col-span-3">
+          <div data-reveal className="group md:col-span-3">
             <Tile tone="white" className="flex h-full flex-col justify-between gap-3">
               <div className="w-20">
                 <Clock />
@@ -78,7 +78,7 @@ export function BentoKeeps() {
               </div>
             </Tile>
           </div>
-          <div data-reveal className="md:col-span-3">
+          <div data-reveal className="group md:col-span-3">
             <Tile tone="white" className="flex h-full flex-col justify-between gap-3">
               <div className="w-24">
                 <Switches />
