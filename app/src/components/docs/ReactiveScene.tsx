@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 /** Where the story is, 0..1, written by the scroll trigger and read every frame. */
 export interface Progress {
@@ -11,6 +12,7 @@ export interface Progress {
 const GOLD = 0xffbe4c;
 const SKY = 0x7dc4ff;
 const INK = 0x343433;
+const VIOLET = 0x5f5de7;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -21,9 +23,9 @@ const LANES: { name: string; y: number }[] = [
   { name: "Unichain", y: -1.6 },
 ];
 /** HTML labels, placed by projecting a point of the scene to the screen. */
-const LABELS: { text: string; at: [number, number, number] }[] = [
+const LABELS: { text: string; at: [number, number, number]; violet?: boolean }[] = [
   ...LANES.map((l) => ({ text: l.name, at: [-4.5, l.y + 0.98, 0] as [number, number, number] })),
-  { text: "Reactive · Lasna", at: [0, -2.0, 0] },
+  { text: "Reactive · Lasna", at: [0, -2.05, 0], violet: true },
   { text: "Pledge on Base", at: [5, 2.15, 0] },
   { text: "The cause", at: [5, -2.15, 0] },
 ];
@@ -58,41 +60,56 @@ export default function ReactiveScene({ progress, onFail }: { progress: Progress
     scene.add(sun);
 
     const disposables: { dispose(): void }[] = [];
-    const std = (color: number, extra: THREE.MeshStandardMaterialParameters = {}) => {
-      const m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.08, ...extra });
+    // three flat tones, like the flat illustrations everywhere else on the site
+    const ramp = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.RedFormat);
+    ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+    ramp.needsUpdate = true;
+    disposables.push(ramp);
+    const toon = (color: number, extra: THREE.MeshToonMaterialParameters = {}) => {
+      const m = new THREE.MeshToonMaterial({ color, gradientMap: ramp, ...extra });
       disposables.push(m);
       return m;
     };
+    const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
+    disposables.push(inkMat);
     const geo = <T extends THREE.BufferGeometry>(g: T) => (disposables.push(g), g);
-    const add = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => {
+    /** Adds a mesh; `outline` wraps it in the ink line every illustration on the site has (an inverted, slightly larger hull). */
+    const add = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, outline = 0) => {
       const mesh = new THREE.Mesh(g, m);
       mesh.position.set(x, y, z);
+      if (outline) {
+        const hull = new THREE.Mesh(g, inkMat);
+        hull.scale.setScalar(outline);
+        mesh.add(hull);
+      }
       scene.add(mesh);
       return mesh;
     };
 
     const laneGeo = geo(new THREE.BoxGeometry(4.7, 0.1, 0.7));
-    const laneMat = std(0xd6cdbf);
+    const laneMat = toon(0xd6cdbf);
     LANES.forEach((l) => add(laneGeo, laneMat, -3.45, l.y, 0));
-    const coinGeo = geo(new THREE.CylinderGeometry(0.42, 0.42, 0.11, 40).rotateX(Math.PI / 2));
-    const goldMat = std(GOLD);
-    const coins = LANES.map((l) => add(coinGeo, goldMat, -5.5, l.y + 0.3, 0.1));
+    const coinGeo = geo(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 48).rotateX(Math.PI / 2));
+    const goldMat = toon(GOLD);
+    const skyMat = toon(SKY);
+    const coins = LANES.map((l) => add(coinGeo, goldMat, -5.5, l.y + 0.3, 0.1, 1.12));
 
-    const ring = add(geo(new THREE.TorusGeometry(1.25, 0.16, 20, 80)), std(INK));
-    const coreMat = std(SKY, { emissive: SKY, emissiveIntensity: 0.25 });
-    const core = add(geo(new THREE.SphereGeometry(0.42, 32, 32)), coreMat);
+    // Reactive: a violet ring with a glowing core
+    const ring = add(geo(new THREE.TorusGeometry(1.25, 0.2, 20, 80)), toon(VIOLET), 0, 0, 0, 1.1);
+    const coreMat = toon(SKY, { emissive: SKY, emissiveIntensity: 0.25 });
+    const core = add(geo(new THREE.SphereGeometry(0.42, 32, 32)), coreMat, 0, 0, 0, 1.12);
 
-    const plate = geo(new THREE.BoxGeometry(2.3, 1, 0.3));
-    const pledgePlate = add(plate, std(0xffffff), 5, 1.4, 0);
-    const causePlate = add(plate, std(0xfff3d6), 5, -1.4, 0);
+    const plate = geo(new RoundedBoxGeometry(2.3, 1, 0.3, 4, 0.14));
+    const pledgePlate = add(plate, toon(0xffffff), 5, 1.4, 0, 1.05);
+    const causePlate = add(plate, toon(0xfff3d6), 5, -1.4, 0, 1.05);
     const pulse = add(
       geo(new THREE.SphereGeometry(0.17, 20, 20)),
-      std(SKY, { emissive: SKY, emissiveIntensity: 0.8 }),
+      toon(VIOLET, { emissive: VIOLET, emissiveIntensity: 0.8 }),
       0,
       0,
       0.3,
     );
-    const match = add(coinGeo, std(SKY), 5, 1.4, 0.4);
+    const match = add(coinGeo, skyMat, 5, 1.4, 0.4, 1.12);
 
     const labels = Array.from(el.querySelectorAll<HTMLElement>("[data-label]"));
     const v = new THREE.Vector3();
@@ -193,7 +210,7 @@ export default function ReactiveScene({ progress, onFail }: { progress: Progress
         <span
           key={l.text}
           data-label
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-mono text-[10px] text-body sm:text-xs"
+          className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-chip px-1.5 py-0.5 font-mono text-[10px] shadow-sm sm:text-xs ${l.violet ? "bg-violet-pale text-violet-text" : "bg-white text-ink"}`}
         >
           {l.text}
         </span>
