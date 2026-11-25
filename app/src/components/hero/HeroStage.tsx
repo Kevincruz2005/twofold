@@ -35,7 +35,7 @@ export function HeroStage() {
   const cap = "absolute font-mono text-[11px] uppercase tracking-[0.06em] text-muted";
 
   return (
-    <div className="pointer-events-none absolute inset-0">
+    <div className="pointer-events-none relative mt-2" style={{ height: "calc(var(--top) + 2 * var(--hh) + 104px)" }}>
       <div className={styles.line} aria-hidden="true">
         <span ref={b.pulse} className={styles.pulse} />
         <span className={`${cap} left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap normal-case`}>
