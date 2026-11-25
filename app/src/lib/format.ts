@@ -21,6 +21,13 @@ function decimal(amount: bigint): string {
   return frac ? `${whole}.${frac}` : whole.toString();
 }
 
+/** "2.00", "0.50", "12.345": a 6-decimal amount with at least two decimals, no unit. */
+export function amountText(amount: bigint): string {
+  const d = decimal(amount);
+  const [w, f = ""] = d.split(".");
+  return `${w}.${f.padEnd(2, "0")}`;
+}
+
 /** "1:1", "1.5:1", "3:1". */
 export function ratio(bps: number): string {
   return `${(bps / 10_000).toString()}:1`;

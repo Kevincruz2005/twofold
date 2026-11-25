@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { Bricolage_Grotesque, IBM_Plex_Mono, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { Header } from "@/components/Header";
 import "./globals.css";
 import { Providers } from "./providers";
+
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
 
 const description =
   "Promise to match every gift, and it keeps itself: matching gifts, challenge grants and team matches across Ethereum, Base and Unichain, run by Reactive Network.";
@@ -17,8 +22,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-white text-neutral-900 antialiased">
+    <html lang="en" className={`${display.variable} ${inter.variable} ${mono.variable}`}>
+      <body className="min-h-screen bg-beige text-body antialiased">
         <Providers>
           <Header />
           {children}

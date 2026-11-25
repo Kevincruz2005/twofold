@@ -7,8 +7,8 @@ import { useState, type ReactNode } from "react";
 import { WagmiProvider } from "wagmi";
 import { wagmiConfig } from "@/lib/wagmi";
 
-/** Neutral-900 accent: RainbowKit's default blue fails WCAG AA contrast with white text (4.17:1). */
-const theme = lightTheme({ accentColor: "#171717", accentColorForeground: "#ffffff", borderRadius: "small" });
+/** Ink accent: RainbowKit's default blue fails WCAG AA contrast with white text (4.17:1); ink on white is 12.5:1. */
+const theme = lightTheme({ accentColor: "#343433", accentColorForeground: "#ffffff", borderRadius: "large" });
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 4_000 } } }));
