@@ -1,11 +1,11 @@
 /* The folding-sheet hero. Sizes come from four variables; 1u is 1% of a sheet's width (what cqw would be). */
 .hero {
-  --cw: 30vw;
-  --hh: min(22vh, 15vw);
+  --hh: min(19vh, 13vw);
+  --cw: min(30vw, calc(var(--hh) * 2.45));
   --gap: 3.2vw;
-  --top: clamp(250px, 31vh, 330px);
+  --top: clamp(330px, 43vh, 420px);
   --u: calc(var(--cw) / 100);
-  min-height: calc(var(--top) + 2 * var(--hh) + 128px);
+  min-height: calc(var(--top) + 2 * var(--hh) + 110px);
 }
 @media (max-width: 767px) {
   .hero {
