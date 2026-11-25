@@ -12,9 +12,9 @@ export default function NewChallenge() {
         Reactive contract on Lasna keeps the total and pays your grant the moment the goal is reached.
       </PageHeader>
       <p className="rounded-btn bg-warn-bg p-3 text-sm text-warn">
-        A challenge grant has no cap: one donor, or a cause recycling its own funds, can reach the goal and unlock the
-        whole grant. Offer challenges to causes you trust. Matching keeps working when this site is closed. Testnet
-        only.
+        Gifts are public, so anyone can send them. Donor rules defend against a single wallet: each donor counts only up
+        to a limit and several different donors must give. Many wallets could still unlock an open challenge, so for the
+        strongest protection list the addresses that may unlock it. Offer challenges to causes you trust. Testnet only.
       </p>
       <ChallengeWizard />
     </main>

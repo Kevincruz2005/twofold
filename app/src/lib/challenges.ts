@@ -10,9 +10,16 @@ export type ChallengeStatus = "Active" | "Unlocked" | "Expired" | "Closed";
 /** One gift counted toward a challenge on Lasna (ChallengeProgress). */
 export interface ChallengeGift {
   key: Hex;
+  /** The sender of the gift. */
+  donor: Address;
+  /** What the donor sent. */
   amount: bigint;
+  /** The part that counted (less than `amount` once the donor hit the per-donor limit). */
+  counted: bigint;
   raised: bigint;
   count: number;
+  /** Distinct donors counted after this gift. */
+  donors: number;
   /** Lasna tx that counted it. */
   tx: Hex;
 }
@@ -33,6 +40,17 @@ export interface ChallengeState {
   status: ChallengeStatus;
   raised: bigint;
   giftCount: number;
+  /** Distinct donors with a counted gift. */
+  donors: number;
+  /** Distinct donors needed before the grant unlocks. */
+  minDonors: number;
+  /** Most one donor counts (0 = no limit). */
+  maxPerDonor: bigint;
+  /** Only listed addresses count. */
+  circleOnly: boolean;
+  circleSize: number;
+  /** The largest donor's counted total as basis points of `raised` (0 until a gift counts). */
+  largestShareBps: number;
   /** Newest first. */
   gifts: ChallengeGift[];
   unlockTx?: Hex;
@@ -77,6 +95,12 @@ export function reduceChallenges(
       grant: cfg.grant,
       deadline: Number(cfg.deadline),
       minGift: cfg.minGift,
+      maxPerDonor: cfg.maxPerDonor,
+      minDonors: cfg.minDonors,
+      circleOnly: cfg.circleOnly,
+      circleSize: cfg.circle.length,
+      donors: 0,
+      largestShareBps: 0,
       watch: cfg.watch.map((w) => ({ chainId: Number(w.chainId), token: w.token, cause: w.cause })),
       status: "Active",
       raised: 0n,
@@ -84,6 +108,7 @@ export function reduceChallenges(
       gifts: [],
     });
   }
+  const perDonor = new Map<Address, Map<string, bigint>>();
   const find = (a: string) => [...out.values()].find((c) => c.address.toLowerCase() === a.toLowerCase());
   for (const l of [...progress].sort(order)) {
     const ev = decode(twofoldChallengeReactiveAbi, l);
@@ -92,9 +117,20 @@ export function reduceChallenges(
     if (!c) continue;
     c.raised = ev.args.raised;
     c.giftCount = Number(ev.args.giftCount);
+    c.donors = Number(ev.args.donors);
+    const shares = perDonor.get(c.address) ?? new Map<string, bigint>();
+    perDonor.set(c.address, shares);
+    const d = ev.args.donor.toLowerCase();
+    const total = (shares.get(d) ?? 0n) + ev.args.counted;
+    shares.set(d, total);
+    const largest = [...shares.values()].reduce((m, v) => (v > m ? v : m), 0n);
+    c.largestShareBps = c.raised > 0n ? Number((largest * 10_000n) / c.raised) : 0;
     c.gifts.unshift({
       key: ev.args.originKey,
+      donor: ev.args.donor,
       amount: ev.args.amount,
+      counted: ev.args.counted,
+      donors: Number(ev.args.donors),
       raised: ev.args.raised,
       count: Number(ev.args.giftCount),
       tx: l.transactionHash,

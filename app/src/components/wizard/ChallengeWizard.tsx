@@ -7,7 +7,14 @@ import { useAccount, useChainId, useSwitchChain } from "wagmi";
 import { waitForTransactionReceipt, writeContract } from "wagmi/actions";
 import { twofoldChallengeFactoryAbi } from "@/generated";
 import { DEST_CHAIN } from "@/lib/chains";
-import { DEMO_CHALLENGE, toChallengeConfig, validateChallenge, type ChallengeForm } from "@/lib/challengeConfig";
+import {
+  DEMO_CHALLENGE,
+  defaultCap,
+  parseCircle,
+  toChallengeConfig,
+  validateChallenge,
+  type ChallengeForm,
+} from "@/lib/challengeConfig";
 import { toUsdc } from "@/lib/config";
 import { deployments } from "@/lib/deployments";
 import { baseTxUrl, short, usd } from "@/lib/format";
@@ -34,6 +41,18 @@ export function ChallengeWizard() {
   const err = (k: keyof ChallengeForm) => (submitted ? errors[k] : undefined);
   const goal = toUsdc(form.goal);
   const grant = toUsdc(form.grant);
+  const cap = form.maxPerDonor.trim() ? toUsdc(form.maxPerDonor) : undefined;
+  const members = parseCircle(form.circle).length;
+  const setGoal = (v: string) =>
+    setForm((f) => ({
+      ...f,
+      goal: v,
+      maxPerDonor: f.maxPerDonor === defaultCap(f.goal) ? defaultCap(v) : f.maxPerDonor,
+    }));
+  const rule =
+    form.donorRule === "circle"
+      ? `once donors from your list of ${members} address${members === 1 ? "" : "es"} raise ${goal ? usd(goal) : "the goal"}${cap ? `, each counting up to ${usd(cap)}` : ""}`
+      : `once at least ${form.minDonors || "N"} different donors raise ${goal ? usd(goal) : "the goal"}${cap ? `, each counting up to ${usd(cap)}` : ""}`;
 
   async function run(label: string, send: () => Promise<Hex>) {
     setTxs((t) => [...t, { label, status: "pending" }]);
@@ -99,7 +118,7 @@ export function ChallengeWizard() {
       </p>
       <PromiseLine>
         {goal && grant
-          ? `I give ${usd(grant)} to ${form.name.trim() || "the cause"} once donors raise ${usd(goal)} on Ethereum, Base or Unichain by ${form.deadline || "the deadline"} (UTC).`
+          ? `I give ${usd(grant)} to ${form.name.trim() || "the cause"} ${rule} on Ethereum, Base or Unichain by ${form.deadline || "the deadline"} (UTC).`
           : "fill in a goal and a grant."}
       </PromiseLine>
       <TextField
@@ -125,7 +144,7 @@ export function ChallengeWizard() {
           prefix="$"
           inputMode="decimal"
           value={form.goal}
-          onChange={(v) => set("goal", v)}
+          onChange={setGoal}
           error={err("goal")}
           hint="Summed across all three chains on Lasna."
         />
@@ -166,6 +185,90 @@ export function ChallengeWizard() {
           hint="Pays the unlock or expiry callback; the rest is refunded."
         />
       </div>
+      <fieldset className="flex flex-col gap-3 rounded-btn border border-line p-4">
+        <legend className="px-1 text-sm font-medium">Who can unlock it</legend>
+        <p className="text-sm text-muted">
+          A challenge only needs gifts, and anyone can send gifts, so say whose gifts count. The rules are enforced by
+          Reactive, and a cause can&apos;t unlock its own grant by sending its own money back.
+        </p>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="radio"
+            name="donorRule"
+            checked={form.donorRule === "open"}
+            onChange={() => setForm((f) => ({ ...f, donorRule: "open" }))}
+          />
+          <span>Anyone (with a per-donor cap and a minimum number of donors)</span>
+        </label>
+        {form.donorRule === "open" && (
+          <div className="grid grid-cols-1 gap-4 pl-6 sm:grid-cols-2">
+            <TextField
+              id="c-cap"
+              label="Each donor counts up to $"
+              prefix="$"
+              inputMode="decimal"
+              value={form.maxPerDonor}
+              onChange={(v) => set("maxPerDonor", v)}
+              error={err("maxPerDonor")}
+              hint="Across all chains. Leave empty for no limit."
+            />
+            <TextField
+              id="c-donors"
+              label="At least N different donors"
+              inputMode="text"
+              value={form.minDonors}
+              onChange={(v) => set("minDonors", v)}
+              error={err("minDonors")}
+              hint="Distinct wallets with a counted gift."
+            />
+          </div>
+        )}
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="radio"
+            name="donorRule"
+            checked={form.donorRule === "circle"}
+            onChange={() => setForm((f) => ({ ...f, donorRule: "circle" }))}
+          />
+          <span>Only these addresses (team or known donors). The strongest protection.</span>
+        </label>
+        {form.donorRule === "circle" && (
+          <div className="flex flex-col gap-4 pl-6">
+            <label className="flex flex-col gap-1 text-sm" htmlFor="c-circle">
+              Addresses, one per line (up to 20)
+              <textarea
+                id="c-circle"
+                rows={5}
+                className="rounded-btn border border-line bg-transparent p-2 font-mono text-xs"
+                placeholder="0x…"
+                value={form.circle}
+                onChange={(e) => set("circle", e.target.value)}
+              />
+              {err("circle") && <span className="text-err">{err("circle")}</span>}
+            </label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <TextField
+                id="c-cap2"
+                label="Each address counts up to $"
+                prefix="$"
+                inputMode="decimal"
+                value={form.maxPerDonor}
+                onChange={(v) => set("maxPerDonor", v)}
+                error={err("maxPerDonor")}
+                hint="Empty for no limit."
+              />
+              <TextField
+                id="c-donors2"
+                label="At least N of them must give"
+                inputMode="text"
+                value={form.minDonors}
+                onChange={(v) => set("minDonors", v)}
+                error={err("minDonors")}
+              />
+            </div>
+          </div>
+        )}
+      </fieldset>
       {!isConnected ? (
         <p className="text-sm">Connect a wallet to create the challenge.</p>
       ) : (
