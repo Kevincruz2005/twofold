@@ -32,3 +32,6 @@ deployments/*.local.jsonl
 
 # vercel cli link
 .vercel/
+
+# build-time log checkpoint (app/scripts/checkpoint.ts)
+app/public/log-checkpoint.json

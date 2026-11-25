@@ -2,9 +2,10 @@ import { createPublicClient, decodeEventLog, http, type Address, type Hex } from
 import { baseSepolia } from "viem/chains";
 import { twofoldChallengeAbi, twofoldChallengeFactoryAbi, twofoldChallengeReactiveAbi } from "@/generated";
 import { lasna, LOGS } from "./chains";
+import { loadCheckpoint, type Checkpoint, type LoadOpts } from "./checkpoint";
 import { deployments } from "./deployments";
 import { nameOf, type ChainLog, type WatchView } from "./state";
-import { CONCURRENCY, fetchChunks } from "./stream";
+import { CONCURRENCY, Stream } from "./stream";
 
 export type ChallengeStatus = "Active" | "Unlocked" | "Expired" | "Closed";
 
@@ -159,37 +160,84 @@ const EVENTS = twofoldChallengeAbi.filter(
 );
 const PROGRESS = twofoldChallengeReactiveAbi.filter((x) => x.type === "event" && x.name === "ChallengeProgress");
 
-async function chunked(
-  client: { getBlockNumber: () => Promise<bigint> },
-  from: bigint,
-  range: bigint,
-  concurrency: number,
-  fetch: (a: bigint, b: bigint) => Promise<ChainLog[]>,
-): Promise<ChainLog[]> {
-  return fetchChunks(from, await client.getBlockNumber(), range, concurrency, fetch);
+interface Streams {
+  strict: boolean;
+  checkpoint?: Checkpoint;
+  head: () => Promise<bigint>;
+  created: Stream;
+  progress: Stream;
+}
+
+let streams: Promise<Streams> | undefined;
+/** Challenge events need the challenge list; rebuilt (from the checkpoint's logs) when a new challenge appears. */
+let ownStream: { addresses: string; stream: Stream } | undefined;
+
+/** Streams start after the checkpoint when there is one; the options of the first call stick. */
+function openStreams(opts: LoadOpts): Promise<Streams> {
+  streams ??= (async () => {
+    const checkpoint = opts.checkpoint === undefined ? await loadCheckpoint() : (opts.checkpoint ?? undefined);
+    const head = async () => opts.heads?.base ?? (await base.getBlockNumber());
+    return {
+      strict: !!opts.heads,
+      checkpoint,
+      head,
+      created: new Stream(
+        head,
+        checkpoint ? checkpoint.heads.base + 1n : deployments.challengeFactoryBlock,
+        LOGS.base.range,
+        CONCURRENCY.base,
+        (fromBlock, toBlock) =>
+          base.getLogs({ address: deployments.challengeFactory, events: CREATED, fromBlock, toBlock }),
+        checkpoint?.challengeCreated,
+      ),
+      progress: new Stream(
+        async () => opts.heads?.lasna ?? (await las.getBlockNumber()),
+        checkpoint ? checkpoint.heads.lasna + 1n : deployments.challengeReactiveBlock,
+        LOGS.lasna.range,
+        CONCURRENCY.lasna,
+        (fromBlock, toBlock) =>
+          las.getLogs({ address: deployments.challengeReactive, events: PROGRESS, fromBlock, toBlock }),
+        checkpoint?.challengeProgress,
+      ),
+    };
+  })();
+  return streams;
+}
+
+/** Every raw log the challenge views need (also what the build-time checkpoint stores). */
+export async function loadChallengeLogs(opts: LoadOpts = {}) {
+  const { strict, checkpoint, head, created: createdStream, progress: progressStream } = await openStreams(opts);
+  const created = await createdStream.poll();
+  const addresses = created.flatMap((l) => (l.topics[1] ? [`0x${l.topics[1].slice(26)}` as Address] : []));
+  const key = addresses.join(",");
+  if (!ownStream || ownStream.addresses !== key)
+    ownStream = {
+      addresses: key,
+      stream: new Stream(
+        head,
+        checkpoint ? checkpoint.heads.base + 1n : deployments.challengeFactoryBlock,
+        LOGS.base.range,
+        CONCURRENCY.base,
+        (fromBlock, toBlock) =>
+          addresses.length === 0
+            ? Promise.resolve([])
+            : base.getLogs({ address: addresses, events: EVENTS, fromBlock, toBlock }),
+        checkpoint?.challengeEvents,
+      ),
+    };
+  const [own, progress] = await Promise.all([
+    ownStream.stream.poll(),
+    progressStream.poll().catch((e) => {
+      if (strict) throw e;
+      return progressStream.logs;
+    }),
+  ]);
+  return { created, own, progress };
 }
 
 /** Fetches every log the challenge views need. */
-export async function loadChallenges(): Promise<ChallengeState[]> {
-  const created = await chunked(
-    base,
-    deployments.challengeFactoryBlock,
-    LOGS.base.range,
-    CONCURRENCY.base,
-    (fromBlock, toBlock) =>
-      base.getLogs({ address: deployments.challengeFactory, events: CREATED, fromBlock, toBlock }),
-  );
-  const addresses = created.flatMap((l) => (l.topics[1] ? [`0x${l.topics[1].slice(26)}` as Address] : []));
-  const [own, progress] = await Promise.all([
-    addresses.length
-      ? chunked(base, deployments.challengeFactoryBlock, LOGS.base.range, CONCURRENCY.base, (fromBlock, toBlock) =>
-          base.getLogs({ address: addresses, events: EVENTS, fromBlock, toBlock }),
-        )
-      : Promise.resolve([]),
-    chunked(las, deployments.challengeReactiveBlock, LOGS.lasna.range, CONCURRENCY.lasna, (fromBlock, toBlock) =>
-      las.getLogs({ address: deployments.challengeReactive, events: PROGRESS, fromBlock, toBlock }),
-    ).catch(() => [] as ChainLog[]),
-  ]);
+export async function loadChallenges(opts: LoadOpts = {}): Promise<ChallengeState[]> {
+  const { created, own, progress } = await loadChallengeLogs(opts);
   return [...reduceChallenges(created, own, progress).values()].sort((a, b) =>
     a.createdBlock < b.createdBlock ? 1 : -1,
   );
