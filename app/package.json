@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "cp ../llms.txt public/llms.txt; tsx scripts/checkpoint.ts || echo 'log checkpoint: skipped'",
+    "prebuild": "mkdir -p public && cp ../llms.txt public/llms.txt; tsx scripts/checkpoint.ts || echo 'log checkpoint: skipped'",
     "build": "next build",
     "start": "next start",
     "lint": "next lint --max-warnings 0",
