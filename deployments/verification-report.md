@@ -1,6 +1,6 @@
 # Twofold verification report
 
-Generated 2026-12-01T11:41:50.753Z by `pnpm verify` from on-chain data only: each factory's creation events, every
+Generated 2026-12-01T16:40:52.957Z by `pnpm verify` from on-chain data only: each factory's creation events, every
 pledge's and challenge's events, the reactive contract's `GiftForwarded` on Lasna, each gift's origin receipt, each match's
 Base Sepolia transaction, and, for challenge grants, an independent recount of the gifts on every watched chain.
 
