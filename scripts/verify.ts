@@ -315,7 +315,14 @@ async function baseTx(hash: Hex): Promise<{ matchTx: MatchTx; time: number; bloc
 /** The first block at or after `time` on a chain (binary search on block timestamps). */
 async function blockAt(client: PublicClient, time: number): Promise<bigint> {
   let hi = await client.getBlockNumber();
-  let lo = hi > 2_000_000n ? hi - 2_000_000n : 0n;
+  // Widen backwards until the window covers `time`: a fixed window expires (days, at Base Sepolia's 200 ms blocks),
+  // and starting at genesis asks public endpoints for blocks they have pruned.
+  let step = 1_000_000n;
+  let lo = hi > step ? hi - step : 0n;
+  while (lo > 0n && Number((await client.getBlock({ blockNumber: lo })).timestamp) >= time) {
+    step *= 2n;
+    lo = hi > step ? hi - step : 0n;
+  }
   while (lo < hi) {
     const mid = (lo + hi) / 2n;
     const b = await client.getBlock({ blockNumber: mid });

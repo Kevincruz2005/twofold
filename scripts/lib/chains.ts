@@ -36,7 +36,8 @@ export function origins(): Record<OriginName, OriginChain> {
       chain: sepolia,
       usdc: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
       rpc: rpcUrl("SEPOLIA_RPC_URL", "https://ethereum-sepolia-rpc.publicnode.com"),
-      logsRpc: "https://ethereum-sepolia-rpc.publicnode.com",
+      // publicnode started pruning old Sepolia logs ("pruned history unavailable", 2026-12-01)
+      logsRpc: "https://sepolia.gateway.tenderly.co",
       logsRange: 1000n,
       explorer: "https://sepolia.etherscan.io",
     },
