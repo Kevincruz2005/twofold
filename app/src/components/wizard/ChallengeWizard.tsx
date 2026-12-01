@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { erc20Abi, parseEther, parseEventLogs, type Address, type Hex } from "viem";
 import { useAccount, useChainId, useSwitchChain } from "wagmi";
 import { waitForTransactionReceipt, writeContract } from "wagmi/actions";
@@ -22,7 +22,7 @@ import { wagmiConfig } from "@/lib/wagmi";
 import { Button, TextField } from "./fields";
 import { CoinBurst, PromiseLine } from "./motion";
 
-const EMPTY: ChallengeForm = { ...DEMO_CHALLENGE, name: "", cause: "" };
+const EMPTY: ChallengeForm = { ...DEMO_CHALLENGE, name: "", cause: "", deadline: "" };
 type TxState = { label: string; hash?: Hex; status: "pending" | "done" | "failed"; error?: string };
 
 /** Create a challenge grant without writing a contract: one form, two wallet confirmations (create, approve). */
@@ -35,6 +35,8 @@ export function ChallengeWizard() {
   const [txs, setTxs] = useState<TxState[]>([]);
   const [created, setCreated] = useState<Address>();
   const [busy, setBusy] = useState(false);
+  // set after mount: a date in the prerendered HTML is the build day's, which breaks hydration on any later day
+  useEffect(() => setForm((f) => ({ ...f, deadline: f.deadline || DEMO_CHALLENGE.deadline })), []);
   const now = Math.floor(Date.now() / 1000);
   const errors = useMemo(() => validateChallenge(form, now, address), [form, now, address]);
   const set = <K extends keyof ChallengeForm>(k: K, v: string) => setForm((f) => ({ ...f, [k]: v }));
