@@ -38,7 +38,8 @@ export const LOGS = {
 
 /** RPC per chain for reads and the wallet; NEXT_PUBLIC_* overrides are optional. */
 export const RPC: Record<number, string> = {
-  [sepolia.id]: process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com",
+  // not publicnode: its pruned nodes answer old receipts with null at random, which breaks gift lookups
+  [sepolia.id]: process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || "https://sepolia.gateway.tenderly.co",
   [baseSepolia.id]: process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL || "https://base-sepolia-rpc.publicnode.com",
   [unichainSepolia.id]: process.env.NEXT_PUBLIC_UNICHAIN_SEPOLIA_RPC_URL || "https://sepolia.unichain.org",
   [lasna.id]: "https://lasna-rpc.rnk.dev/",
