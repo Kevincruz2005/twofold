@@ -10,7 +10,7 @@ Key facts:
 - Reactive features used: cross-chain log subscriptions on three origin chains, callbacks through Reactive's callback proxy, dynamic subscribe and unsubscribe per cause and sponsor, and a Cron heartbeat that expires missed challenge deadlines.
 - Safety: funds move only sponsor -> the promise's fixed payout cause; callbacks need both the proxy and the reactive contract's injected address; the destination contract re-checks every rule (caps, payee, idempotency, self-match exclusion, pause, expiry). A gift a sponsor can't fund is owed for 14 days and paid automatically on a re-approval, an incoming USDC transfer or a gas top-up.
 - Challenge grants have donor rules enforced on Lasna and re-checked on Base: a per-donor ceiling, a minimum number of distinct donors, or a circle of allowed donor addresses.
-- Evidence: 12 recorded live runs with every transaction hash; `pnpm verify` re-derives 16 invariants from public RPCs (PASS); an unattended soak gives on all three chains every 6 hours (50/50 matched).
+- Evidence: 12 recorded live runs with every transaction hash; `pnpm verify` re-derives 16 invariants from public RPCs (PASS); an unattended soak gives on all three chains every 6 hours (56/56 matched).
 - Quality: 339 Foundry tests (unit, end-to-end Reactive simulator, fuzz, invariants, gas budgets; 99.5% line and 92.0% branch coverage), 155 app tests, 27 script tests, Slither 0 High, Lighthouse accessibility 100 on 12 pages.
 - Stack: Solidity 0.8.30, reactive-lib-omni, OpenZeppelin 5.7, Foundry; Next.js 14, React 18, wagmi 2, viem 2, RainbowKit 2 with WalletConnect; TypeScript scripts with viem.
 

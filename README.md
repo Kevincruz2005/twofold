@@ -34,7 +34,7 @@ Reactive Omni Buildathon · track **Set It and Forget It**
 | **What**            | A sponsor promises once (_"I match every USDC gift to this cause, 1:1, up to $5 a gift and $100 a month"_). Every gift to that cause on any of three chains is matched automatically. |
 | **Chains**          | Gifts on **Ethereum Sepolia, Base Sepolia, Unichain Sepolia** · logic on **Reactive Lasna** · payouts on **Base Sepolia**                                                           |
 | **Reactive's role** | Watches three chains, filters gifts, holds what a sponsor can't fund yet, sums challenge goals across chains, and wakes up on a **Cron** heartbeat to expire missed deadlines       |
-| **Speed**           | Median gift → match: **1 s**, measured from block timestamps over 53 on-time matches                                                                                                 |
+| **Speed**           | Median gift → match: **1 s**, measured from block timestamps over 62 on-time matches                                                                                                 |
 | **Proof**           | **12 recorded live runs**, all four contracts **exact matches on Sourcify**, `pnpm verify` re-derives **16 invariants** from public RPCs: PASS                                   |
 | **Quality**         | **339** contract tests (99.5% lines, 92.0% branches) · **155** app + **27** script tests · Slither **0 High** · Lighthouse accessibility **100** on 12 pages                         |
 | **Trust model**     | Money moves only `sponsor → their own fixed cause`, only through Reactive's callback proxy, and every rule is re-checked on Base before paying                                     |
@@ -237,12 +237,12 @@ the gift on its origin chain, the reactive transaction on Lasna, and one callbac
 </details>
 
 **Checked on chain.** [`deployments/verification-report.md`](deployments/verification-report.md): all 16 invariants hold
-over 5 promises, 57 matches and 4 challenge grants (caps, fixed payee, one match per gift, no self-matching, owed gifts
+over 5 promises, 67 matches and 4 challenge grants (caps, fixed payee, one match per gift, no self-matching, owed gifts
 paid inside their window, per-donor caps, and challenge goals **recounted from the origin chains** with the donor rules
 applied). Median gift → match latency: **1 s**.
 
 **Left running.** A GitHub Actions job gives to a soak cause on all three chains every 6 hours and follows each gift to
-its match: **50/50 matched** so far ([soak report](deployments/soak-report.md), [/proof](https://twofold-blue.vercel.app/proof)).
+its match: **56/56 matched** so far ([soak report](deployments/soak-report.md), [/proof](https://twofold-blue.vercel.app/proof)).
 
 ## Deployments
 
@@ -276,7 +276,7 @@ Every layer is tested, then the live system is checked against its own rules.
 | App and scripts       | state reducers, feed, wizards' validation, challenge maths, log checkpoint, parallel log scans, verifier logic                                  | **155** + **27** pass                      | `pnpm --filter app test` · `pnpm --filter @twofold/scripts test` |
 | Live invariants       | 16 invariants re-derived from public RPCs, challenge goals recounted from origin chains                                                         | **16/16 PASS**                             | `pnpm verify`                              |
 | Live runs             | 12 recorded scenarios, plus a wallet-driven run of the real UI (create, pause, resume, top up, re-approve, owed → paid, release, close, circle challenge) | all as expected, every tx recorded | `deployments/testnet.json` (`runs`, `e2e`) |
-| Soak                  | unattended gifts on three chains every 6 hours                                                                                                  | **50/50** matched                          | [`soak.yml`](.github/workflows/soak.yml)   |
+| Soak                  | unattended gifts on three chains every 6 hours                                                                                                  | **56/56** matched                          | [`soak.yml`](.github/workflows/soak.yml)   |
 | Accessibility         | Lighthouse on 12 pages, a gate in CI                                                                                                            | **100** on every page                      | `node .github/scripts/a11y.mjs`            |
 | Performance           | Lighthouse mobile on the landing page; app pages start from a build-time log checkpoint                                                         | **94–95**                                  | `npx lighthouse@12.6.1 <url>`              |
 
@@ -390,7 +390,7 @@ started: 2026-11-22
 
 ## Built during the event
 
-Started on 2026-11-22 with an empty repository; 187 small commits since, tests alongside the code, CI on every push.
+Started on 2026-11-22 with an empty repository; 204 small commits since, tests alongside the code, CI on every push.
 Milestone tags: `m1-loop`, `m2-multichain`, `m3-app`, `m4-hardened`. Prior work enters only as dependencies (Reactive's
 library, OpenZeppelin, forge-std, the npm packages above). Developed with AI assistance (Claude Code); commits carry its
 co-author trailer. MIT licensed.
