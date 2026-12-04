@@ -387,10 +387,3 @@ accessibility: Lighthouse 100 on 12 pages
 license: MIT
 started: 2026-11-22
 ```
-
-## Built during the event
-
-Started on 2026-11-22 with an empty repository; 204 small commits since, tests alongside the code, CI on every push.
-Milestone tags: `m1-loop`, `m2-multichain`, `m3-app`, `m4-hardened`. Prior work enters only as dependencies (Reactive's
-library, OpenZeppelin, forge-std, the npm packages above). Developed with AI assistance (Claude Code); commits carry its
-co-author trailer. MIT licensed.
